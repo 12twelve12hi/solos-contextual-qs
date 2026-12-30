@@ -54,22 +54,125 @@
     if (confirmLeaveTimer) { clearTimeout(confirmLeaveTimer); confirmLeaveTimer = null; }
   }
 
+  const PILLAR_CHIPS_BY_APP = {
+    zoom: [
+      { prompt: 'Show my last coaching notes with Rachel', pillar: 'view', tag: 'VIEW' },
+      { prompt: 'Coaching Agenda tracker card', pillar: 'applet', tag: 'APPLET' },
+      { prompt: 'Pipe call notes to Todoist + Memory', pillar: 'pipe', tag: 'PIPE' },
+      { prompt: 'Thicker top Light Ring', pillar: 'optic', tag: 'OPTIC' }
+    ],
+    email: [
+      { prompt: '3-bullet decision card over this thread', pillar: 'view', tag: 'VIEW' },
+      { prompt: 'Pipe meeting ask to Calendar + Todoist', pillar: 'pipe', tag: 'PIPE' },
+      { prompt: 'Voice archive newsletters', pillar: 'input', tag: 'INPUT' }
+    ],
+    spotify: [
+      { prompt: 'A–B practice section looper applet', pillar: 'applet', tag: 'APPLET' },
+      { prompt: '20m sleep fade', pillar: 'optic', tag: 'OPTIC' }
+    ],
+    kindle: [
+      { prompt: 'Pipe highlight to Anki Cloze card', pillar: 'pipe', tag: 'PIPE' },
+      { prompt: 'Chapter concept map lens', pillar: 'view', tag: 'VIEW' }
+    ],
+    calendar: [
+      { prompt: 'Voice reschedule afternoon meetings', pillar: 'input', tag: 'INPUT' },
+      { prompt: 'Free deep-work blocks view', pillar: 'view', tag: 'VIEW' }
+    ],
+    anki: [
+      { prompt: 'Hesitation-time sparkline coach', pillar: 'applet', tag: 'APPLET' },
+      { prompt: 'Hide streak anxiety (Paper Mat)', pillar: 'view', tag: 'VIEW' }
+    ],
+    todoist: [
+      { prompt: 'Stylus Ink Checklist + diagram crop', pillar: 'input', tag: 'INPUT' },
+      { prompt: 'Bulk-lasso defer overdue', pillar: 'input', tag: 'INPUT' }
+    ],
+    chatgpt: [
+      { prompt: 'Persona framing pinboard applet', pillar: 'applet', tag: 'APPLET' },
+      { prompt: 'Pipe bullets to Todoist/Vault', pillar: 'pipe', tag: 'PIPE' }
+    ],
+    word: [
+      { prompt: 'Monochrome Track Changes redline diff lens', pillar: 'view', tag: 'VIEW' },
+      { prompt: 'Voice dictate margin comment on clause', pillar: 'input', tag: 'INPUT' },
+      { prompt: 'Pipe contract obligations to Calendar + Todoist', pillar: 'pipe', tag: 'PIPE' }
+    ],
+    pdf: [
+      { prompt: 'Crop equation/diagram to Anki Cloze card', pillar: 'pipe', tag: 'PIPE' },
+      { prompt: 'Chapter concept map & formula lens', pillar: 'view', tag: 'VIEW' },
+      { prompt: 'Hide textbook margins (Paper Mat)', pillar: 'view', tag: 'VIEW' }
+    ]
+  };
+  PILLAR_CHIPS_BY_APP.pdf_textbook = PILLAR_CHIPS_BY_APP.pdf;
+
+  function resolvePillarTag(api, tile) {
+    if (api && typeof api.getActivePillarTag === 'function' && tile) {
+      const r = api.getActivePillarTag(tile);
+      if (r && r.tag) return r;
+    }
+    const raw = (tile && (tile.pillar || tile.shim?.pillar || '')).toLowerCase();
+    const t = tile && tile.shim ? tile.shim.type : '';
+    if (raw === 'input' || ['voice_commander', 'ink_checklist_modal', 'spatial_lasso'].includes(t)) return { pillar: 'input', tag: 'INPUT' };
+    if (raw === 'view' || ['view_transform', 'focus_mask'].includes(t)) return { pillar: 'view', tag: 'VIEW' };
+    if (raw === 'applet' || ['micro_applet', 'floating_drawer'].includes(t)) return { pillar: 'applet', tag: 'APPLET' };
+    if (raw === 'pipe' || t === 'cross_app_pipe') return { pillar: 'pipe', tag: 'PIPE' };
+    return { pillar: 'optic', tag: 'OPTIC' };
+  }
+
+  function renderPillarBadge(api, tile) {
+    const p = resolvePillarTag(api, tile);
+    return `<span class="sol-pillar-badge" data-pillar="${esc(p.pillar)}">${esc(p.tag)}</span>`;
+  }
+
+  function deriveForgeTaintSummary(draft, activeApp) {
+    const pol = (draft && draft.dataFlowPolicy) || (draft && draft.solshim && draft.solshim.dataFlowPolicy);
+    if (pol) {
+      return {
+        reads: pol.readsLabel || (Array.isArray(pol.reads) ? pol.reads.join(', ') : pol.sourceTaint || 'Scoped screen'),
+        writes: pol.writesLabel || (Array.isArray(pol.writes) ? pol.writes.join(', ') : 'Local overlay'),
+        network: pol.networkPolicy || pol.network || 'Local-only',
+        hardExcluded: pol.hardExclusions !== false
+      };
+    }
+    const t = draft?.tile?.shim?.type || '';
+    const appName = (activeApp && activeApp.name) || 'App';
+    if (t === 'cross_app_pipe') return { reads: `${appName} selection`, writes: 'Target App + Memory', network: 'Local-first', hardExcluded: true };
+    if (t === 'view_transform') return { reads: `${appName} semantic tree`, writes: 'Read-only Lens', network: 'None', hardExcluded: true };
+    if (t === 'micro_applet') return { reads: 'Bounded state (<=20)', writes: 'Sandbox card · Zero eval', network: 'None', hardExcluded: true };
+    if (t === 'voice_commander') return { reads: 'Voice + app items', writes: `Staged ${appName} Undo`, network: 'On-device', hardExcluded: true };
+    if (t === 'ink_checklist_modal') return { reads: 'EMR ink strokes', writes: 'Todoist + PNG crops', network: 'Allowlisted API', hardExcluded: false };
+    return { reads: 'None', writes: 'Visual overlay only', network: 'None', hardExcluded: false };
+  }
+
   function getForgeChips(appMeta) {
     if (forgedResult) {
       const t = forgedResult.tile?.shim?.type;
       if (t === 'light_ring') return ['Thicker top', 'Softer inner edge', 'Warmer', 'Bottom cutout'];
+      if (t === 'view_transform') return ['Compact 3 bullets', 'Pin top-right', 'Add Memory link', 'Collapsible'];
+      if (t === 'micro_applet') return ['Add rep counter', 'Compact pill', 'Pin bottom-right', 'Bridge to Todoist'];
+      if (t === 'cross_app_pipe') return ['Also log to Memory', 'Require 2s stage', 'Strict local-only'];
+      if (t === 'voice_commander') return ['Visual staging', 'Add Undo banner', 'Dry-run only'];
       if (t === 'overlay_bar') return ['Move to bottom', 'Move to top', '+5m longer', '-5m shorter'];
-      if (t === 'focus_mask') return ['Darker veil', 'Lighter', 'Peripheral edges', 'Bottom half'];
-      return ['Warmer', 'Move to bottom', 'Thicker top'];
+      if (t === 'focus_mask') return ['Opaque Paper Mat', 'Darker veil', 'Peripheral edges', 'Bottom half'];
+      return ['Compact layout', 'Move to bottom', 'Strict local-only'];
     }
-    const appChips = Array.isArray(appMeta.aiPromptChips) ? appMeta.aiPromptChips : [];
-    const fallback = ['64dp light ring for Rachel', '15m coaching timer bar', 'Floating scratchpad', 'Dim edges 45%'];
+    const appId = (appMeta && appMeta.id) || 'zoom';
+    const curated = PILLAR_CHIPS_BY_APP[appId] || [];
     const seen = new Set();
     const out = [];
-    for (const c of [...appChips, ...fallback]) {
-      const k = c.toLowerCase();
-      if (!seen.has(k)) { seen.add(k); out.push(c); }
+    for (const item of curated) {
+      const k = item.prompt.toLowerCase();
+      if (!seen.has(k)) { seen.add(k); out.push(item); }
       if (out.length >= 4) break;
+    }
+    if (out.length < 4) {
+      const fallback = [
+        { prompt: 'Hide clutter (Paper Mat)', pillar: 'view', tag: 'VIEW' },
+        { prompt: 'Pipe notes to Todoist + Memory', pillar: 'pipe', tag: 'PIPE' }
+      ];
+      for (const item of fallback) {
+        const k = item.prompt.toLowerCase();
+        if (!seen.has(k)) { seen.add(k); out.push(item); }
+        if (out.length >= 4) break;
+      }
     }
     return out;
   }
@@ -80,6 +183,30 @@
     if (ctrl.unit === '%') return `${Math.round(Number(val) * (Number(ctrl.max) <= 1 ? 100 : 1))}%`;
     if (ctrl.unit === '×') return `${Number(val).toFixed(1)}×`;
     return `${val}${ctrl.unit || ''}`;
+  }
+
+  function toSchemaSpatialPlacement(boundsPct, regionLabel, locked) {
+    const out = {
+      layoutMode: 'floating_card',
+      lockedByUserGesture: Boolean(locked)
+    };
+    if (boundsPct) {
+      const rawW = Number(boundsPct.w ?? boundsPct.width ?? 34);
+      const rawH = Number(boundsPct.h ?? boundsPct.height ?? 24);
+      const rawX = Number(boundsPct.x ?? 0);
+      const rawY = Number(boundsPct.y ?? 0);
+      const scale = (rawW > 1 || rawH > 1 || rawX > 1 || rawY > 1) ? 0.01 : 1;
+      const clamp = (v, lo, hi) => Math.round(Math.max(lo, Math.min(hi, v)) * 1000) / 1000;
+      out.boundsPct = {
+        x: clamp(rawX * scale, 0, 0.95),
+        y: clamp(rawY * scale, 0, 0.95),
+        w: clamp(rawW * scale, 0.05, 1),
+        h: clamp(rawH * scale, 0.04, 1)
+      };
+    }
+    const label = String(regionLabel || '').trim().slice(0, 48);
+    if (label) out.semanticRegionLabel = label;
+    return out;
   }
 
   function applyKnobToForged(paramPath, value, api) {
@@ -106,12 +233,27 @@
     if (window.SolOSAiComposer) {
       forgedResult.liveControls = window.SolOSAiComposer.buildLiveControls(tile.shim);
       const app = api.getState().catalog?.apps?.[forgedResult.appId];
-      forgedResult.solshim = window.SolOSAiComposer.toSolShimV1(tile, app, {
-        version: `1.${(forgedResult.revision || 1) - 1}.0`,
+      const meta = {
+        version: `2.${(forgedResult.revision || 1) - 1}.0`,
         originalPrompt: forgedResult.originalPrompt,
         refinementHistory: forgedResult.refinementHistory,
         createdAt: forgedResult.createdAt
-      });
+      };
+      if (typeof window.SolOSAiComposer.toSolShimV2 === 'function') {
+        forgedResult.solshim = window.SolOSAiComposer.toSolShimV2(tile, app, meta);
+      } else if (typeof window.SolOSAiComposer.toSolShimV1 === 'function') {
+        forgedResult.solshim = window.SolOSAiComposer.toSolShimV1(tile, app, meta);
+      }
+      if (forgedResult.solshim && tile.shim?.config?.boundsPct) {
+        forgedResult.solshim.spatialPlacement = toSchemaSpatialPlacement(
+          tile.shim.config.boundsPct,
+          tile.shim.config.regionLabel || '',
+          forgedLockedParams.has('spatialBounds')
+        );
+      }
+      if (forgedResult.solshim && forgedResult.solshim.metadata && forgedLockedParams.size > 0) {
+        forgedResult.solshim.metadata.lockedParams = [...forgedLockedParams];
+      }
     }
   }
 
@@ -135,7 +277,7 @@
     const isActive = Boolean(tile.isActive);
     const isSelected = reorderMode && swapSourceIdx === slotIdx;
     const sub = tile.liveSubtitle || tile.subtitle || '';
-    const isTunable = tile.shim && ['light_ring', 'overlay_bar', 'focus_mask'].includes(tile.shim.type);
+    const isTunable = tile.shim && ['light_ring', 'overlay_bar', 'focus_mask', 'view_transform', 'micro_applet', 'voice_commander', 'cross_app_pipe'].includes(tile.shim.type);
     const showSlotBadge = reorderMode || Boolean(forgedResult);
 
     return `
@@ -153,7 +295,7 @@
         <div class="sol-de-tile-top">
           <span class="sol-de-tile-icon">${api.icon(reorderMode ? 'grip' : tile.icon, 17)}</span>
           <span class="sol-de-tile-badges">
-            ${tile.source === 'ai' ? '<span class="sol-de-ai-tag">AI</span>' : ''}
+            ${tile.source === 'ai' ? '<span class="sol-de-ai-tag">AI</span>' : renderPillarBadge(api, tile)}
             ${isActive ? '<span class="sol-de-live-dot" aria-hidden="true"></span>' : ''}
             <button
               type="button"
@@ -175,7 +317,23 @@
     `;
   }
 
-  function renderForgedKnobs(draft) {
+  function renderLockSvg(api, size) {
+    if (api && typeof api.icon === 'function') return api.icon('lock', size || 11);
+    return '<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>';
+  }
+
+  function cleanRegionLabel(rawLabel, appName) {
+    let s = String(rawLabel || '').trim();
+    if (!s) return '';
+    s = s.replace(/\s*\(\s*\d+(?:\.\d+)?%\s*[×x]\s*\d+(?:\.\d+)?%\s*\)\s*$/i, '').trim();
+    if (appName) {
+      const escapedApp = String(appName).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      s = s.replace(new RegExp(`^${escapedApp}\\s*[·:-]\\s*`, 'i'), '').trim();
+    }
+    return s;
+  }
+
+  function renderForgedKnobs(draft, api) {
     const controls = Array.isArray(draft.liveControls) ? draft.liveControls.slice(0, 4) : [];
     if (!controls.length) return '';
 
@@ -191,7 +349,7 @@
                   <span>${esc(ctrl.label)}</span>
                   <span class="sol-ai-knob-right">
                     <span data-pe-knob-val="${esc(ctrl.paramPath)}">${esc(disp)}</span>
-                    <button type="button" class="sol-ai-lock-btn ${isLocked ? 'is-locked' : ''}" data-pe-toggle-lock="${esc(ctrl.paramPath)}" title="${isLocked ? 'Locked against AI refinements' : 'Lock this knob'}">${isLocked ? '🔒' : '○'}</button>
+                    <button type="button" class="sol-ai-lock-btn ${isLocked ? 'is-locked' : ''}" data-pe-toggle-lock="${esc(ctrl.paramPath)}" title="${isLocked ? 'Locked against AI refinements' : 'Lock this knob'}">${isLocked ? renderLockSvg(api, 11) : '○'}</button>
                   </span>
                 </div>
                 <input type="range" class="sol-de-range" min="${ctrl.min}" max="${ctrl.max}" step="${ctrl.step}" value="${ctrl.value}" data-pe-knob-slider="${esc(ctrl.paramPath)}" aria-label="${esc(ctrl.label)}" />
@@ -203,7 +361,7 @@
               <div class="sol-ai-knob ${isLocked ? 'is-locked' : ''}">
                 <div class="sol-ai-knob-head">
                   <span>${esc(ctrl.label)}</span>
-                  <button type="button" class="sol-ai-lock-btn ${isLocked ? 'is-locked' : ''}" data-pe-toggle-lock="${esc(ctrl.paramPath)}">${isLocked ? '🔒' : '○'}</button>
+                  <button type="button" class="sol-ai-lock-btn ${isLocked ? 'is-locked' : ''}" data-pe-toggle-lock="${esc(ctrl.paramPath)}">${isLocked ? renderLockSvg(api, 11) : '○'}</button>
                 </div>
                 <div class="sol-ai-seg-group">
                   ${(ctrl.options || []).map((opt) => `
@@ -234,6 +392,8 @@
     const capSum = forgedResult.capabilitySummary;
     const requiresConsent = Boolean(capSum && capSum.requiresConsent);
     const canDrop = !requiresConsent || forgedConsent;
+    const taint = deriveForgeTaintSummary(forgedResult, activeApp);
+    const schemaVer = (forgedResult.solshim && forgedResult.solshim.schemaVersion) || 'solshim/2.0';
 
     return `
       <div class="sol-pe-preview" draggable="true" data-pe-forged-card="1" title="Drag onto Slot 1–6 above or tap a slot button below">
@@ -246,14 +406,14 @@
             <div style="min-width:0;">
               <div class="sol-pe-preview-title">
                 <span>${esc(tile.label)}</span>
-                <span class="sol-de-ai-tag">${esc((tile.shim?.type || 'shim').replace(/_/g, ' '))}</span>
+                ${renderPillarBadge(api, tile)}
                 ${capSum ? `<span class="sol-ai-tier-pill ${capSum.maxTier >= 2 ? 'is-high-tier' : ''}" style="padding:1px 6px;">T${capSum.maxTier}</span>` : ''}
               </div>
               <div class="sol-pe-preview-sub">${esc(forgedResult.summary)}</div>
             </div>
           </div>
           <div style="display:flex;align-items:center;gap:4px;flex-shrink:0;">
-            <button type="button" class="sol-pe-slot-btn" data-pe-toggle-json="1" title="Inspect solshim/1.0 JSON">
+            <button type="button" class="sol-pe-slot-btn" data-pe-toggle-json="1" title="Inspect ${esc(schemaVer)} JSON">
               ${showForgeJson ? 'Hide' : '{ }'}
             </button>
             <button type="button" class="sol-pe-slot-btn" data-pe-dismiss-forge="1" aria-label="Dismiss forged preview">
@@ -269,15 +429,25 @@
                 <button type="button" class="sol-ai-rev-btn ${rev.revision === forgedResult.revision ? 'is-active' : ''}" data-pe-jump-rev="${rev.revision}">${rev.revision === 1 ? '⟲ v1' : `v${rev.revision}`}</button>
               `).join('')}
             </div>
-            ${history.length > 1 ? `
-              <button type="button" class="sol-ai-compare-btn" data-pe-hold-compare="1">Hold: Compare v1</button>
-            ` : ''}
+            <div style="display:flex;align-items:center;gap:4px;">
+              <button type="button" class="sol-cm-dog-btn" data-pe-draw-glass="1" title="Draw exact placement rectangle over live app">✎ Place</button>
+              ${history.length > 1 ? `
+                <button type="button" class="sol-ai-compare-btn" data-pe-hold-compare="1">Hold: Compare v1</button>
+              ` : ''}
+            </div>
           </div>
         ` : ''}
 
         ${forgedResult.diffSummary ? `<div class="sol-ai-diff-chip">${esc(forgedResult.diffSummary)}</div>` : ''}
 
-        ${renderForgedKnobs(forgedResult)}
+        ${renderForgedKnobs(forgedResult, api)}
+
+        <div class="sol-taint-strip" aria-label="Data-Flow Taint Preview">
+          <span class="sol-taint-pill">Reads: ${esc(taint.reads)}</span>
+          <span class="sol-taint-pill">Writes: ${esc(taint.writes)}</span>
+          <span class="sol-taint-pill">Net: ${esc(taint.network)}</span>
+          ${taint.hardExcluded ? '<span class="sol-taint-pill is-strict">Banking Locked</span>' : ''}
+        </div>
 
         ${capSum ? `
           <div class="sol-ai-nutrition">
@@ -509,10 +679,15 @@
             <button type="submit" class="sol-pe-forge-submit">${isRefining ? `Refine v${(forgedResult.revision || 1) + 1}` : 'Forge'}</button>
           </form>
 
-          <div class="sol-pe-chips" aria-label="${isRefining ? 'Refinement suggestions' : 'Quick AI suggestions'}">
-            ${chips.map((c) => `
-              <button type="button" class="sol-pe-chip" data-pe-chip="${esc(c)}">${esc(c)}</button>
-            `).join('')}
+          <div class="sol-pe-chips" aria-label="${isRefining ? 'Refinement suggestions' : '4-Pillar AI suggestions'}">
+            ${isRefining
+              ? chips.map((c) => `<button type="button" class="sol-pe-chip" data-pe-chip="${esc(c)}">${esc(c)}</button>`).join('')
+              : chips.map((c) => `
+                  <button type="button" class="sol-pe-chip is-pillar-chip" data-pe-chip="${esc(c.prompt)}">
+                    <span class="sol-chip-pillar" data-pillar="${esc(c.pillar)}">${esc(c.tag)}</span>
+                    <span>${esc(c.prompt)}</span>
+                  </button>
+                `).join('')}
           </div>
 
           ${renderForgePreview(api, activeApp)}
@@ -535,7 +710,24 @@
     const clean = (promptText || '').trim();
     if (forgedResult && clean) {
       const wasLive = api.isShimActive(forgedResult.tile.id);
+      const lockedBounds = forgedLockedParams.has('spatialBounds')
+        ? forgedResult.tile?.shim?.config?.boundsPct
+        : null;
+      const lockedRegion = forgedLockedParams.has('spatialBounds')
+        ? forgedResult.tile?.shim?.config?.regionLabel
+        : null;
       forgedResult = api.refineShim(forgedResult, clean, forgedLockedParams);
+      if (lockedBounds && forgedResult?.tile?.shim?.config) {
+        forgedResult.tile.shim.config.boundsPct = lockedBounds;
+        forgedResult.tile.shim.config.spatialBounds = lockedBounds;
+        if (lockedRegion) forgedResult.tile.shim.config.regionLabel = lockedRegion;
+        if (forgedResult.solshim) {
+          forgedResult.solshim.spatialPlacement = toSchemaSpatialPlacement(lockedBounds, lockedRegion || '', true);
+          if (forgedResult.solshim.metadata) {
+            forgedResult.solshim.metadata.lockedParams = [...forgedLockedParams];
+          }
+        }
+      }
       forgeDraft = '';
       if (wasLive && typeof api.beginPreviewSession === 'function') {
         api.beginPreviewSession(forgedResult.tile, appId);
@@ -793,7 +985,7 @@
         if (wrap) {
           wrap.classList.add('is-locked');
           const lockBtn = wrap.querySelector('.sol-ai-lock-btn');
-          if (lockBtn) { lockBtn.classList.add('is-locked'); lockBtn.textContent = '🔒'; }
+          if (lockBtn) { lockBtn.classList.add('is-locked'); lockBtn.innerHTML = renderLockSvg(api, 11); }
         }
       });
     });
@@ -898,6 +1090,53 @@
       if (e.target.closest('[data-pe-exit-live-peek]')) {
         forgeLivePeek = false;
         render(mountEl, api);
+        return;
+      }
+
+      if (e.target.closest('[data-pe-draw-glass]')) {
+        if (forgedResult) {
+          const tile = forgedResult.tile;
+          if (typeof api.beginDrawOnGlass === 'function') {
+            api.beginDrawOnGlass((res) => {
+              if (!res || !res.boundsPct || !forgedResult) return;
+              const appName = state.catalog?.apps?.[state.activeAppId]?.name || state.activeAppId;
+              const cleanReg = cleanRegionLabel(res.regionLabel, appName) || 'Canvas';
+              if (forgedResult.tile?.shim?.config) {
+                forgedResult.tile.shim.config.boundsPct = res.boundsPct;
+                forgedResult.tile.shim.config.spatialBounds = res.boundsPct;
+                forgedResult.tile.shim.config.regionLabel = cleanReg;
+              }
+              forgedLockedParams.add('spatialBounds');
+              forgedLockedParams.add('boundsPct');
+              forgedResult.lockedParams = [...forgedLockedParams];
+              forgedResult.diffSummary = `Placed over ${appName} · ${cleanReg} (${res.boundsPct.w}% × ${res.boundsPct.h}%) · Spatial Bounds Locked`;
+              if (forgedResult.solshim) {
+                forgedResult.solshim.spatialPlacement = toSchemaSpatialPlacement(res.boundsPct, cleanReg, true);
+                if (forgedResult.solshim.metadata) {
+                  forgedResult.solshim.metadata.lockedParams = [...forgedLockedParams];
+                }
+              }
+              if (typeof api.applySpatialBounds === 'function') {
+                api.applySpatialBounds(tile.id, res.boundsPct);
+              }
+              if (typeof api.beginPreviewSession === 'function') {
+                api.beginPreviewSession(forgedResult.tile, state.activeAppId);
+              }
+              forgeLivePeek = true;
+              if (typeof api.setShadeOpen === 'function') api.setShadeOpen(true);
+              if (mountEl) render(mountEl, api);
+            }, {
+              mode: 'place',
+              targetTileId: tile.id,
+              onCancel: () => {
+                if (typeof api.setShadeOpen === 'function') api.setShadeOpen(true);
+                if (mountEl) render(mountEl, api);
+              }
+            });
+          } else {
+            api.openCustomizer(state.activeAppId, null, { tab: 'ai', tileId: tile.id, drawOnGlass: 'place' });
+          }
+        }
         return;
       }
 

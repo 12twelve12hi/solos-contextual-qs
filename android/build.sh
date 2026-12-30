@@ -23,9 +23,12 @@ if [[ ! -f "$JAR" ]]; then
     exit 1
 fi
 
-# Sync shared catalog from spec/ into android/assets/
+# Sync shared catalog & app archetypes from spec/ into android/assets/
 mkdir -p "$ANDROID_DIR/assets"
 cp "$ROOT_DIR/spec/contextual-shortcuts.json" "$ANDROID_DIR/assets/contextual-shortcuts.json"
+if [[ -f "$ROOT_DIR/spec/app-archetypes.json" ]]; then
+    cp "$ROOT_DIR/spec/app-archetypes.json" "$ANDROID_DIR/assets/app-archetypes.json"
+fi
 
 # Clean build dir
 rm -rf "$BUILD_DIR"

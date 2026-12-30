@@ -59,6 +59,7 @@ public final class ShimRegistryStore {
     private String schemaVersion = SCHEMA_VERSION;
     private String hardwareJson = "{}";
     private String aiRecipesJson = "[]";
+    private final ArchetypeClassifier archetypeClassifier;
     private final List<PinnedApp> pinnedApps = new ArrayList<>();
     private final List<SystemSettingSlot> systemSettings = new ArrayList<>();
 
@@ -75,9 +76,11 @@ public final class ShimRegistryStore {
     // Keyed by persistKey -> notes text
     private final Map<String, String> drawerNotes = new LinkedHashMap<>();
 
-    private ShimRegistryStore(String catalogJson, File overridesFile, boolean asyncPersistEnabled) {
+    private ShimRegistryStore(
+            String catalogJson, String archetypesJson, File overridesFile, boolean asyncPersistEnabled) {
         this.overridesFile = overridesFile;
         this.asyncPersistEnabled = asyncPersistEnabled;
+        this.archetypeClassifier = new ArchetypeClassifier(archetypesJson);
         loadCatalogJson(catalogJson);
         loadOverridesFromDisk();
     }
@@ -91,8 +94,9 @@ public final class ShimRegistryStore {
                     Context appCtx = context.getApplicationContext();
                     ShimEventBus.getInstance().attachContext(appCtx);
                     String catalog = readAssetText(appCtx, ASSET_CATALOG_PATH);
+                    String archetypes = readOptionalAssetText(appCtx, ArchetypeClassifier.ASSET_ARCHETYPES_PATH);
                     File file = new File(appCtx.getFilesDir(), USER_OVERRIDES_FILENAME);
-                    local = new ShimRegistryStore(catalog, file, true);
+                    local = new ShimRegistryStore(catalog, archetypes, file, true);
                     instance = local;
                 }
             }
@@ -102,7 +106,16 @@ public final class ShimRegistryStore {
 
     /** Creates an isolated store instance without requiring Android Context (for JVM tests). */
     public static ShimRegistryStore createForTest(String catalogJson, File overridesFile) {
-        return new ShimRegistryStore(catalogJson, overridesFile, false);
+        return new ShimRegistryStore(catalogJson, null, overridesFile, false);
+    }
+
+    /** Creates an isolated store instance with optional app-archetypes.json for JVM tests. */
+    public static ShimRegistryStore createForTest(String catalogJson, String archetypesJson, File overridesFile) {
+        return new ShimRegistryStore(catalogJson, archetypesJson, overridesFile, false);
+    }
+
+    public String classifyPackageArchetype(String packageName) {
+        return archetypeClassifier.classifyPackage(packageName);
     }
 
     /** Enables or disables 250ms debounced background persistence (enabled on Android, disabled in unit tests). */
@@ -297,6 +310,14 @@ public final class ShimRegistryStore {
             ShortcutSlot target = profile.findSlotById(slotId);
             if (target == null) {
                 throw new IllegalArgumentException("Unknown slotId '" + slotId + "' for " + pkg);
+            }
+
+            // [P1-SEC-7] Verify candidate merged param against SolShimVerifier before persisting
+            ShortcutSlot candidate = SolShimCodec.normalizeSlot(target.withParam(key, value));
+            SolShimVerifier.VerificationReport paramReport = SolShimVerifier.verify(candidate, resolvedPkg);
+            if (!paramReport.passed) {
+                throw new IllegalArgumentException(
+                        "Param override rejected by SolShimVerifier: " + String.join("; ", paramReport.errors));
             }
 
             String overrideKey = makeConfigOverrideKey(appKey, slotId);
@@ -598,7 +619,12 @@ public final class ShimRegistryStore {
         List<ShortcutSlot> out = new ArrayList<>(slots.size());
         for (ShortcutSlot s : slots) {
             JSONObject overrides = shimConfigOverrides.get(makeConfigOverrideKey(appKey, s.id));
-            out.add(overrides != null && overrides.length() > 0 ? s.withParams(overrides) : s);
+            if (overrides != null && overrides.length() > 0) {
+                ShortcutSlot merged = SolShimCodec.normalizeSlot(s.withParams(overrides));
+                out.add(SolShimVerifier.verifyAndSanitize(merged));
+            } else {
+                out.add(s);
+            }
         }
         return out;
     }
@@ -609,137 +635,7 @@ public final class ShimRegistryStore {
 
     private AppContextualProfile buildFallbackProfile(String packageName) {
         String friendlyName = deriveFriendlyAppName(packageName);
-        String slug = packageName.replaceAll("[^a-zA-Z0-9_]", "_").toLowerCase(Locale.US);
-
-        List<String> chips = new ArrayList<>();
-        chips.add("44dp light ring around " + friendlyName);
-        chips.add("25 min focus sprint bar");
-        chips.add("Quick scratchpad for " + friendlyName);
-
-        List<ShortcutSlot> defaults = new ArrayList<>(6);
-        try {
-            defaults.add(new ShortcutSlot(
-                    slug + "_light_ring", "Light Ring", "Face fill · 36dp", "light_ring",
-                    "Pure-white 4-edge illumination frame with touch-passthrough over " + friendlyName + ".",
-                    true, true, false, ShortcutSlot.SOURCE_PRESET,
-                    new ShimSpec(ShimSpec.TYPE_LIGHT_RING, ShimSpec.SURFACE_OVERLAY_WINDOW, true,
-                            new JSONObject()
-                                    .put("thicknessDp", 36)
-                                    .put("minThicknessDp", 16)
-                                    .put("maxThicknessDp", 96)
-                                    .put("innerCornerRadiusDp", 24)
-                                    .put("color", "#FFFFFF")
-                                    .put("opacity", 1.0)
-                                    .put("boostBrightness", true)
-                                    .put("targetBrightness", 1.0)
-                                    .put("preferPaperWhiteFrontlight", true)
-                                    .put("amberRateTarget", 256)
-                                    .put("restoreOnDisable", true))));
-
-            defaults.add(new ShortcutSlot(
-                    slug + "_focus_timer", "Focus Timer", "25m sprint", "timer",
-                    "Floating 25-minute countdown pill while working in " + friendlyName + ".",
-                    false, true, false, ShortcutSlot.SOURCE_PRESET,
-                    new ShimSpec(ShimSpec.TYPE_OVERLAY_BAR, ShimSpec.SURFACE_OVERLAY_PILL, false,
-                            new JSONObject()
-                                    .put("position", "top_pill")
-                                    .put("mode", "pomodoro")
-                                    .put("durationMinutes", 25)
-                                    .put("labelPrefix", friendlyName)
-                                    .put("showControls", true))));
-
-            defaults.add(new ShortcutSlot(
-                    slug + "_scratchpad", "Quick Notes", "Slide-over pad", "note_pad",
-                    "Floating monochrome scratchpad persisted for " + friendlyName + ".",
-                    false, true, false, ShortcutSlot.SOURCE_PRESET,
-                    new ShimSpec(ShimSpec.TYPE_FLOATING_DRAWER, ShimSpec.SURFACE_OVERLAY_SHEET, false,
-                            new JSONObject()
-                                    .put("drawerKind", "meeting_notes")
-                                    .put("title", friendlyName + " Notes")
-                                    .put("placeholder", "Capture notes while using " + friendlyName + "...")
-                                    .put("presets", new JSONArray().put("Note: ").put("Todo: ").put("Follow-up: "))
-                                    .put("persistKey", "notes_" + slug)
-                                    .put("allowDraw", false))));
-
-            defaults.add(new ShortcutSlot(
-                    slug + "_reading_ruler", "Reading Ruler", "Line guide", "align_left",
-                    "Draggable grayscale reading band for crisp line focus.",
-                    false, true, false, ShortcutSlot.SOURCE_PRESET,
-                    new ShimSpec(ShimSpec.TYPE_FOCUS_MASK, ShimSpec.SURFACE_OVERLAY_WINDOW, true,
-                            new JSONObject()
-                                    .put("maskKind", "reading_ruler")
-                                    .put("color", "#1A1A1A")
-                                    .put("opacity", 0.24)
-                                    .put("windowHeightDp", 96)
-                                    .put("draggable", true)
-                                    .put("touchPassthrough", true))));
-
-            defaults.add(new ShortcutSlot(
-                    slug + "_calm_mode", "Calm Focus", "Quiet + warm", "sparkles",
-                    "Enables Quiet DND and warms the LivePaper frontlight for distraction-free focus.",
-                    false, true, false, ShortcutSlot.SOURCE_PRESET,
-                    new ShimSpec(ShimSpec.TYPE_AUTOMATION, ShimSpec.SURFACE_SERVICE_MACRO, true,
-                            new JSONObject()
-                                    .put("summaryBadge", "Calm Focus")
-                                    .put("rollbackOnDisable", true)
-                                    .put("steps", new JSONArray()
-                                            .put(new JSONObject().put("op", "set_system_setting")
-                                                    .put("params", new JSONObject().put("key", "quiet").put("value", true)))
-                                            .put(new JSONObject().put("op", "set_display")
-                                                    .put("params", new JSONObject().put("brightness", 0.45).put("warmth", 0.8)))))));
-
-            defaults.add(new ShortcutSlot(
-                    slug + "_voice_note", "Voice Capture", "Quick dictate", "mic",
-                    "Instant voice capture while staying inside " + friendlyName + ".",
-                    false, false, false, ShortcutSlot.SOURCE_PRESET,
-                    new ShimSpec(ShimSpec.TYPE_QUICK_ACTION, ShimSpec.SURFACE_ACTION_DISPATCH, true,
-                            new JSONObject()
-                                    .put("actionKind", "voice_capture")
-                                    .put("intentAction", "android.speech.action.RECOGNIZE_SPEECH")
-                                    .put("feedbackToast", "Voice capture ready for " + friendlyName))));
-        } catch (JSONException ignored) {
-        }
-
-        List<ShortcutSlot> alternates = new ArrayList<>(2);
-        try {
-            alternates.add(new ShortcutSlot(
-                    slug + "_dim_veil", "Dim Veil", "45% shade", "shield",
-                    "Soft full-screen grayscale dimming veil with full touch-passthrough.",
-                    false, true, false, ShortcutSlot.SOURCE_ALTERNATE,
-                    new ShimSpec(ShimSpec.TYPE_FOCUS_MASK, ShimSpec.SURFACE_OVERLAY_WINDOW, true,
-                            new JSONObject()
-                                    .put("maskKind", "dim_veil")
-                                    .put("color", "#1A1A1A")
-                                    .put("opacity", 0.45)
-                                    .put("maskRegion", "full")
-                                    .put("touchPassthrough", true))));
-
-            alternates.add(new ShortcutSlot(
-                    slug + "_recap_mark", "Bookmark", "Pin timestamp", "bookmark",
-                    "Saves a timestamped bookmark to " + friendlyName + " notes.",
-                    false, false, false, ShortcutSlot.SOURCE_ALTERNATE,
-                    new ShimSpec(ShimSpec.TYPE_QUICK_ACTION, ShimSpec.SURFACE_ACTION_DISPATCH, true,
-                            new JSONObject()
-                                    .put("actionKind", "timestamp_bookmark")
-                                    .put("persistKey", "notes_" + slug)
-                                    .put("prefix", friendlyName + " Mark")
-                                    .put("feedbackToast", "Timestamped mark saved"))));
-        } catch (JSONException ignored) {
-        }
-
-        return new AppContextualProfile(
-                packageName,
-                friendlyName,
-                packageName,
-                "3rd-Party App",
-                "sparkles",
-                friendlyName + " · Universal Shims",
-                chips,
-                defaults,
-                defaults,
-                alternates,
-                Collections.emptyList(),
-                true);
+        return archetypeClassifier.buildProfileForUnseenPackage(packageName, friendlyName);
     }
 
     private static String deriveFriendlyAppName(String packageName) {
@@ -806,7 +702,12 @@ public final class ShimRegistryStore {
                         JSONObject item = arr.optJSONObject(i);
                         if (item != null) {
                             ShortcutSlot parsed = ShortcutSlot.fromJson(item, ShortcutSlot.SOURCE_AI);
-                            list.add(SolShimVerifier.verifyAndSanitize(SolShimCodec.normalizeSlot(parsed)));
+                            ShortcutSlot normalized = SolShimCodec.normalizeSlot(parsed);
+                            String resolvedPkg = resolvePackageName(appKey);
+                            // [P1-SEC-7] Reject imported custom shims that violate SolShimVerifier invariants
+                            if (SolShimVerifier.verify(normalized, resolvedPkg).passed) {
+                                list.add(SolShimVerifier.verifyAndSanitize(normalized));
+                            }
                         }
                     }
                     customShims.put(appKey, list);
@@ -956,6 +857,14 @@ public final class ShimRegistryStore {
             return readStreamText(is);
         } catch (IOException e) {
             return "{}";
+        }
+    }
+
+    private static String readOptionalAssetText(Context context, String assetPath) {
+        try (InputStream is = context.getAssets().open(assetPath)) {
+            return readStreamText(is);
+        } catch (IOException e) {
+            return null;
         }
     }
 

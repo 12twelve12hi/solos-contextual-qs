@@ -118,6 +118,7 @@ public final class StylusChecklistOverlay {
 
     private boolean isShowing = false;
     private boolean isStaged = false;
+    private int draftGeneration = 0;
     private boolean eraserMode = false;
     private boolean palmRejectEnabled = true;
     private boolean stylusEverSeen = false;
@@ -1207,6 +1208,8 @@ public final class StylusChecklistOverlay {
 
         sendTodoistBtn.setText("Sending...");
         sendTodoistBtn.setEnabled(false);
+        final int submittedDraftGeneration = draftGeneration;
+        final List<InkStroke> submittedStrokesSnapshot = new ArrayList<>(notebookView.getStrokes());
 
         TodoistApiClient.submitTasksAsync(appContext, submissions, new TodoistApiClient.Callback() {
             @Override
@@ -1218,9 +1221,11 @@ public final class StylusChecklistOverlay {
                 statusBadge.setText(report.summary);
                 shareFallbackBtn.setVisibility(report.syncedOnline ? View.GONE : View.VISIBLE);
 
-                // Archive committed slip to history & clear active draft
-                archiveSlipToHistory(notebookView.getStrokes(), "Sent (" + report.results.size() + " tasks)");
-                clearActiveSlipFile();
+                // Archive committed slip to history; ONLY clear active draft if no newer strokes were drawn!
+                archiveSlipToHistory(submittedStrokesSnapshot, "Sent (" + report.results.size() + " tasks)");
+                if (draftGeneration == submittedDraftGeneration) {
+                    clearActiveSlipFile();
+                }
                 updateRecentSlipsButton();
 
                 Toast.makeText(appContext, report.summary, Toast.LENGTH_LONG).show();
@@ -1302,6 +1307,7 @@ public final class StylusChecklistOverlay {
 
     private void saveActiveSlipDraft() {
         if (notebookView == null) return;
+        draftGeneration++;
         try {
             List<InkStroke> current = notebookView.getStrokes();
             if (current.isEmpty()) {

@@ -16,11 +16,16 @@ import android.widget.TextView;
 import com.daylight.solos.contextual.core.ForegroundAppObserverService;
 import com.daylight.solos.contextual.core.ForegroundAppPoller;
 import com.daylight.solos.contextual.core.ShimEventBus;
+import com.daylight.solos.contextual.engine.ShimRuntimeHost;
 import com.daylight.solos.contextual.ink.OcrPipeline;
 import com.daylight.solos.contextual.ink.TodoistApiClient;
+import com.daylight.solos.contextual.io.CrossAppPipeEngine;
+import com.daylight.solos.contextual.io.MicroAppletRuntime;
+import com.daylight.solos.contextual.io.ViewTransformEngine;
 import com.daylight.solos.contextual.ipc.ContextualSlotContract;
 import com.daylight.solos.contextual.model.ActiveAppState;
 import com.daylight.solos.contextual.model.AppContextualProfile;
+import com.daylight.solos.contextual.model.ShortcutSlot;
 import com.daylight.solos.contextual.store.ShimRegistryStore;
 
 import org.json.JSONArray;
@@ -183,6 +188,52 @@ public class MainActivity extends Activity {
         }), new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
         heroCard.addView(inkRow, irLp);
 
+        // UNIVERSAL APP I/O PILLARS QUICK-TEST STRIP
+        LinearLayout ioCard = makeSectionCard("UNIVERSAL APP I/O PILLARS — 1-TAP TESTS");
+        root.addView(ioCard, sectionLp());
+
+        TextView ioDesc = new TextView(this);
+        ioDesc.setText("Test all 4 Universal 3rd-Party App I/O Pillars (New Input · View Transform · Bounded MicroApplet · Cross-App Pipe + Memory Vault):");
+        ioDesc.setTypeface(SolTheme.FONT_SANS);
+        ioDesc.setTextColor(SolTheme.OS_400);
+        ioDesc.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
+        ioCard.addView(ioDesc);
+
+        LinearLayout ioRow1 = new LinearLayout(this);
+        ioRow1.setOrientation(LinearLayout.HORIZONTAL);
+        LinearLayout.LayoutParams ioR1Lp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        ioR1Lp.topMargin = SolTheme.dp(this, 8);
+        TextView voiceBtn = makeButton("1. Voice Commander", true, v -> testVoiceCommander());
+        LinearLayout.LayoutParams halfLeft = new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
+        halfLeft.rightMargin = SolTheme.dp(this, 6);
+        ioRow1.addView(voiceBtn, halfLeft);
+        TextView lensBtn = makeButton("2. Email Decision Lens", false, v -> testEmailDecisionLens());
+        ioRow1.addView(lensBtn, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+        ioCard.addView(ioRow1, ioR1Lp);
+
+        LinearLayout ioRow2 = new LinearLayout(this);
+        ioRow2.setOrientation(LinearLayout.HORIZONTAL);
+        LinearLayout.LayoutParams ioR2Lp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        ioR2Lp.topMargin = SolTheme.dp(this, 6);
+        TextView looperBtn = makeButton("3. Spotify A-B Looper", false, v -> testSpotifyAbLooper());
+        LinearLayout.LayoutParams halfLeft2 = new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
+        halfLeft2.rightMargin = SolTheme.dp(this, 6);
+        ioRow2.addView(looperBtn, halfLeft2);
+        TextView pipeBtn = makeButton("4. Kindle -> Anki Pipe", false, v -> testKindleToAnkiPipe());
+        ioRow2.addView(pipeBtn, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+        ioCard.addView(ioRow2, ioR2Lp);
+
+        LinearLayout ioRow3 = new LinearLayout(this);
+        ioRow3.setOrientation(LinearLayout.HORIZONTAL);
+        LinearLayout.LayoutParams ioR3Lp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        ioR3Lp.topMargin = SolTheme.dp(this, 6);
+        ioRow3.addView(makeButton("5. Inspect Personal OS Memory Vault", false, v -> testMemoryVaultInspector()),
+                new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+        ioCard.addView(ioRow3, ioR3Lp);
+
         // PERMISSIONS CARD
         LinearLayout permCard = makeSectionCard("DC-1 PERMISSIONS (OR RUN android/grant-access.sh)");
         root.addView(permCard, sectionLp());
@@ -334,6 +385,94 @@ public class MainActivity extends Activity {
                 ? "AI Synthesized: " + res.getString("summary", "OK")
                 : "AI Error: " + (res != null ? res.getString(ContextualSlotContract.RESULT_ERROR) : "null");
         inspectIpcContract(msg);
+    }
+
+    private void testVoiceCommander() {
+        ForegroundAppObserverService.setSimulatedPackage(this, "com.google.android.calendar");
+        if (Settings.canDrawOverlays(this)) {
+            AppContextualProfile cal = store.getProfileForPackage("com.google.android.calendar");
+            ShortcutSlot slot = cal.findSlotById("cal_voice_rescheduler");
+            if (slot != null) {
+                ShimRuntimeHost.getInstance(this).getCoordinator()
+                        .onToggleShim(cal.packageName, slot, true);
+            }
+        }
+        inspectIpcContract("Pillar 1 Voice Commander launched for Calendar (staged plan + 1-tap Undo).");
+    }
+
+    private void testEmailDecisionLens() {
+        ForegroundAppObserverService.setSimulatedPackage(this, "com.google.android.gm");
+        Bundle req = new Bundle();
+        req.putString(ContextualSlotContract.EXTRA_PACKAGE, "com.google.android.gm");
+        req.putString(ContextualSlotContract.EXTRA_LENS_KIND, ViewTransformEngine.LENS_DECISION_CARD);
+        Bundle res = getContentResolver().call(
+                ContextualSlotContract.CONTENT_URI,
+                ContextualSlotContract.METHOD_EVAL_VIEW_TRANSFORM,
+                null,
+                req);
+        if (Settings.canDrawOverlays(this)) {
+            AppContextualProfile em = store.getProfileForPackage("com.google.android.gm");
+            ShortcutSlot slot = em.findSlotById("email_decision_card");
+            if (slot != null) {
+                ShimRuntimeHost.getInstance(this).getCoordinator()
+                        .onToggleShim(em.packageName, slot, true);
+            }
+        }
+        String json = res != null ? res.getString(ContextualSlotContract.RESULT_VIEW_TRANSFORM_JSON, "{}") : "{}";
+        inspectIpcContract("Pillar 2 EVAL_VIEW_TRANSFORM (decision_card):\n" + truncateOutput(json, 320));
+    }
+
+    private void testSpotifyAbLooper() {
+        ForegroundAppObserverService.setSimulatedPackage(this, "com.spotify.music");
+        Bundle req = new Bundle();
+        req.putString(ContextualSlotContract.EXTRA_APPLET_ID, MicroAppletRuntime.PRESET_SPOTIFY_AB_LOOPER);
+        Bundle res = getContentResolver().call(
+                ContextualSlotContract.CONTENT_URI,
+                ContextualSlotContract.METHOD_RUN_MICRO_APPLET,
+                null,
+                req);
+        if (Settings.canDrawOverlays(this)) {
+            AppContextualProfile sp = store.getProfileForPackage("com.spotify.music");
+            ShortcutSlot slot = sp.findSlotById("spotify_ab_looper");
+            if (slot != null) {
+                ShimRuntimeHost.getInstance(this).getCoordinator()
+                        .onToggleShim(sp.packageName, slot, true);
+            }
+        }
+        String json = res != null ? res.getString(ContextualSlotContract.RESULT_APPLET_STATE_JSON, "{}") : "{}";
+        inspectIpcContract("Pillar 3 RUN_MICRO_APPLET (spotify_ab_looper):\n" + truncateOutput(json, 320));
+    }
+
+    private void testKindleToAnkiPipe() {
+        ForegroundAppObserverService.setSimulatedPackage(this, "com.amazon.kindle");
+        Bundle req = new Bundle();
+        req.putString(ContextualSlotContract.EXTRA_PACKAGE, "com.amazon.kindle");
+        req.putString(ContextualSlotContract.EXTRA_PIPE_ID, CrossAppPipeEngine.PIPE_KINDLE_TO_ANKI);
+        req.putBoolean(ContextualSlotContract.EXTRA_USER_CONFIRMED, true);
+        Bundle res = getContentResolver().call(
+                ContextualSlotContract.CONTENT_URI,
+                ContextualSlotContract.METHOD_RUN_CROSS_APP_PIPE,
+                null,
+                req);
+        String json = res != null ? res.getString(ContextualSlotContract.RESULT_PIPE_RESULT_JSON, "{}") : "{}";
+        inspectIpcContract("Pillar 4 RUN_CROSS_APP_PIPE (kindle_to_anki):\n" + truncateOutput(json, 360));
+    }
+
+    private void testMemoryVaultInspector() {
+        Bundle req = new Bundle();
+        req.putString(ContextualSlotContract.EXTRA_MEMORY_OP, "query");
+        Bundle res = getContentResolver().call(
+                ContextualSlotContract.CONTENT_URI,
+                ContextualSlotContract.METHOD_QUERY_MEMORY_VAULT,
+                null,
+                req);
+        String json = res != null ? res.getString(ContextualSlotContract.RESULT_MEMORY_JSON, "{}") : "{}";
+        inspectIpcContract("Personal OS Memory Vault (QUERY_MEMORY_VAULT):\n" + truncateOutput(json, 520));
+    }
+
+    private static String truncateOutput(String s, int max) {
+        if (s == null) return "";
+        return s.length() <= max ? s : s.substring(0, max) + "...";
     }
 
     private void inspectIpcContract(String banner) {

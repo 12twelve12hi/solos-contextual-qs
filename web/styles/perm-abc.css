@@ -645,6 +645,25 @@
   border: 1px solid currentColor;
 }
 
+/* Wave 3: Calm Monochrome 4-Pillar Tile Badges inside Permutations A, B & C */
+.pabc-tile .sol-pillar-badge {
+  font-size: 9.5px;
+  padding: 1px 5px;
+  border-radius: 4px;
+  line-height: 1.15;
+}
+
+.pabc-tile.is-active .sol-pillar-badge {
+  background: var(--os-0, #ffffff);
+  color: var(--os-1000, #000000);
+  border-color: var(--os-0, #ffffff);
+}
+
+.perm-c-widget .sol-pillar-badge {
+  font-size: 9.5px;
+  padding: 1px 6px;
+}
+
 /* Enlarged >= 28px touch target for slot edit button */
 .pabc-tile-edit {
   display: inline-flex;

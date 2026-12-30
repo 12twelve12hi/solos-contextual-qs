@@ -1,10 +1,13 @@
 {
-  "schemaVersion": "1.0.0",
+  "schemaVersion": "2.0.0",
   "hardware": {
     "device": "Daylight Computer DC1",
     "os": "Sol:OS",
     "displayTechnology": "LivePaper Reflective/Transflective LCD",
-    "refreshRateHz": [60, 120],
+    "refreshRateHz": [
+      60,
+      120
+    ],
     "colorDepthBits": 8,
     "physicalWidth": 1200,
     "physicalHeight": 1600,
@@ -158,9 +161,10 @@
       "icon": "video",
       "accentTag": "In Call · Coach Rachel",
       "aiPromptChips": [
-        "Thick 64dp studio light ring for night calls",
-        "15 min coaching pace bar at top",
-        "Floating action-item pad for Rachel"
+        "Show my last coaching notes with Rachel",
+        "Coaching Agenda tracker card",
+        "Pipe call notes to Todoist + Memory",
+        "Thick 64dp studio light ring for night calls"
       ],
       "defaults": [
         {
@@ -183,7 +187,12 @@
               "innerCornerRadiusDp": 24,
               "innerFeatherDp": 6,
               "archCutoutDp": 84,
-              "edgeMultipliers": { "top": 1.35, "right": 1.0, "bottom": 0.45, "left": 1.0 },
+              "edgeMultipliers": {
+                "top": 1.35,
+                "right": 1.0,
+                "bottom": 0.45,
+                "left": 1.0
+              },
               "color": "#FFFFFF",
               "opacity": 1.0,
               "boostBrightness": true,
@@ -191,66 +200,103 @@
               "preferPaperWhiteFrontlight": true,
               "amberRateTarget": 256,
               "restoreOnDisable": true,
-              "adjustableControls": ["thicknessDp", "innerFeatherDp", "targetBrightness", "amberRateTarget"]
-            }
-          }
+              "adjustableControls": [
+                "thicknessDp",
+                "innerFeatherDp",
+                "targetBrightness",
+                "amberRateTarget"
+              ]
+            },
+            "pillar": "optic"
+          },
+          "pillar": "optic"
         },
         {
-          "id": "zoom_privacy_guard",
-          "label": "Privacy Guard",
-          "subtitle": "Cam/mic veil",
-          "icon": "shield",
-          "description": "Drops a calm Sol:OS privacy curtain over the call canvas with instant away indicator when stepping away or sharing nearby.",
+          "id": "zoom_rachel_context_lens",
+          "label": "Rachel Context",
+          "subtitle": "Memory briefing",
+          "icon": "eye",
+          "description": "Projects a live Sol:OS Personal Memory briefing for Coach Rachel (last session takeaways & open commitments) right beside Zoom.",
+          "featured": true,
           "toggleable": true,
           "defaultActive": false,
+          "pillar": "view",
           "shim": {
-            "type": "focus_mask",
-            "androidSurface": "overlay_window",
+            "type": "view_transform",
+            "pillar": "view",
+            "androidSurface": "overlay_sheet",
             "touchPassthrough": false,
             "config": {
-              "maskKind": "privacy_curtain",
-              "color": "#F7F7F7",
-              "opacity": 0.94,
-              "headline": "Privacy Guard Active",
-              "subtext": "Tap dismiss to return to your Zoom call",
-              "maskRegion": "full",
-              "draggable": false,
-              "touchPassthrough": false
+              "lensKind": "context_briefing",
+              "title": "Rachel · Context Briefing",
+              "contactHint": "Rachel",
+              "sourcePackage": "us.zoom.videomeetings",
+              "respectFlagSecure": true,
+              "boundsPct": {
+                "x": 0.54,
+                "y": 0.08,
+                "w": 0.42,
+                "h": 0.3
+              }
             }
           }
         },
         {
-          "id": "zoom_audio_only",
-          "label": "Audio-Only",
-          "subtitle": "Calm voice call",
-          "icon": "headphones",
-          "description": "Enables Quiet DND, dims screen brightness to calm reading level, and softens visual video noise for voice-first calls.",
+          "id": "zoom_coaching_agenda",
+          "label": "Coaching Agenda",
+          "subtitle": "Live applet card",
+          "icon": "list",
+          "description": "Bounded Sol:OS MicroApplet tracking your 3-item coaching agenda, talking-time balance, and 1-tap Action -> Todoist capture.",
+          "featured": false,
           "toggleable": true,
           "defaultActive": false,
+          "pillar": "applet",
           "shim": {
-            "type": "automation",
-            "androidSurface": "service_macro",
-            "touchPassthrough": true,
+            "type": "micro_applet",
+            "pillar": "applet",
+            "androidSurface": "bounded_card",
+            "touchPassthrough": false,
             "config": {
-              "summaryBadge": "Voice-First",
-              "rollbackOnDisable": true,
-              "steps": [
-                { "op": "set_system_setting", "params": { "key": "quiet", "value": true } },
-                { "op": "set_display", "params": { "brightness": 0.35, "warmth": 0.7 } },
-                {
-                  "op": "activate_shim",
-                  "params": {
-                    "shimType": "focus_mask",
-                    "config": {
-                      "maskKind": "dim_veil",
-                      "color": "#1A1A1A",
-                      "opacity": 0.45,
-                      "maskRegion": "full",
-                      "touchPassthrough": true
-                    }
-                  }
-                }
-              ]
+              "appletId": "zoom_coaching_agenda",
+              "title": "Coaching Agenda",
+              "allowEval": false,
+              "maxWidthDp": 336,
+              "maxHeightDp": 268,
+              "boundsPct": {
+                "x": 0.04,
+                "y": 0.58,
+                "w": 0.48,
+                "h": 0.3
+              }
+            }
+          }
+        },
+        {
+          "id": "zoom_pipe_todoist_memory",
+          "label": "Pipe -> Todoist",
+          "subtitle": "Tasks + Memory",
+          "icon": "send",
+          "description": "Extracts coaching call takeaways into staged Todoist tasks AND appends session context to Rachel's Personal OS Memory Vault.",
+          "featured": false,
+          "toggleable": false,
+          "defaultActive": false,
+          "pillar": "pipe",
+          "shim": {
+            "type": "cross_app_pipe",
+            "pillar": "pipe",
+            "androidSurface": "pipe_broker",
+            "touchPassthrough": false,
+            "config": {
+              "pipeId": "zoom_to_todoist_memory",
+              "title": "Zoom -> Todoist + Memory",
+              "sourceApp": "zoom",
+              "sourcePackage": "us.zoom.videomeetings",
+              "sinks": [
+                "todoist",
+                "memory_vault"
+              ],
+              "requiresConsent": true,
+              "visualStaging": true
             }
           }
         },
@@ -277,30 +323,10 @@
               ],
               "persistKey": "notes_zoom_session",
               "allowDraw": false
-            }
-          }
-        },
-        {
-          "id": "zoom_call_pace",
-          "label": "Call Pace Bar",
-          "subtitle": "45m countdown",
-          "icon": "timer",
-          "description": "Pins a sleek top HUD bar tracking elapsed call time and remaining session minutes with a gentle 5-minute wrap cue.",
-          "toggleable": true,
-          "defaultActive": false,
-          "shim": {
-            "type": "overlay_bar",
-            "androidSurface": "overlay_pill",
-            "touchPassthrough": false,
-            "config": {
-              "position": "top_pill",
-              "mode": "call_timer",
-              "durationMinutes": 45,
-              "warnRemainingMinutes": 5,
-              "labelPrefix": "Call Pace",
-              "showControls": true
-            }
-          }
+            },
+            "pillar": "applet"
+          },
+          "pillar": "applet"
         },
         {
           "id": "zoom_recap_bookmark",
@@ -319,8 +345,10 @@
               "persistKey": "notes_zoom_session",
               "prefix": "Recap Bookmark",
               "feedbackToast": "Timestamped moment saved to Zoom Notes"
-            }
-          }
+            },
+            "pillar": "input"
+          },
+          "pillar": "input"
         }
       ],
       "alternates": [
@@ -343,7 +371,12 @@
               "innerCornerRadiusDp": 32,
               "innerFeatherDp": 14,
               "archCutoutDp": 84,
-              "edgeMultipliers": { "top": 1.3, "right": 1.0, "bottom": 0.45, "left": 1.0 },
+              "edgeMultipliers": {
+                "top": 1.3,
+                "right": 1.0,
+                "bottom": 0.45,
+                "left": 1.0
+              },
               "color": "#FFFFFF",
               "opacity": 0.96,
               "boostBrightness": true,
@@ -351,9 +384,114 @@
               "preferPaperWhiteFrontlight": false,
               "amberRateTarget": 340,
               "restoreOnDisable": true,
-              "adjustableControls": ["thicknessDp", "targetBrightness", "amberRateTarget"]
-            }
-          }
+              "adjustableControls": [
+                "thicknessDp",
+                "targetBrightness",
+                "amberRateTarget"
+              ]
+            },
+            "pillar": "optic"
+          },
+          "pillar": "optic"
+        },
+        {
+          "id": "zoom_privacy_guard",
+          "label": "Privacy Guard",
+          "subtitle": "Cam/mic veil",
+          "icon": "shield",
+          "description": "Drops a calm Sol:OS privacy curtain over the call canvas with instant away indicator when stepping away or sharing nearby.",
+          "toggleable": true,
+          "defaultActive": false,
+          "shim": {
+            "type": "focus_mask",
+            "androidSurface": "overlay_window",
+            "touchPassthrough": false,
+            "config": {
+              "maskKind": "privacy_curtain",
+              "color": "#F7F7F7",
+              "opacity": 0.94,
+              "headline": "Privacy Guard Active",
+              "subtext": "Tap dismiss to return to your Zoom call",
+              "maskRegion": "full",
+              "draggable": false,
+              "touchPassthrough": false
+            },
+            "pillar": "view"
+          },
+          "pillar": "view"
+        },
+        {
+          "id": "zoom_audio_only",
+          "label": "Audio-Only",
+          "subtitle": "Calm voice call",
+          "icon": "headphones",
+          "description": "Enables Quiet DND, dims screen brightness to calm reading level, and softens visual video noise for voice-first calls.",
+          "toggleable": true,
+          "defaultActive": false,
+          "shim": {
+            "type": "automation",
+            "androidSurface": "service_macro",
+            "touchPassthrough": true,
+            "config": {
+              "summaryBadge": "Voice-First",
+              "rollbackOnDisable": true,
+              "steps": [
+                {
+                  "op": "set_system_setting",
+                  "params": {
+                    "key": "quiet",
+                    "value": true
+                  }
+                },
+                {
+                  "op": "set_display",
+                  "params": {
+                    "brightness": 0.35,
+                    "warmth": 0.7
+                  }
+                },
+                {
+                  "op": "activate_shim",
+                  "params": {
+                    "shimType": "focus_mask",
+                    "config": {
+                      "maskKind": "dim_veil",
+                      "color": "#1A1A1A",
+                      "opacity": 0.45,
+                      "maskRegion": "full",
+                      "touchPassthrough": true
+                    }
+                  }
+                }
+              ]
+            },
+            "pillar": "input"
+          },
+          "pillar": "input"
+        },
+        {
+          "id": "zoom_call_pace",
+          "label": "Call Pace Bar",
+          "subtitle": "45m countdown",
+          "icon": "timer",
+          "description": "Pins a sleek top HUD bar tracking elapsed call time and remaining session minutes with a gentle 5-minute wrap cue.",
+          "toggleable": true,
+          "defaultActive": false,
+          "shim": {
+            "type": "overlay_bar",
+            "androidSurface": "overlay_pill",
+            "touchPassthrough": false,
+            "config": {
+              "position": "top_pill",
+              "mode": "call_timer",
+              "durationMinutes": 45,
+              "warnRemainingMinutes": 5,
+              "labelPrefix": "Call Pace",
+              "showControls": true
+            },
+            "pillar": "applet"
+          },
+          "pillar": "applet"
         },
         {
           "id": "zoom_hide_self_view",
@@ -375,8 +513,10 @@
               "headline": "Self-View Masked",
               "draggable": false,
               "touchPassthrough": true
-            }
-          }
+            },
+            "pillar": "view"
+          },
+          "pillar": "view"
         },
         {
           "id": "zoom_quick_followup",
@@ -401,8 +541,10 @@
               ],
               "persistKey": "notes_zoom_followup",
               "allowDraw": false
-            }
-          }
+            },
+            "pillar": "applet"
+          },
+          "pillar": "applet"
         },
         {
           "id": "zoom_step_away",
@@ -433,10 +575,17 @@
                     }
                   }
                 },
-                { "op": "toast", "params": { "message": "3-minute BRB timer started" } }
+                {
+                  "op": "toast",
+                  "params": {
+                    "message": "3-minute BRB timer started"
+                  }
+                }
               ]
-            }
-          }
+            },
+            "pillar": "input"
+          },
+          "pillar": "input"
         }
       ]
     },
@@ -449,8 +598,9 @@
       "accentTag": "Today · 5 Tasks",
       "aiPromptChips": [
         "Stylus ink checklist with diagram OCR",
-        "25 min pomodoro focus bar",
-        "Blinder hiding tasks below top 3"
+        "Voice add 2 tasks and defer overdue",
+        "Bulk-lasso defer overdue tasks to Friday",
+        "25 min pomodoro focus bar"
       ],
       "defaults": [
         {
@@ -476,6 +626,57 @@
               "ocrMode": "hybrid",
               "targetPackage": "com.todoist",
               "persistKey": "todoist_ink_checklist_outbox"
+            },
+            "pillar": "input"
+          },
+          "pillar": "input"
+        },
+        {
+          "id": "todoist_voice_commander",
+          "label": "Voice Commander",
+          "subtitle": "Speak -> Plan",
+          "icon": "mic",
+          "description": "Speak multi-step Todoist commands ('add buy oats tomorrow p2 and defer overdue') with a 2-second Visual Staging plan & Undo.",
+          "featured": false,
+          "toggleable": false,
+          "defaultActive": false,
+          "pillar": "input",
+          "shim": {
+            "type": "voice_commander",
+            "pillar": "input",
+            "androidSurface": "overlay_sheet",
+            "touchPassthrough": false,
+            "config": {
+              "modality": "voice",
+              "title": "Todoist Voice Commander",
+              "targetPackage": "com.todoist",
+              "presetTranscript": "Add buy oats tomorrow p2 and defer overdue tasks to Thursday",
+              "visualStaging": true,
+              "allowUndo": true
+            }
+          }
+        },
+        {
+          "id": "todoist_bulk_lasso",
+          "label": "Bulk Lasso",
+          "subtitle": "Circle + defer",
+          "icon": "layers",
+          "description": "Draw a spatial lasso around multiple overdue tasks to defer, prioritize, or pipe them in one reversible batch.",
+          "featured": false,
+          "toggleable": false,
+          "defaultActive": false,
+          "pillar": "input",
+          "shim": {
+            "type": "voice_commander",
+            "pillar": "input",
+            "androidSurface": "overlay_sheet",
+            "touchPassthrough": false,
+            "config": {
+              "modality": "spatial_lasso",
+              "title": "Todoist Spatial Bulk-Lasso",
+              "targetPackage": "com.todoist",
+              "visualStaging": true,
+              "allowUndo": true
             }
           }
         },
@@ -497,27 +698,10 @@
               "durationMinutes": 25,
               "labelPrefix": "Sprint",
               "showControls": true
-            }
-          }
-        },
-        {
-          "id": "todoist_voice_inbox",
-          "label": "Voice Inbox",
-          "subtitle": "Speak a task",
-          "icon": "mic",
-          "description": "Triggers rapid voice-to-text capture straight into your Todoist Inbox.",
-          "toggleable": false,
-          "defaultActive": false,
-          "shim": {
-            "type": "quick_action",
-            "androidSurface": "action_dispatch",
-            "touchPassthrough": true,
-            "config": {
-              "actionKind": "voice_capture",
-              "intentAction": "android.speech.action.RECOGNIZE_SPEECH",
-              "feedbackToast": "Listening for new Todoist task..."
-            }
-          }
+            },
+            "pillar": "applet"
+          },
+          "pillar": "applet"
         },
         {
           "id": "todoist_top3_blinder",
@@ -539,8 +723,10 @@
               "headline": "Focus on Top 3 First",
               "draggable": true,
               "touchPassthrough": true
-            }
-          }
+            },
+            "pillar": "view"
+          },
+          "pillar": "view"
         },
         {
           "id": "todoist_today_triage",
@@ -558,7 +744,13 @@
               "summaryBadge": "Triage 10m",
               "rollbackOnDisable": true,
               "steps": [
-                { "op": "set_system_setting", "params": { "key": "quiet", "value": true } },
+                {
+                  "op": "set_system_setting",
+                  "params": {
+                    "key": "quiet",
+                    "value": true
+                  }
+                },
                 {
                   "op": "activate_shim",
                   "params": {
@@ -588,9 +780,13 @@
                   }
                 }
               ]
-            }
-          }
-        },
+            },
+            "pillar": "input"
+          },
+          "pillar": "input"
+        }
+      ],
+      "alternates": [
         {
           "id": "todoist_jump_today",
           "label": "Jump Today",
@@ -608,11 +804,32 @@
               "intentAction": "android.intent.action.VIEW",
               "intentUri": "todoist://today",
               "feedbackToast": "Opened Todoist Today view"
-            }
-          }
-        }
-      ],
-      "alternates": [
+            },
+            "pillar": "input"
+          },
+          "pillar": "input"
+        },
+        {
+          "id": "todoist_voice_inbox",
+          "label": "Voice Inbox",
+          "subtitle": "Speak a task",
+          "icon": "mic",
+          "description": "Triggers rapid voice-to-text capture straight into your Todoist Inbox.",
+          "toggleable": false,
+          "defaultActive": false,
+          "shim": {
+            "type": "quick_action",
+            "androidSurface": "action_dispatch",
+            "touchPassthrough": true,
+            "config": {
+              "actionKind": "voice_capture",
+              "intentAction": "android.speech.action.RECOGNIZE_SPEECH",
+              "feedbackToast": "Listening for new Todoist task..."
+            },
+            "pillar": "input"
+          },
+          "pillar": "input"
+        },
         {
           "id": "todoist_quick_capture",
           "label": "Quick Capture",
@@ -636,8 +853,10 @@
               ],
               "persistKey": "todoist_inbox_drafts",
               "allowDraw": false
-            }
-          }
+            },
+            "pillar": "applet"
+          },
+          "pillar": "applet"
         },
         {
           "id": "todoist_standup_pad",
@@ -655,11 +874,17 @@
               "drawerKind": "meeting_notes",
               "title": "Daily Standup Check-In",
               "placeholder": "1. Completed yesterday  2. Top priority today  3. Blocker",
-              "presets": ["Done: ", "Next: ", "Blocked: "],
+              "presets": [
+                "Done: ",
+                "Next: ",
+                "Blocked: "
+              ],
               "persistKey": "todoist_standup",
               "allowDraw": false
-            }
-          }
+            },
+            "pillar": "applet"
+          },
+          "pillar": "applet"
         },
         {
           "id": "todoist_evening_rollover",
@@ -677,7 +902,13 @@
               "summaryBadge": "Evening Wrap",
               "rollbackOnDisable": true,
               "steps": [
-                { "op": "set_display", "params": { "brightness": 0.45, "warmth": 0.9 } },
+                {
+                  "op": "set_display",
+                  "params": {
+                    "brightness": 0.45,
+                    "warmth": 0.9
+                  }
+                },
                 {
                   "op": "activate_shim",
                   "params": {
@@ -692,8 +923,10 @@
                   }
                 }
               ]
-            }
-          }
+            },
+            "pillar": "input"
+          },
+          "pillar": "input"
         },
         {
           "id": "todoist_deadline_bar",
@@ -713,8 +946,10 @@
               "durationMinutes": 60,
               "labelPrefix": "Deadline",
               "showControls": true
-            }
-          }
+            },
+            "pillar": "applet"
+          },
+          "pillar": "applet"
         }
       ]
     },
@@ -726,11 +961,90 @@
       "icon": "calendar",
       "accentTag": "Next in 12m · Rachel",
       "aiPromptChips": [
-        "Countdown pill to next meeting",
-        "45 min timeblock focus lock",
-        "Quick agenda drawer for today"
+        "Voice reschedule afternoon meetings to Thursday",
+        "Show only free deep-work blocks today",
+        "Show Rachel context notes before coaching call",
+        "45 min timeblock focus lock"
       ],
       "defaults": [
+        {
+          "id": "cal_voice_rescheduler",
+          "label": "Voice Reschedule",
+          "subtitle": "Batch move + ping",
+          "icon": "mic",
+          "description": "Speak natural schedule changes ('push non-urgent afternoon blocks to Thursday and ping Rachel') with visual staging & 1-tap Undo.",
+          "featured": true,
+          "toggleable": false,
+          "defaultActive": false,
+          "pillar": "input",
+          "shim": {
+            "type": "voice_commander",
+            "pillar": "input",
+            "androidSurface": "overlay_sheet",
+            "touchPassthrough": false,
+            "config": {
+              "modality": "voice",
+              "title": "Calendar Voice Rescheduler",
+              "targetPackage": "com.google.android.calendar",
+              "presetTranscript": "Push everything non-urgent after 3pm to Thursday and let Rachel know I am 5m late",
+              "visualStaging": true,
+              "allowUndo": true
+            }
+          }
+        },
+        {
+          "id": "cal_free_blocks_lens",
+          "label": "Free Blocks",
+          "subtitle": "Deep-work lens",
+          "icon": "eye",
+          "description": "Strips busy grid noise and projects ONLY your open 90m deep-work windows today with 1-tap Reserve Focus Block.",
+          "featured": false,
+          "toggleable": true,
+          "defaultActive": false,
+          "pillar": "view",
+          "shim": {
+            "type": "view_transform",
+            "pillar": "view",
+            "androidSurface": "overlay_sheet",
+            "touchPassthrough": false,
+            "config": {
+              "lensKind": "free_blocks",
+              "title": "Free Deep-Work Blocks",
+              "sourcePackage": "com.google.android.calendar",
+              "respectFlagSecure": true,
+              "boundsPct": {
+                "x": 0.06,
+                "y": 0.14,
+                "w": 0.88,
+                "h": 0.34
+              }
+            }
+          }
+        },
+        {
+          "id": "cal_rachel_briefing",
+          "label": "Rachel Context",
+          "subtitle": "Pre-call memory",
+          "icon": "sparkles",
+          "description": "Pulls Rachel's Personal OS Memory Vault notes and open commitments directly onto your upcoming calendar invite.",
+          "featured": false,
+          "toggleable": true,
+          "defaultActive": false,
+          "pillar": "view",
+          "shim": {
+            "type": "view_transform",
+            "pillar": "view",
+            "androidSurface": "overlay_sheet",
+            "touchPassthrough": false,
+            "config": {
+              "lensKind": "context_briefing",
+              "title": "Rachel · Pre-Call Briefing",
+              "contactHint": "Rachel",
+              "sourcePackage": "com.google.android.calendar",
+              "respectFlagSecure": true
+            }
+          }
+        },
         {
           "id": "cal_next_up",
           "label": "Next-Up Pill",
@@ -750,34 +1064,10 @@
               "durationMinutes": 12,
               "labelPrefix": "Next · Coaching w/ Rachel",
               "showControls": true
-            }
-          }
-        },
-        {
-          "id": "cal_quick_event",
-          "label": "Quick Event",
-          "subtitle": "Natural entry",
-          "icon": "plus_square",
-          "description": "Fast natural-language event drawer (`\"Lunch w/ Sam Thu 12:30pm\"`) without leaving your current view.",
-          "toggleable": true,
-          "defaultActive": false,
-          "shim": {
-            "type": "floating_drawer",
-            "androidSurface": "overlay_sheet",
-            "touchPassthrough": false,
-            "config": {
-              "drawerKind": "agenda_peek",
-              "title": "Quick Schedule Event",
-              "placeholder": "e.g. Deep Work Block tomorrow 9-11am",
-              "presets": [
-                "30m Sync · Tomorrow 10:00",
-                "60m Deep Work · Today 2:00",
-                "45m Coaching · Next Tue 8:00pm"
-              ],
-              "persistKey": "calendar_quick_events",
-              "allowDraw": false
-            }
-          }
+            },
+            "pillar": "applet"
+          },
+          "pillar": "applet"
         },
         {
           "id": "cal_timeblock_lock",
@@ -795,7 +1085,13 @@
               "summaryBadge": "Timeblock 50m",
               "rollbackOnDisable": true,
               "steps": [
-                { "op": "set_system_setting", "params": { "key": "quiet", "value": true } },
+                {
+                  "op": "set_system_setting",
+                  "params": {
+                    "key": "quiet",
+                    "value": true
+                  }
+                },
                 {
                   "op": "activate_shim",
                   "params": {
@@ -810,8 +1106,10 @@
                   }
                 }
               ]
-            }
-          }
+            },
+            "pillar": "input"
+          },
+          "pillar": "input"
         },
         {
           "id": "cal_agenda_peek",
@@ -836,8 +1134,40 @@
               ],
               "persistKey": "calendar_agenda_notes",
               "allowDraw": false
-            }
-          }
+            },
+            "pillar": "applet"
+          },
+          "pillar": "applet"
+        }
+      ],
+      "alternates": [
+        {
+          "id": "cal_quick_event",
+          "label": "Quick Event",
+          "subtitle": "Natural entry",
+          "icon": "plus_square",
+          "description": "Fast natural-language event drawer (`\"Lunch w/ Sam Thu 12:30pm\"`) without leaving your current view.",
+          "toggleable": true,
+          "defaultActive": false,
+          "shim": {
+            "type": "floating_drawer",
+            "androidSurface": "overlay_sheet",
+            "touchPassthrough": false,
+            "config": {
+              "drawerKind": "agenda_peek",
+              "title": "Quick Schedule Event",
+              "placeholder": "e.g. Deep Work Block tomorrow 9-11am",
+              "presets": [
+                "30m Sync · Tomorrow 10:00",
+                "60m Deep Work · Today 2:00",
+                "45m Coaching · Next Tue 8:00pm"
+              ],
+              "persistKey": "calendar_quick_events",
+              "allowDraw": false
+            },
+            "pillar": "applet"
+          },
+          "pillar": "applet"
         },
         {
           "id": "cal_jump_today",
@@ -854,10 +1184,12 @@
             "config": {
               "actionKind": "android_intent",
               "intentAction": "android.intent.action.VIEW",
-              "intentUri": "content://com.android.calendar/time/",
+              "intentUri": "googlecalendar://today",
               "feedbackToast": "Calendar snapped to Today"
-            }
-          }
+            },
+            "pillar": "input"
+          },
+          "pillar": "input"
         },
         {
           "id": "cal_buffer_guard",
@@ -877,11 +1209,11 @@
               "durationMinutes": 5,
               "labelPrefix": "Reset Buffer",
               "showControls": true
-            }
-          }
-        }
-      ],
-      "alternates": [
+            },
+            "pillar": "applet"
+          },
+          "pillar": "applet"
+        },
         {
           "id": "cal_free_slots",
           "label": "Free Slots",
@@ -905,8 +1237,10 @@
               ],
               "persistKey": "calendar_free_slots",
               "allowDraw": false
-            }
-          }
+            },
+            "pillar": "applet"
+          },
+          "pillar": "applet"
         },
         {
           "id": "cal_meeting_prep",
@@ -924,11 +1258,17 @@
               "drawerKind": "meeting_notes",
               "title": "Next Meeting Prep",
               "placeholder": "Goal, questions, and desired outcome...",
-              "presets": ["Goal: ", "Ask about: ", "Decision needed: "],
+              "presets": [
+                "Goal: ",
+                "Ask about: ",
+                "Decision needed: "
+              ],
               "persistKey": "calendar_prep",
               "allowDraw": false
-            }
-          }
+            },
+            "pillar": "applet"
+          },
+          "pillar": "applet"
         },
         {
           "id": "cal_quiet_hours_mask",
@@ -950,8 +1290,10 @@
               "headline": "Protected Evening Hours",
               "draggable": false,
               "touchPassthrough": true
-            }
-          }
+            },
+            "pillar": "view"
+          },
+          "pillar": "view"
         }
       ]
     },
@@ -963,11 +1305,97 @@
       "icon": "mail",
       "accentTag": "Inbox · 3 Unread",
       "aiPromptChips": [
-        "15 min inbox zero timer bar",
-        "Quick reply snippets drawer",
-        "Reading ruler for long newsletters"
+        "Summarize email into 3 bullets with reply",
+        "Pipe meeting ask to Calendar + Todoist",
+        "Voice archive newsletters and reply to Rachel",
+        "15 min inbox zero timer bar"
       ],
       "defaults": [
+        {
+          "id": "email_decision_card",
+          "label": "Decision Card",
+          "subtitle": "3-bullet + reply",
+          "icon": "eye",
+          "description": "Transforms a sprawling email thread into a crisp Sol:OS 3-Bullet TL;DR, Explicit Decision Ask, and 1-tap Draft Reply.",
+          "featured": true,
+          "toggleable": true,
+          "defaultActive": false,
+          "pillar": "view",
+          "shim": {
+            "type": "view_transform",
+            "pillar": "view",
+            "androidSurface": "overlay_sheet",
+            "touchPassthrough": false,
+            "config": {
+              "lensKind": "decision_card",
+              "title": "3-Bullet Decision Card",
+              "maxBullets": 3,
+              "sourcePackage": "com.google.android.gm",
+              "respectFlagSecure": true,
+              "boundsPct": {
+                "x": 0.05,
+                "y": 0.12,
+                "w": 0.9,
+                "h": 0.38
+              }
+            }
+          }
+        },
+        {
+          "id": "email_pipe_cal_todoist",
+          "label": "Pipe -> Cal+Task",
+          "subtitle": "Block + follow-up",
+          "icon": "send",
+          "description": "Extracts proposed times & asks from the active thread and stages a Calendar Focus Block + Todoist Follow-Up + Memory entry.",
+          "featured": false,
+          "toggleable": false,
+          "defaultActive": false,
+          "pillar": "pipe",
+          "shim": {
+            "type": "cross_app_pipe",
+            "pillar": "pipe",
+            "androidSurface": "pipe_broker",
+            "touchPassthrough": false,
+            "config": {
+              "pipeId": "email_to_calendar_todoist",
+              "title": "Email -> Calendar + Todoist",
+              "sourceApp": "email",
+              "sourcePackage": "com.google.android.gm",
+              "sinks": [
+                "calendar",
+                "todoist",
+                "memory_vault"
+              ],
+              "requiresConsent": true,
+              "visualStaging": true
+            }
+          }
+        },
+        {
+          "id": "email_voice_triage",
+          "label": "Voice Triage",
+          "subtitle": "Archive & draft",
+          "icon": "mic",
+          "description": "Speak batch inbox actions ('archive newsletters and draft reply to Rachel') with a staged preview before applying.",
+          "featured": false,
+          "toggleable": false,
+          "defaultActive": false,
+          "pillar": "input",
+          "shim": {
+            "type": "voice_commander",
+            "pillar": "input",
+            "androidSurface": "overlay_sheet",
+            "touchPassthrough": false,
+            "config": {
+              "modality": "voice",
+              "title": "Email Voice Triage",
+              "targetPackage": "com.google.android.gm",
+              "presetTranscript": "Archive newsletters and draft a 2-line confirmation reply to Rachel",
+              "visualStaging": true,
+              "allowUndo": true
+            }
+          }
+        },
         {
           "id": "email_quick_replies",
           "label": "Quick Replies",
@@ -992,8 +1420,10 @@
               ],
               "persistKey": "email_reply_snippets",
               "allowDraw": false
-            }
-          }
+            },
+            "pillar": "applet"
+          },
+          "pillar": "applet"
         },
         {
           "id": "email_inbox_timer",
@@ -1013,8 +1443,10 @@
               "durationMinutes": 15,
               "labelPrefix": "Inbox Sprint",
               "showControls": true
-            }
-          }
+            },
+            "pillar": "applet"
+          },
+          "pillar": "applet"
         },
         {
           "id": "email_vip_mask",
@@ -1035,9 +1467,13 @@
               "maskRegion": "top_and_bottom_chrome",
               "draggable": false,
               "touchPassthrough": true
-            }
-          }
-        },
+            },
+            "pillar": "view"
+          },
+          "pillar": "view"
+        }
+      ],
+      "alternates": [
         {
           "id": "email_save_task",
           "label": "Clip to Task",
@@ -1055,8 +1491,10 @@
               "persistKey": "todoist_inbox_drafts",
               "prefix": "Email Follow-Up",
               "feedbackToast": "Thread clipped to Todoist follow-ups"
-            }
-          }
+            },
+            "pillar": "input"
+          },
+          "pillar": "input"
         },
         {
           "id": "email_compose_now",
@@ -1075,8 +1513,10 @@
               "intentAction": "android.intent.action.SENDTO",
               "intentUri": "mailto:",
               "feedbackToast": "Opened distraction-free compose"
-            }
-          }
+            },
+            "pillar": "input"
+          },
+          "pillar": "input"
         },
         {
           "id": "email_batch_digest",
@@ -1094,8 +1534,20 @@
               "summaryBadge": "Digest 15m",
               "rollbackOnDisable": true,
               "steps": [
-                { "op": "set_system_setting", "params": { "key": "quiet", "value": true } },
-                { "op": "set_display", "params": { "brightness": 0.65, "warmth": 0.6 } },
+                {
+                  "op": "set_system_setting",
+                  "params": {
+                    "key": "quiet",
+                    "value": true
+                  }
+                },
+                {
+                  "op": "set_display",
+                  "params": {
+                    "brightness": 0.65,
+                    "warmth": 0.6
+                  }
+                },
                 {
                   "op": "activate_shim",
                   "params": {
@@ -1110,11 +1562,11 @@
                   }
                 }
               ]
-            }
-          }
-        }
-      ],
-      "alternates": [
+            },
+            "pillar": "input"
+          },
+          "pillar": "input"
+        },
         {
           "id": "email_reading_ruler",
           "label": "Newsletter Ruler",
@@ -1134,8 +1586,10 @@
               "windowHeightDp": 110,
               "draggable": true,
               "touchPassthrough": true
-            }
-          }
+            },
+            "pillar": "view"
+          },
+          "pillar": "view"
         },
         {
           "id": "email_draft_pad",
@@ -1153,11 +1607,17 @@
               "drawerKind": "meeting_notes",
               "title": "Calm Email Draft",
               "placeholder": "Draft your reply without inbox distractions...",
-              "presets": ["Hi Rachel,\n\n", "Key points:\n- ", "Best,\nAnjan"],
+              "presets": [
+                "Hi Rachel,\n\n",
+                "Key points:\n- ",
+                "Best,\nAnjan"
+              ],
               "persistKey": "email_drafts",
               "allowDraw": false
-            }
-          }
+            },
+            "pillar": "applet"
+          },
+          "pillar": "applet"
         },
         {
           "id": "email_followup_48h",
@@ -1176,8 +1636,10 @@
               "persistKey": "email_drafts",
               "prefix": "48h Follow-Up",
               "feedbackToast": "48-hour follow-up reminder logged"
-            }
-          }
+            },
+            "pillar": "input"
+          },
+          "pillar": "input"
         }
       ]
     },
@@ -1189,11 +1651,42 @@
       "icon": "music",
       "accentTag": "Now Playing · Ambient",
       "aiPromptChips": [
-        "30 min bedtime sleep timer",
+        "Add an A-B practice looper to Spotify",
+        "Voice queue focus playlist and 20m sleep fade",
         "Podcast timestamp note catcher",
         "Night dimmer veil for listening"
       ],
       "defaults": [
+        {
+          "id": "spotify_ab_looper",
+          "label": "A-B Looper",
+          "subtitle": "Practice applet",
+          "icon": "rewind",
+          "description": "Bounded Sol:OS MicroApplet adding A-B section looping, tempo presets (0.75x-1.25x), and rep counting over Spotify.",
+          "featured": true,
+          "toggleable": true,
+          "defaultActive": false,
+          "pillar": "applet",
+          "shim": {
+            "type": "micro_applet",
+            "pillar": "applet",
+            "androidSurface": "bounded_card",
+            "touchPassthrough": false,
+            "config": {
+              "appletId": "spotify_ab_looper",
+              "title": "A-B Practice Looper",
+              "allowEval": false,
+              "maxWidthDp": 336,
+              "maxHeightDp": 268,
+              "boundsPct": {
+                "x": 0.06,
+                "y": 0.56,
+                "w": 0.88,
+                "h": 0.3
+              }
+            }
+          }
+        },
         {
           "id": "spotify_sleep_timer",
           "label": "Sleep Timer",
@@ -1213,26 +1706,33 @@
               "durationMinutes": 30,
               "labelPrefix": "Sleep Fade",
               "showControls": true
-            }
-          }
+            },
+            "pillar": "applet"
+          },
+          "pillar": "applet"
         },
         {
-          "id": "spotify_like_track",
-          "label": "Like Track",
-          "subtitle": "Save to Liked",
-          "icon": "heart",
-          "description": "Triggers Spotify's MediaSession favorite action in one tap without unlocking the player UI.",
-          "toggleable": true,
+          "id": "spotify_voice_dj",
+          "label": "Voice Queue",
+          "subtitle": "Queue + sleep",
+          "icon": "mic",
+          "description": "Speak multi-step audio commands ('queue ambient focus playlist and set 20m sleep fade') with staged preview.",
+          "featured": false,
+          "toggleable": false,
           "defaultActive": false,
+          "pillar": "input",
           "shim": {
-            "type": "quick_action",
-            "androidSurface": "action_dispatch",
-            "touchPassthrough": true,
+            "type": "voice_commander",
+            "pillar": "input",
+            "androidSurface": "overlay_sheet",
+            "touchPassthrough": false,
             "config": {
-              "actionKind": "media_control",
-              "mediaAction": "toggle_favorite",
-              "activeLabel": "Saved ♥",
-              "feedbackToast": "Track saved to Liked Songs"
+              "modality": "voice",
+              "title": "Spotify Voice Commander",
+              "targetPackage": "com.spotify.music",
+              "presetTranscript": "Queue ambient focus playlist and set 20m sleep fade",
+              "visualStaging": true,
+              "allowUndo": true
             }
           }
         },
@@ -1255,8 +1755,10 @@
               "skipForwardSeconds": 30,
               "labelPrefix": "Audio",
               "showControls": true
-            }
-          }
+            },
+            "pillar": "applet"
+          },
+          "pillar": "applet"
         },
         {
           "id": "spotify_podcast_notes",
@@ -1281,8 +1783,10 @@
               ],
               "persistKey": "spotify_podcast_notes",
               "allowDraw": false
-            }
-          }
+            },
+            "pillar": "applet"
+          },
+          "pillar": "applet"
         },
         {
           "id": "spotify_focus_audio",
@@ -1300,8 +1804,19 @@
               "summaryBadge": "Focus Audio",
               "rollbackOnDisable": true,
               "steps": [
-                { "op": "set_system_setting", "params": { "key": "quiet", "value": true } },
-                { "op": "set_media_volume", "params": { "percent": 45 } },
+                {
+                  "op": "set_system_setting",
+                  "params": {
+                    "key": "quiet",
+                    "value": true
+                  }
+                },
+                {
+                  "op": "set_media_volume",
+                  "params": {
+                    "percent": 45
+                  }
+                },
                 {
                   "op": "activate_shim",
                   "params": {
@@ -1316,8 +1831,34 @@
                   }
                 }
               ]
-            }
-          }
+            },
+            "pillar": "input"
+          },
+          "pillar": "input"
+        }
+      ],
+      "alternates": [
+        {
+          "id": "spotify_like_track",
+          "label": "Like Track",
+          "subtitle": "Save to Liked",
+          "icon": "heart",
+          "description": "Triggers Spotify's MediaSession favorite action in one tap without unlocking the player UI.",
+          "toggleable": true,
+          "defaultActive": false,
+          "shim": {
+            "type": "quick_action",
+            "androidSurface": "action_dispatch",
+            "touchPassthrough": true,
+            "config": {
+              "actionKind": "media_control",
+              "mediaAction": "toggle_favorite",
+              "activeLabel": "Saved ♥",
+              "feedbackToast": "Track saved to Liked Songs"
+            },
+            "pillar": "input"
+          },
+          "pillar": "input"
         },
         {
           "id": "spotify_night_dimmer",
@@ -1338,11 +1879,11 @@
               "maskRegion": "full",
               "draggable": false,
               "touchPassthrough": true
-            }
-          }
-        }
-      ],
-      "alternates": [
+            },
+            "pillar": "view"
+          },
+          "pillar": "view"
+        },
         {
           "id": "spotify_queue_pad",
           "label": "Listen Later",
@@ -1359,11 +1900,17 @@
               "drawerKind": "queue_dock",
               "title": "Listen Later List",
               "placeholder": "Album, artist, or podcast episode...",
-              "presets": ["Podcast: ", "Album: ", "Focus Playlist: "],
+              "presets": [
+                "Podcast: ",
+                "Album: ",
+                "Focus Playlist: "
+              ],
               "persistKey": "spotify_listen_later",
               "allowDraw": false
-            }
-          }
+            },
+            "pillar": "applet"
+          },
+          "pillar": "applet"
         },
         {
           "id": "spotify_interval_pill",
@@ -1383,8 +1930,10 @@
               "durationMinutes": 20,
               "labelPrefix": "Interval",
               "showControls": true
-            }
-          }
+            },
+            "pillar": "applet"
+          },
+          "pillar": "applet"
         },
         {
           "id": "spotify_output_switch",
@@ -1402,8 +1951,10 @@
               "actionKind": "audio_route",
               "intentAction": "android.settings.BLUETOOTH_SETTINGS",
               "feedbackToast": "Opened audio output switcher"
-            }
-          }
+            },
+            "pillar": "input"
+          },
+          "pillar": "input"
         }
       ]
     },
@@ -1415,11 +1966,70 @@
       "icon": "book",
       "accentTag": "Reading · Ch. 4",
       "aiPromptChips": [
+        "Pipe Kindle highlights to Anki Cloze cards",
+        "Chapter concept map lens over current page",
         "Draggable reading ruler for 2 lines",
-        "Reading pacer at 260 wpm",
-        "Quote clipper drawer for highlights"
+        "Reading pacer at 260 wpm"
       ],
       "defaults": [
+        {
+          "id": "kindle_pipe_anki",
+          "label": "Kindle -> Anki",
+          "subtitle": "Cloze + Memory",
+          "icon": "send",
+          "description": "Extracts your active Kindle highlight + citation into a staged Anki Cloze flashcard and Personal OS Memory Vault entry.",
+          "featured": true,
+          "toggleable": false,
+          "defaultActive": false,
+          "pillar": "pipe",
+          "shim": {
+            "type": "cross_app_pipe",
+            "pillar": "pipe",
+            "androidSurface": "pipe_broker",
+            "touchPassthrough": false,
+            "config": {
+              "pipeId": "kindle_to_anki",
+              "title": "Kindle -> Anki Cloze Pipe",
+              "sourceApp": "kindle",
+              "sourcePackage": "com.amazon.kindle",
+              "sinks": [
+                "anki",
+                "memory_vault"
+              ],
+              "requiresConsent": true,
+              "visualStaging": true
+            }
+          }
+        },
+        {
+          "id": "kindle_concept_map",
+          "label": "Concept Map",
+          "subtitle": "Claims + graph",
+          "icon": "eye",
+          "description": "Re-projects the active chapter into a crisp monochrome concept diagram and key claims with 1-tap Send Claim to Anki.",
+          "featured": false,
+          "toggleable": true,
+          "defaultActive": false,
+          "pillar": "view",
+          "shim": {
+            "type": "view_transform",
+            "pillar": "view",
+            "androidSurface": "overlay_sheet",
+            "touchPassthrough": false,
+            "config": {
+              "lensKind": "concept_map",
+              "title": "Chapter Concept Map",
+              "sourcePackage": "com.amazon.kindle",
+              "respectFlagSecure": true,
+              "boundsPct": {
+                "x": 0.05,
+                "y": 0.14,
+                "w": 0.9,
+                "h": 0.36
+              }
+            }
+          }
+        },
         {
           "id": "kindle_reading_ruler",
           "label": "Reading Ruler",
@@ -1440,8 +2050,10 @@
               "windowHeightDp": 96,
               "draggable": true,
               "touchPassthrough": true
-            }
-          }
+            },
+            "pillar": "view"
+          },
+          "pillar": "view"
         },
         {
           "id": "kindle_reading_pacer",
@@ -1462,8 +2074,10 @@
               "targetWpm": 260,
               "labelPrefix": "Pacer · 260 WPM",
               "showControls": true
-            }
-          }
+            },
+            "pillar": "applet"
+          },
+          "pillar": "applet"
         },
         {
           "id": "kindle_quote_clipper",
@@ -1488,8 +2102,10 @@
               ],
               "persistKey": "kindle_quotes",
               "allowDraw": false
-            }
-          }
+            },
+            "pillar": "applet"
+          },
+          "pillar": "applet"
         },
         {
           "id": "kindle_night_paper",
@@ -1507,13 +2123,35 @@
               "summaryBadge": "Night Paper",
               "rollbackOnDisable": true,
               "steps": [
-                { "op": "set_display", "params": { "brightness": 0.24, "warmth": 1.0 } },
-                { "op": "set_system_setting", "params": { "key": "quiet", "value": true } },
-                { "op": "set_system_setting", "params": { "key": "rotation", "value": true } }
+                {
+                  "op": "set_display",
+                  "params": {
+                    "brightness": 0.24,
+                    "warmth": 1.0
+                  }
+                },
+                {
+                  "op": "set_system_setting",
+                  "params": {
+                    "key": "quiet",
+                    "value": true
+                  }
+                },
+                {
+                  "op": "set_system_setting",
+                  "params": {
+                    "key": "rotation",
+                    "value": true
+                  }
+                }
               ]
-            }
-          }
-        },
+            },
+            "pillar": "input"
+          },
+          "pillar": "input"
+        }
+      ],
+      "alternates": [
         {
           "id": "kindle_vocab_card",
           "label": "Vocab Notes",
@@ -1530,11 +2168,16 @@
               "drawerKind": "card_scratchpad",
               "title": "Reading Vocabulary Bank",
               "placeholder": "Term — definition or context sentence...",
-              "presets": ["Term: ", "Send to Anki: "],
+              "presets": [
+                "Term: ",
+                "Send to Anki: "
+              ],
               "persistKey": "kindle_vocab",
               "allowDraw": false
-            }
-          }
+            },
+            "pillar": "applet"
+          },
+          "pillar": "applet"
         },
         {
           "id": "kindle_chapter_goal",
@@ -1554,11 +2197,11 @@
               "durationMinutes": 20,
               "labelPrefix": "Read Goal",
               "showControls": true
-            }
-          }
-        }
-      ],
-      "alternates": [
+            },
+            "pillar": "applet"
+          },
+          "pillar": "applet"
+        },
         {
           "id": "kindle_margin_light",
           "label": "Margin Glow",
@@ -1583,9 +2226,14 @@
               "preferPaperWhiteFrontlight": false,
               "amberRateTarget": 440,
               "restoreOnDisable": true,
-              "adjustableControls": ["thicknessDp", "targetBrightness"]
-            }
-          }
+              "adjustableControls": [
+                "thicknessDp",
+                "targetBrightness"
+              ]
+            },
+            "pillar": "optic"
+          },
+          "pillar": "optic"
         },
         {
           "id": "kindle_page_lock",
@@ -1603,11 +2251,25 @@
               "summaryBadge": "Reading Lock",
               "rollbackOnDisable": true,
               "steps": [
-                { "op": "set_system_setting", "params": { "key": "rotation", "value": true } },
-                { "op": "set_system_setting", "params": { "key": "quiet", "value": true } }
+                {
+                  "op": "set_system_setting",
+                  "params": {
+                    "key": "rotation",
+                    "value": true
+                  }
+                },
+                {
+                  "op": "set_system_setting",
+                  "params": {
+                    "key": "quiet",
+                    "value": true
+                  }
+                }
               ]
-            }
-          }
+            },
+            "pillar": "input"
+          },
+          "pillar": "input"
         },
         {
           "id": "kindle_book_summary",
@@ -1625,11 +2287,17 @@
               "drawerKind": "meeting_notes",
               "title": "Chapter Summary Log",
               "placeholder": "Ch. 4 main thesis in 2 sentences...",
-              "presets": ["Ch. 4: ", "Core Argument: ", "Open Question: "],
+              "presets": [
+                "Ch. 4: ",
+                "Core Argument: ",
+                "Open Question: "
+              ],
               "persistKey": "kindle_chapter_log",
               "allowDraw": false
-            }
-          }
+            },
+            "pillar": "applet"
+          },
+          "pillar": "applet"
         }
       ]
     },
@@ -1641,11 +2309,72 @@
       "icon": "sparkles",
       "accentTag": "Active Thread",
       "aiPromptChips": [
-        "Prompt library drawer for Socratic coaching",
+        "Persona framing pinboard applet",
+        "Pipe AI takeaways to Todoist and Memory Vault",
         "Clean reader mask hiding UI clutter",
         "20 min research sprint bar"
       ],
       "defaults": [
+        {
+          "id": "chatgpt_framing_board",
+          "label": "Framing Board",
+          "subtitle": "Persona applet",
+          "icon": "sparkles",
+          "description": "Bounded Sol:OS MicroApplet for switching reusable output lenses (3-Bullet Exec, Socratic Coach, First-Principles) and pinning prompts.",
+          "featured": true,
+          "toggleable": true,
+          "defaultActive": false,
+          "pillar": "applet",
+          "shim": {
+            "type": "micro_applet",
+            "pillar": "applet",
+            "androidSurface": "bounded_card",
+            "touchPassthrough": false,
+            "config": {
+              "appletId": "chatgpt_framing_board",
+              "title": "Framing Pinboard",
+              "allowEval": false,
+              "maxWidthDp": 336,
+              "maxHeightDp": 268,
+              "boundsPct": {
+                "x": 0.06,
+                "y": 0.56,
+                "w": 0.88,
+                "h": 0.3
+              }
+            }
+          }
+        },
+        {
+          "id": "chatgpt_pipe_vault",
+          "label": "Pipe -> Vault",
+          "subtitle": "Todoist / Anki",
+          "icon": "send",
+          "description": "Extracts structured insights, flashcards, or tasks from the active ChatGPT answer and routes them to Todoist, Anki, or Memory Vault.",
+          "featured": false,
+          "toggleable": false,
+          "defaultActive": false,
+          "pillar": "pipe",
+          "shim": {
+            "type": "cross_app_pipe",
+            "pillar": "pipe",
+            "androidSurface": "pipe_broker",
+            "touchPassthrough": false,
+            "config": {
+              "pipeId": "chatgpt_to_vault",
+              "title": "ChatGPT -> Multi-Sink Pipe",
+              "sourceApp": "chatgpt",
+              "sourcePackage": "com.openai.chatgpt",
+              "sinks": [
+                "memory_vault",
+                "todoist",
+                "anki"
+              ],
+              "requiresConsent": true,
+              "visualStaging": true
+            }
+          }
+        },
         {
           "id": "chatgpt_prompt_snippets",
           "label": "Prompt Kit",
@@ -1670,8 +2399,10 @@
               ],
               "persistKey": "chatgpt_prompts",
               "allowDraw": false
-            }
-          }
+            },
+            "pillar": "applet"
+          },
+          "pillar": "applet"
         },
         {
           "id": "chatgpt_voice_session",
@@ -1689,30 +2420,10 @@
               "actionKind": "voice_capture",
               "intentAction": "android.intent.action.VOICE_COMMAND",
               "feedbackToast": "Starting hands-free ChatGPT voice session"
-            }
-          }
-        },
-        {
-          "id": "chatgpt_response_clipper",
-          "label": "Clip Answer",
-          "subtitle": "Save to notes",
-          "icon": "bookmark",
-          "description": "Opens a calm Sol:OS research clipper to save the best parts of a thread with tags.",
-          "toggleable": true,
-          "defaultActive": false,
-          "shim": {
-            "type": "floating_drawer",
-            "androidSurface": "overlay_sheet",
-            "touchPassthrough": false,
-            "config": {
-              "drawerKind": "quote_clipper",
-              "title": "Clipped AI Insights",
-              "placeholder": "Paste or summarize the keeper insight...",
-              "presets": ["#Architecture · ", "#Writing · ", "#Decision · "],
-              "persistKey": "chatgpt_clips",
-              "allowDraw": false
-            }
-          }
+            },
+            "pillar": "input"
+          },
+          "pillar": "input"
         },
         {
           "id": "chatgpt_deep_think",
@@ -1730,7 +2441,13 @@
               "summaryBadge": "Deep Think",
               "rollbackOnDisable": true,
               "steps": [
-                { "op": "set_system_setting", "params": { "key": "quiet", "value": true } },
+                {
+                  "op": "set_system_setting",
+                  "params": {
+                    "key": "quiet",
+                    "value": true
+                  }
+                },
                 {
                   "op": "activate_shim",
                   "params": {
@@ -1745,29 +2462,10 @@
                   }
                 }
               ]
-            }
-          }
-        },
-        {
-          "id": "chatgpt_session_bar",
-          "label": "Session Bar",
-          "subtitle": "Timebox chat",
-          "icon": "timer",
-          "description": "Keeps AI research bounded with a subtle 15-minute top timer pill.",
-          "toggleable": true,
-          "defaultActive": false,
-          "shim": {
-            "type": "overlay_bar",
-            "androidSurface": "overlay_pill",
-            "touchPassthrough": false,
-            "config": {
-              "position": "top_pill",
-              "mode": "pomodoro",
-              "durationMinutes": 15,
-              "labelPrefix": "AI Timebox",
-              "showControls": true
-            }
-          }
+            },
+            "pillar": "input"
+          },
+          "pillar": "input"
         },
         {
           "id": "chatgpt_clean_reader",
@@ -1788,11 +2486,64 @@
               "maskRegion": "top_and_bottom_chrome",
               "draggable": false,
               "touchPassthrough": true
-            }
-          }
+            },
+            "pillar": "view"
+          },
+          "pillar": "view"
         }
       ],
       "alternates": [
+        {
+          "id": "chatgpt_response_clipper",
+          "label": "Clip Answer",
+          "subtitle": "Save to notes",
+          "icon": "bookmark",
+          "description": "Opens a calm Sol:OS research clipper to save the best parts of a thread with tags.",
+          "toggleable": true,
+          "defaultActive": false,
+          "shim": {
+            "type": "floating_drawer",
+            "androidSurface": "overlay_sheet",
+            "touchPassthrough": false,
+            "config": {
+              "drawerKind": "quote_clipper",
+              "title": "Clipped AI Insights",
+              "placeholder": "Paste or summarize the keeper insight...",
+              "presets": [
+                "#Architecture · ",
+                "#Writing · ",
+                "#Decision · "
+              ],
+              "persistKey": "chatgpt_clips",
+              "allowDraw": false
+            },
+            "pillar": "applet"
+          },
+          "pillar": "applet"
+        },
+        {
+          "id": "chatgpt_session_bar",
+          "label": "Session Bar",
+          "subtitle": "Timebox chat",
+          "icon": "timer",
+          "description": "Keeps AI research bounded with a subtle 15-minute top timer pill.",
+          "toggleable": true,
+          "defaultActive": false,
+          "shim": {
+            "type": "overlay_bar",
+            "androidSurface": "overlay_pill",
+            "touchPassthrough": false,
+            "config": {
+              "position": "top_pill",
+              "mode": "pomodoro",
+              "durationMinutes": 15,
+              "labelPrefix": "AI Timebox",
+              "showControls": true
+            },
+            "pillar": "applet"
+          },
+          "pillar": "applet"
+        },
         {
           "id": "chatgpt_context_blocks",
           "label": "Context Bank",
@@ -1815,8 +2566,10 @@
               ],
               "persistKey": "chatgpt_context_bank",
               "allowDraw": false
-            }
-          }
+            },
+            "pillar": "applet"
+          },
+          "pillar": "applet"
         },
         {
           "id": "chatgpt_brainstorm_10",
@@ -1836,8 +2589,10 @@
               "durationMinutes": 10,
               "labelPrefix": "Brainstorm",
               "showControls": true
-            }
-          }
+            },
+            "pillar": "applet"
+          },
+          "pillar": "applet"
         },
         {
           "id": "chatgpt_share_email",
@@ -1855,8 +2610,10 @@
               "actionKind": "android_intent",
               "intentAction": "android.intent.action.SEND",
               "feedbackToast": "Opened share sheet for AI summary"
-            }
-          }
+            },
+            "pillar": "input"
+          },
+          "pillar": "input"
         }
       ]
     },
@@ -1868,11 +2625,42 @@
       "icon": "layers",
       "accentTag": "Due · 42 Cards",
       "aiPromptChips": [
+        "Hesitation-time sparkline and leech coach",
         "8s per card review pace bar",
         "Bottom answer occlusion mask",
         "Recall scratchpad for writing answers"
       ],
       "defaults": [
+        {
+          "id": "anki_hesitation_coach",
+          "label": "Hesitation Coach",
+          "subtitle": "Latency sparkline",
+          "icon": "layers",
+          "description": "Bounded Sol:OS MicroApplet tracking seconds-to-reveal sparkline across your last 10 cards, flagging leeches (>8s) with 1-tap Mnemonic synthesis.",
+          "featured": true,
+          "toggleable": true,
+          "defaultActive": false,
+          "pillar": "applet",
+          "shim": {
+            "type": "micro_applet",
+            "pillar": "applet",
+            "androidSurface": "bounded_card",
+            "touchPassthrough": false,
+            "config": {
+              "appletId": "anki_hesitation_coach",
+              "title": "Hesitation Sparkline",
+              "allowEval": false,
+              "maxWidthDp": 336,
+              "maxHeightDp": 268,
+              "boundsPct": {
+                "x": 0.06,
+                "y": 0.56,
+                "w": 0.88,
+                "h": 0.3
+              }
+            }
+          }
+        },
         {
           "id": "anki_card_pace",
           "label": "Card Pace Bar",
@@ -1894,8 +2682,10 @@
               "cardsRemaining": 42,
               "labelPrefix": "Anki Pace · 8s/card",
               "showControls": true
-            }
-          }
+            },
+            "pillar": "applet"
+          },
+          "pillar": "applet"
         },
         {
           "id": "anki_scratchpad",
@@ -1913,12 +2703,18 @@
               "drawerKind": "card_scratchpad",
               "title": "Active Recall Scratchpad",
               "placeholder": "Type or sketch your answer before flipping...",
-              "presets": ["Recall: ", "Hard — review: ", "Mnemonic: "],
+              "presets": [
+                "Recall: ",
+                "Hard — review: ",
+                "Mnemonic: "
+              ],
               "persistKey": "anki_scratchpad",
               "allowDraw": true,
               "allowStylusInk": true
-            }
-          }
+            },
+            "pillar": "applet"
+          },
+          "pillar": "applet"
         },
         {
           "id": "anki_answer_mask",
@@ -1940,8 +2736,10 @@
               "headline": "Recall Answer · Toggle Off to Reveal",
               "draggable": true,
               "touchPassthrough": true
-            }
-          }
+            },
+            "pillar": "view"
+          },
+          "pillar": "view"
         },
         {
           "id": "anki_study_lock",
@@ -1959,8 +2757,20 @@
               "summaryBadge": "Study Lock",
               "rollbackOnDisable": true,
               "steps": [
-                { "op": "set_system_setting", "params": { "key": "quiet", "value": true } },
-                { "op": "set_system_setting", "params": { "key": "rotation", "value": true } },
+                {
+                  "op": "set_system_setting",
+                  "params": {
+                    "key": "quiet",
+                    "value": true
+                  }
+                },
+                {
+                  "op": "set_system_setting",
+                  "params": {
+                    "key": "rotation",
+                    "value": true
+                  }
+                },
                 {
                   "op": "activate_shim",
                   "params": {
@@ -1977,30 +2787,10 @@
                   }
                 }
               ]
-            }
-          }
-        },
-        {
-          "id": "anki_leech_notes",
-          "label": "Leech Notes",
-          "subtitle": "Fix hard cards",
-          "icon": "note_pad",
-          "description": "Log confusing leech cards and fresh mnemonics during review without breaking flow.",
-          "toggleable": true,
-          "defaultActive": false,
-          "shim": {
-            "type": "floating_drawer",
-            "androidSurface": "overlay_sheet",
-            "touchPassthrough": false,
-            "config": {
-              "drawerKind": "meeting_notes",
-              "title": "Leech & Mnemonic Queue",
-              "placeholder": "Card front + better mnemonic to edit later...",
-              "presets": ["Split card: ", "Mnemonic: ", "Add example: "],
-              "persistKey": "anki_leeches",
-              "allowDraw": false
-            }
-          }
+            },
+            "pillar": "input"
+          },
+          "pillar": "input"
         },
         {
           "id": "anki_daily_goal",
@@ -2022,11 +2812,41 @@
               "cardsTarget": 50,
               "labelPrefix": "Daily Goal · 8/50",
               "showControls": true
-            }
-          }
+            },
+            "pillar": "applet"
+          },
+          "pillar": "applet"
         }
       ],
       "alternates": [
+        {
+          "id": "anki_leech_notes",
+          "label": "Leech Notes",
+          "subtitle": "Fix hard cards",
+          "icon": "note_pad",
+          "description": "Log confusing leech cards and fresh mnemonics during review without breaking flow.",
+          "toggleable": true,
+          "defaultActive": false,
+          "shim": {
+            "type": "floating_drawer",
+            "androidSurface": "overlay_sheet",
+            "touchPassthrough": false,
+            "config": {
+              "drawerKind": "meeting_notes",
+              "title": "Leech & Mnemonic Queue",
+              "placeholder": "Card front + better mnemonic to edit later...",
+              "presets": [
+                "Split card: ",
+                "Mnemonic: ",
+                "Add example: "
+              ],
+              "persistKey": "anki_leeches",
+              "allowDraw": false
+            },
+            "pillar": "applet"
+          },
+          "pillar": "applet"
+        },
         {
           "id": "anki_pomodoro_20",
           "label": "Study 20/5",
@@ -2045,8 +2865,10 @@
               "durationMinutes": 20,
               "labelPrefix": "Anki 20/5",
               "showControls": true
-            }
-          }
+            },
+            "pillar": "applet"
+          },
+          "pillar": "applet"
         },
         {
           "id": "anki_night_review",
@@ -2064,11 +2886,25 @@
               "summaryBadge": "Night Review",
               "rollbackOnDisable": true,
               "steps": [
-                { "op": "set_display", "params": { "brightness": 0.25, "warmth": 1.0 } },
-                { "op": "set_system_setting", "params": { "key": "quiet", "value": true } }
+                {
+                  "op": "set_display",
+                  "params": {
+                    "brightness": 0.25,
+                    "warmth": 1.0
+                  }
+                },
+                {
+                  "op": "set_system_setting",
+                  "params": {
+                    "key": "quiet",
+                    "value": true
+                  }
+                }
               ]
-            }
-          }
+            },
+            "pillar": "input"
+          },
+          "pillar": "input"
         },
         {
           "id": "anki_quick_add",
@@ -2086,11 +2922,16 @@
               "drawerKind": "card_scratchpad",
               "title": "New Card Draft",
               "placeholder": "Front :: Back",
-              "presets": ["Q:  :: A: ", "Cloze: {{c1::}}"],
+              "presets": [
+                "Q:  :: A: ",
+                "Cloze: {{c1::}}"
+              ],
               "persistKey": "anki_new_cards",
               "allowDraw": false
-            }
-          }
+            },
+            "pillar": "applet"
+          },
+          "pillar": "applet"
         }
       ]
     }
@@ -2099,12 +2940,40 @@
     {
       "id": "recipe_light_ring",
       "name": "Light Ring / Edge Illumination",
-      "keywords": ["light", "ring", "border", "glow", "bright", "illuminate", "face", "softbox", "frame", "flash", "lamp", "rachel", "webcam", "night call"],
+      "keywords": [
+        "light",
+        "ring",
+        "border",
+        "glow",
+        "bright",
+        "illuminate",
+        "face",
+        "softbox",
+        "frame",
+        "flash",
+        "lamp",
+        "rachel",
+        "webcam",
+        "night call"
+      ],
       "defaultLabel": "Custom Light Ring",
       "icon": "light_ring",
       "extractParams": {
-        "thicknessDp": { "regex": "(\\d{2,3})\\s*(?:dp|px)", "default": 44, "min": 16, "max": 96 },
-        "warm": { "keywords": ["warm", "amber", "soft"], "amberRateWhenTrue": 380, "amberRateWhenFalse": 256 }
+        "thicknessDp": {
+          "regex": "(\\d{2,3})\\s*(?:dp|px)",
+          "default": 44,
+          "min": 16,
+          "max": 96
+        },
+        "warm": {
+          "keywords": [
+            "warm",
+            "amber",
+            "soft"
+          ],
+          "amberRateWhenTrue": 380,
+          "amberRateWhenFalse": 256
+        }
       },
       "template": {
         "toggleable": true,
@@ -2125,7 +2994,11 @@
             "preferPaperWhiteFrontlight": true,
             "amberRateTarget": 256,
             "restoreOnDisable": true,
-            "adjustableControls": ["thicknessDp", "targetBrightness", "amberRateTarget"]
+            "adjustableControls": [
+              "thicknessDp",
+              "targetBrightness",
+              "amberRateTarget"
+            ]
           }
         }
       }
@@ -2133,12 +3006,30 @@
     {
       "id": "recipe_reading_pacer",
       "name": "Reading / Study Pacer Bar",
-      "keywords": ["pacer", "wpm", "words per minute", "speed", "pace", "cards per", "sec/card"],
+      "keywords": [
+        "pacer",
+        "wpm",
+        "words per minute",
+        "speed",
+        "pace",
+        "cards per",
+        "sec/card"
+      ],
       "defaultLabel": "Custom Pacer",
       "icon": "timer",
       "extractParams": {
-        "targetWpm": { "regex": "(\\d{2,3})\\s*wpm", "default": 280, "min": 120, "max": 600 },
-        "durationMinutes": { "regex": "(\\d{1,3})\\s*(?:m|min|minute)", "default": 20, "min": 1, "max": 120 }
+        "targetWpm": {
+          "regex": "(\\d{2,3})\\s*wpm",
+          "default": 280,
+          "min": 120,
+          "max": 600
+        },
+        "durationMinutes": {
+          "regex": "(\\d{1,3})\\s*(?:m|min|minute)",
+          "default": 20,
+          "min": 1,
+          "max": 120
+        }
       },
       "template": {
         "toggleable": true,
@@ -2161,11 +3052,29 @@
     {
       "id": "recipe_pomodoro_pill",
       "name": "Floating Timer / Pomodoro Pill",
-      "keywords": ["timer", "pomodoro", "countdown", "sprint", "minutes", "min", "stopwatch", "sleep", "clock", "alarm", "bar", "pill"],
+      "keywords": [
+        "timer",
+        "pomodoro",
+        "countdown",
+        "sprint",
+        "minutes",
+        "min",
+        "stopwatch",
+        "sleep",
+        "clock",
+        "alarm",
+        "bar",
+        "pill"
+      ],
       "defaultLabel": "Focus Timer",
       "icon": "timer",
       "extractParams": {
-        "durationMinutes": { "regex": "(\\d{1,3})\\s*(?:m|min|minute)", "default": 25, "min": 1, "max": 180 }
+        "durationMinutes": {
+          "regex": "(\\d{1,3})\\s*(?:m|min|minute)",
+          "default": 25,
+          "min": 1,
+          "max": 180
+        }
       },
       "template": {
         "toggleable": true,
@@ -2187,7 +3096,23 @@
     {
       "id": "recipe_floating_scratchpad",
       "name": "Floating Scratchpad / Drawer",
-      "keywords": ["note", "notes", "scratchpad", "pad", "drawer", "jot", "clip", "quote", "prompt", "snippet", "checklist", "todo", "write", "capture", "journal"],
+      "keywords": [
+        "note",
+        "notes",
+        "scratchpad",
+        "pad",
+        "drawer",
+        "jot",
+        "clip",
+        "quote",
+        "prompt",
+        "snippet",
+        "checklist",
+        "todo",
+        "write",
+        "capture",
+        "journal"
+      ],
       "defaultLabel": "AI Scratchpad",
       "icon": "note_pad",
       "extractParams": {},
@@ -2202,7 +3127,11 @@
             "drawerKind": "meeting_notes",
             "title": "Custom Sol:OS Drawer",
             "placeholder": "Capture notes, snippets, or actions...",
-            "presets": ["Note: ", "Action: ", "Follow-up: "],
+            "presets": [
+              "Note: ",
+              "Action: ",
+              "Follow-up: "
+            ],
             "persistKey": "ai_custom_drawer",
             "allowDraw": false
           }
@@ -2212,11 +3141,24 @@
     {
       "id": "recipe_reading_ruler",
       "name": "Reading Ruler / Line Focus Band",
-      "keywords": ["ruler", "line", "guide", "highlight line", "track lines", "dyslexia", "reading band"],
+      "keywords": [
+        "ruler",
+        "line",
+        "guide",
+        "highlight line",
+        "track lines",
+        "dyslexia",
+        "reading band"
+      ],
       "defaultLabel": "Reading Ruler",
       "icon": "align_left",
       "extractParams": {
-        "windowHeightDp": { "regex": "(\\d{2,3})\\s*(?:dp|px)", "default": 96, "min": 48, "max": 240 }
+        "windowHeightDp": {
+          "regex": "(\\d{2,3})\\s*(?:dp|px)",
+          "default": 96,
+          "min": 48,
+          "max": 240
+        }
       },
       "template": {
         "toggleable": true,
@@ -2239,11 +3181,29 @@
     {
       "id": "recipe_screen_dimmer_mask",
       "name": "Screen Dimmer / Focus Blinder Mask",
-      "keywords": ["dim", "dimmer", "veil", "mask", "hide", "blinder", "curtain", "privacy", "occlude", "cover", "dark", "shade"],
+      "keywords": [
+        "dim",
+        "dimmer",
+        "veil",
+        "mask",
+        "hide",
+        "blinder",
+        "curtain",
+        "privacy",
+        "occlude",
+        "cover",
+        "dark",
+        "shade"
+      ],
       "defaultLabel": "Focus Veil",
       "icon": "shield",
       "extractParams": {
-        "opacityPercent": { "regex": "(\\d{1,3})\\s*%", "default": 55, "min": 15, "max": 98 }
+        "opacityPercent": {
+          "regex": "(\\d{1,3})\\s*%",
+          "default": 55,
+          "min": 15,
+          "max": 98
+        }
       },
       "template": {
         "toggleable": true,
@@ -2266,7 +3226,15 @@
     {
       "id": "recipe_voice_capture",
       "name": "Quick Voice Capture",
-      "keywords": ["voice", "mic", "speak", "dictate", "dictation", "audio memo", "record"],
+      "keywords": [
+        "voice",
+        "mic",
+        "speak",
+        "dictate",
+        "dictation",
+        "audio memo",
+        "record"
+      ],
       "defaultLabel": "Voice Capture",
       "icon": "mic",
       "extractParams": {},
@@ -2288,11 +3256,28 @@
     {
       "id": "recipe_night_focus_automation",
       "name": "Calm Focus / Night Macro",
-      "keywords": ["mode", "macro", "automate", "routine", "bedtime", "night", "dnd", "quiet", "deep work", "study", "amber"],
+      "keywords": [
+        "mode",
+        "macro",
+        "automate",
+        "routine",
+        "bedtime",
+        "night",
+        "dnd",
+        "quiet",
+        "deep work",
+        "study",
+        "amber"
+      ],
       "defaultLabel": "Calm Macro",
       "icon": "sparkles",
       "extractParams": {
-        "durationMinutes": { "regex": "(\\d{1,3})\\s*(?:m|min|minute)", "default": 25, "min": 5, "max": 120 }
+        "durationMinutes": {
+          "regex": "(\\d{1,3})\\s*(?:m|min|minute)",
+          "default": 25,
+          "min": 5,
+          "max": 120
+        }
       },
       "template": {
         "toggleable": true,
@@ -2305,8 +3290,20 @@
             "summaryBadge": "AI Macro",
             "rollbackOnDisable": true,
             "steps": [
-              { "op": "set_system_setting", "params": { "key": "quiet", "value": true } },
-              { "op": "set_display", "params": { "brightness": 0.4, "warmth": 0.85 } },
+              {
+                "op": "set_system_setting",
+                "params": {
+                  "key": "quiet",
+                  "value": true
+                }
+              },
+              {
+                "op": "set_display",
+                "params": {
+                  "brightness": 0.4,
+                  "warmth": 0.85
+                }
+              },
               {
                 "op": "activate_shim",
                 "params": {
@@ -2328,7 +3325,18 @@
     {
       "id": "recipe_custom_intent",
       "name": "Custom App Action / Intent Shortcut",
-      "keywords": ["open", "launch", "intent", "shortcut", "link", "url", "jump", "bookmark", "send", "share"],
+      "keywords": [
+        "open",
+        "launch",
+        "intent",
+        "shortcut",
+        "link",
+        "url",
+        "jump",
+        "bookmark",
+        "send",
+        "share"
+      ],
       "defaultLabel": "Quick Action",
       "icon": "target",
       "extractParams": {},
@@ -2351,7 +3359,18 @@
     {
       "id": "recipe_ink_checklist_modal",
       "name": "Stylus Ink Checklist & Diagram OCR Modal",
-      "keywords": ["ink", "stylus", "handwrite", "handwriting", "wacom", "sketch", "diagram", "ocr", "notebook", "draw checklist"],
+      "keywords": [
+        "ink",
+        "stylus",
+        "handwrite",
+        "handwriting",
+        "wacom",
+        "sketch",
+        "diagram",
+        "ocr",
+        "notebook",
+        "draw checklist"
+      ],
       "defaultLabel": "Ink Checklist",
       "icon": "edit",
       "extractParams": {},
@@ -2371,6 +3390,158 @@
             "autoAttachDiagrams": true,
             "ocrMode": "hybrid",
             "persistKey": "ai_ink_checklist_outbox"
+          }
+        }
+      }
+    },
+    {
+      "id": "recipe_voice_commander",
+      "name": "Voice-to-Action Commander / Bulk Lasso",
+      "keywords": [
+        "voice reschedule",
+        "voice commander",
+        "reschedule",
+        "bulk lasso",
+        "lasso",
+        "defer overdue",
+        "voice triage",
+        "push everything",
+        "batch command"
+      ],
+      "defaultLabel": "Voice Commander",
+      "icon": "mic",
+      "extractParams": {},
+      "template": {
+        "toggleable": false,
+        "defaultActive": false,
+        "pillar": "input",
+        "shim": {
+          "type": "voice_commander",
+          "pillar": "input",
+          "androidSurface": "overlay_sheet",
+          "touchPassthrough": false,
+          "config": {
+            "modality": "voice",
+            "title": "Voice-to-Action Commander",
+            "visualStaging": true,
+            "allowUndo": true
+          }
+        }
+      }
+    },
+    {
+      "id": "recipe_view_transform",
+      "name": "Semantic View Transform Lens",
+      "keywords": [
+        "summarize",
+        "3 bullets",
+        "decision card",
+        "context notes",
+        "context briefing",
+        "concept map",
+        "free blocks",
+        "deep-work blocks",
+        "lens",
+        "redline"
+      ],
+      "defaultLabel": "View Lens",
+      "icon": "eye",
+      "extractParams": {},
+      "template": {
+        "toggleable": true,
+        "defaultActive": false,
+        "pillar": "view",
+        "shim": {
+          "type": "view_transform",
+          "pillar": "view",
+          "androidSurface": "overlay_sheet",
+          "touchPassthrough": false,
+          "config": {
+            "lensKind": "decision_card",
+            "title": "3-Bullet Decision Card",
+            "maxBullets": 3,
+            "respectFlagSecure": true
+          }
+        }
+      }
+    },
+    {
+      "id": "recipe_micro_applet",
+      "name": "Bounded MicroApplet Sandbox Card",
+      "keywords": [
+        "looper",
+        "a-b",
+        "a–b",
+        "tempo",
+        "sparkline",
+        "hesitation",
+        "leech coach",
+        "coaching agenda",
+        "framing",
+        "pinboard",
+        "microapplet",
+        "applet",
+        "habit counter"
+      ],
+      "defaultLabel": "MicroApplet",
+      "icon": "layers",
+      "extractParams": {},
+      "template": {
+        "toggleable": true,
+        "defaultActive": false,
+        "pillar": "applet",
+        "shim": {
+          "type": "micro_applet",
+          "pillar": "applet",
+          "androidSurface": "bounded_card",
+          "touchPassthrough": false,
+          "config": {
+            "appletId": "spotify_ab_looper",
+            "title": "Bounded MicroApplet",
+            "allowEval": false,
+            "maxStepMs": 100,
+            "maxWidthDp": 336,
+            "maxHeightDp": 268
+          }
+        }
+      }
+    },
+    {
+      "id": "recipe_cross_app_pipe",
+      "name": "Cross-App Output Pipe & Memory Vault",
+      "keywords": [
+        "pipe",
+        "highlights to anki",
+        "kindle to anki",
+        "send to anki",
+        "to todoist",
+        "to calendar",
+        "memory vault",
+        "cloze",
+        "cross-app",
+        "export pipe"
+      ],
+      "defaultLabel": "Cross-App Pipe",
+      "icon": "send",
+      "extractParams": {},
+      "template": {
+        "toggleable": false,
+        "defaultActive": false,
+        "pillar": "pipe",
+        "shim": {
+          "type": "cross_app_pipe",
+          "pillar": "pipe",
+          "androidSurface": "pipe_broker",
+          "touchPassthrough": false,
+          "config": {
+            "pipeId": "kindle_to_anki",
+            "title": "Cross-App Pipe",
+            "sinks": [
+              "anki",
+              "memory_vault"
+            ],
+            "requiresConsent": true,
+            "visualStaging": true
           }
         }
       }

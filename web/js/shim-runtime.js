@@ -1,11 +1,11 @@
 /**
- * Sol:OS Executable ShimRuntime (Web LivePaper Simulator — Wave 2)
- * Renders & executes all 7 declarative shim primitives inside `#dc1-shim-layer`:
- *   light_ring (Arch Safe-Zone Cutout + edgeMultipliers + 300ms rotary ramp + pure #FFFFFF)
- *   overlay_bar (top_pill / bottom_pill clean stacking + live 1s timers)
- *   floating_drawer (interactive paper sheet + real stylus sketch canvas when allowDraw=true)
- *   focus_mask (auto WCAG contrast ink, peripheral_edges, Anki Tap-to-Reveal, Email Thread Focus)
- *   quick_action | automation | ink_checklist_modal
+ * Sol:OS Executable ShimRuntime (Web LivePaper Simulator — Wave 3 Universal App I/O)
+ * Renders & executes all declarative shim primitives inside `#dc1-shim-layer`:
+ *   - Classic/Optical: light_ring, overlay_bar, floating_drawer, focus_mask, ink_checklist_modal
+ *   - Pillar 1 (INPUT): voice_commander, spatial_lasso (delegated to window.SolOSIOInput)
+ *   - Pillar 2 (VIEW):  view_transform (delegated to window.SolOSIOView + built-in Word Redline Diff Lens!)
+ *   - Pillar 3 (APPLET): micro_applet (delegated to window.SolOSIOApplet)
+ *   - Pillar 4 (PIPE):  cross_app_pipe (delegated to window.SolOSIOOutput)
  */
 (function () {
   function esc(str) {
@@ -23,6 +23,19 @@
     return `${String(m).padStart(2, '0')}:${String(r).padStart(2, '0')}`;
   }
 
+  function safeHexColor(hex, fallback) {
+    const s = String(hex || '').trim();
+    return /^#[0-9a-fA-F]{6}$/.test(s) ? s : (fallback || '#1A1A1A');
+  }
+
+  function safeNum(val, fallback, min, max) {
+    const n = Number(val);
+    const base = Number.isFinite(n) ? n : fallback;
+    if (min != null && base < min) return min;
+    if (max != null && base > max) return max;
+    return base;
+  }
+
   function isDarkHex(hex) {
     const m = String(hex || '').trim().match(/^#([0-9a-fA-F]{6})$/);
     if (!m) return false;
@@ -38,6 +51,19 @@
     let tickInterval = null;
     let barTimerState = {};
     let rampedRingIds = new Set();
+
+    // Dedicated core child so SolOSIOView & SolOSIOApplet sibling hosts inside layerEl are never wiped!
+    function ensureCoreHost() {
+      let core = layerEl.querySelector('[data-shim-core-host="1"]');
+      if (!core) {
+        core = document.createElement('div');
+        core.className = 'dc1-shim-core-layer';
+        core.setAttribute('data-shim-core-host', '1');
+        core.style.cssText = 'position:absolute;inset:0;pointer-events:none;';
+        layerEl.prepend(core);
+      }
+      return core;
+    }
 
     function getLightRingMetrics() {
       const state = api.getState();
@@ -107,7 +133,6 @@
       const state = api.getState();
       const rect = layerEl.getBoundingClientRect();
       const w = Math.max(300, rect.width || 440);
-      // Starts cleanly below the 30px status bar so Quick Settings pill is ALWAYS visible & clickable
       const topOffset = 30;
       const h = Math.max(370, (rect.height || 588) - topOffset);
       const scale = w / 460;
@@ -119,12 +144,10 @@
           : { top: 1.0, right: 1.0, bottom: 1.0, left: 1.0 }
       );
 
-      // Compute per-edge thicknesses (clamped safely so inner viewport stays spacious)
       const tTop = Math.max(8, Math.min(h * 0.24, baseDp * (mult.top ?? 1.0) * scale));
       const tLeft = Math.max(8, Math.min(w * 0.22, baseDp * (mult.left ?? 1.0) * scale));
       const tRight = Math.max(8, Math.min(w * 0.22, baseDp * (mult.right ?? 1.0) * scale));
       const archCutoutPx = Math.max(0, Number(cfg.archCutoutDp ?? (state.activeAppId === 'zoom' ? 68 : 0)) * scale);
-      // In Arch / Safe-Zone Cutout mode (Zoom call controls), keep bottom lip ultra-slim (6–12px) or cutout around controls
       const rawBottom = baseDp * (mult.bottom ?? 1.0) * scale;
       const tBottom = archCutoutPx > 0
         ? Math.min(rawBottom, 10)
@@ -133,8 +156,6 @@
       const r = Math.max(6, Math.min(44, (Number(cfg.innerCornerRadiusDp) || 24) * scale));
       const opacity = cfg.opacity != null ? Number(cfg.opacity) : 1.0;
       const feather = Math.max(0, Number(cfg.innerFeatherDp ?? cfg.featherDp ?? 8) * scale);
-
-      // STRICT 8-bit grayscale pixel plane: ALWAYS pure #FFFFFF (warmth is strictly on frontlight layer!)
       const fill = '#FFFFFF';
 
       const ix = tLeft;
@@ -143,7 +164,6 @@
       const ih = Math.max(40, h - tTop - tBottom - (archCutoutPx > 0 ? archCutoutPx : 0));
       const cr = Math.min(r, iw / 2, ih / 2);
 
-      // Outer perimeter stops cleanly above Zoom's bottom control bar when archCutoutPx > 0 (leaving Mute/Cam/Leave 100% legible!)
       const outerH = archCutoutPx > 0 ? Math.max(ih + tTop + 8, h - archCutoutPx) : h;
       const outerPath = `M 0 0 H ${w} V ${outerH} H 0 Z`;
       const innerPath =
@@ -196,11 +216,13 @@
 
       if (mode === 'podcast_controls') {
         const sp = api.getState().appData.spotify;
+        const skipBack = Math.round(safeNum(cfg.skipBackSeconds, 15, 1, 300));
+        const skipFwd = Math.round(safeNum(cfg.skipForwardSeconds, 30, 1, 300));
         return `
           <div class="shim-overlay-bar ${posClass}" style="${offsetStyle}" data-bar-id="${esc(entry.tileId)}">
-            <button class="shim-bar-btn" data-bar-action="skip-back">-${cfg.skipBackSeconds || 15}s</button>
+            <button class="shim-bar-btn" data-bar-action="skip-back">-${skipBack}s</button>
             <button class="shim-bar-btn" data-bar-action="toggle-play">${sp.playing ? 'Pause' : 'Play'}</button>
-            <button class="shim-bar-btn" data-bar-action="skip-fwd">+${cfg.skipForwardSeconds || 30}s</button>
+            <button class="shim-bar-btn" data-bar-action="skip-fwd">+${skipFwd}s</button>
             <span class="shim-bar-time">${formatMMSS(sp.positionSec)}</span>
             <button class="shim-bar-btn" data-bar-action="close" title="Dismiss">✕</button>
           </div>
@@ -223,10 +245,12 @@
       if (mode === 'call_timer') {
         readout = `${formatMMSS(ts.elapsedSec + 18 * 60)} · -${formatMMSS(remaining)}`;
       } else if (mode === 'reading_pacer') {
-        readout = `${cfg.targetWpm || 260} WPM · ${formatMMSS(remaining)}`;
+        const wpm = Math.round(safeNum(cfg.targetWpm, 260, 60, 1200));
+        readout = `${wpm} WPM · ${formatMMSS(remaining)}`;
       } else if (mode === 'card_pace') {
-        const cardSec = ts.elapsedSec % (Number(cfg.targetSecondsPerCard) || 8);
-        readout = `${cardSec}s/${cfg.targetSecondsPerCard || 8}s · ${formatMMSS(remaining)}`;
+        const spc = Math.round(safeNum(cfg.targetSecondsPerCard, 8, 1, 180));
+        const cardSec = ts.elapsedSec % spc;
+        readout = `${cardSec}s/${spc}s · ${formatMMSS(remaining)}`;
       }
 
       return `
@@ -247,10 +271,9 @@
       const state = api.getState();
       const kind = cfg.maskKind || 'dim_veil';
       const region = cfg.maskRegion || 'full';
-      const opacity = cfg.opacity != null ? cfg.opacity : 0.6;
-      const color = cfg.color || '#1A1A1A';
+      const opacity = safeNum(cfg.opacity, 0.6, 0.05, 1.0);
+      const color = safeHexColor(cfg.color, '#1A1A1A');
       const darkBg = isDarkHex(color);
-      // Automatic WCAG AAA (>=12:1) foreground ink based on mask luminance!
       const fgInk = darkBg ? '#FFFFFF' : '#000000';
       const fgSub = darkBg ? '#D9D9D9' : '#343434';
       const btnBg = darkBg ? '#FFFFFF' : '#1A1A1A';
@@ -299,7 +322,6 @@
       }
 
       if (region === 'top_and_bottom_chrome') {
-        // On Email Thread Focus, mask the inbox list header cleanly while keeping the email body 100% readable!
         if (state.activeAppId === 'email') {
           return `
             <div class="shim-focus-mask" style="top:30px;left:0;right:0;height:210px;background:${color};opacity:${opacity};border-bottom:1.5px solid ${fgInk};display:flex;align-items:flex-end;justify-content:space-between;padding:10px 16px;color:${fgInk};pointer-events:none;">
@@ -376,14 +398,71 @@
       `;
     }
 
+    /**
+     * Generalized Archetype Lens: Monochrome Word Track-Changes Redline Diff Lens
+     * Converts color-dependent Word redlines into crisp 8-bit LivePaper double-underlines,
+     * strikethroughs, left-margin author pills, and 1-tap Accept/Counter/Pipe actions.
+     */
+    function renderWordRedlineLens(entry, state) {
+      const w = state.appData.word;
+      if (!w) return '';
+      const cfg = entry.config || {};
+      const b = api.normalizeBoundsPct ? api.normalizeBoundsPct(cfg.boundsPct) : null;
+      const style = b
+        ? `left:${b.x}%;top:calc(30px + ${b.y}%);width:${b.w}%;height:${b.h}%;right:auto;max-height:none;`
+        : 'top:42px;left:12px;right:12px;max-height:62%;';
+
+      return `
+        <div class="sol-view-lens-card ${b ? 'is-custom-bounds' : ''}" style="${style}z-index:37;" data-word-lens="${esc(entry.tileId)}">
+          <div class="sol-view-lens-head">
+            <div class="sol-view-lens-title">
+              <span class="sol-pillar-badge" data-pillar="view">VIEW</span>
+              <span>Monochrome Redline Diff Lens</span>
+            </div>
+            <button class="shim-bar-btn" data-mask-dismiss="${esc(entry.tileId)}">✕ Close</button>
+          </div>
+          <div class="sol-view-lens-body">
+            <div class="sol-taint-strip">
+              <span class="sol-taint-pill">CHROMA → MONO REMAP</span>
+              <span>Red/Blue Track Changes → Strikethrough / Double-Underline + Author</span>
+            </div>
+            ${w.clauses.map((c) => `
+              <div class="sol-view-decision-box" style="display:flex;flex-direction:column;gap:4px;">
+                <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
+                  <strong>${esc(c.number)} ${esc(c.heading)}</strong>
+                  <span class="sol-taint-pill ${c.risk.startsWith('HIGH') ? 'is-strict' : ''}">${esc(c.risk)}</span>
+                </div>
+                <div style="font-size:11.5px;line-height:1.45;">
+                  <span style="text-decoration:line-through;opacity:0.6;">[DEL: ${esc(c.delText)}]</span>
+                  →
+                  <span style="border-bottom:2px double var(--dc-ink-max);font-weight:600;">[INS: ${esc(c.insText)}]</span>
+                </div>
+                <div style="display:flex;justify-content:space-between;align-items:center;font-family:var(--font-mono);font-size:9.5px;color:var(--dc-ink-secondary);">
+                  <span>Author: ${esc(c.author)} · Status: ${esc(c.status.toUpperCase())}</span>
+                  <div style="display:flex;gap:4px;">
+                    <button class="shim-bar-btn" data-word-clause-act="accept::${esc(c.id)}">Accept</button>
+                    <button class="shim-bar-btn" data-word-clause-act="counter::${esc(c.id)}">Flag Counter</button>
+                  </div>
+                </div>
+              </div>
+            `).join('')}
+          </div>
+          <div class="sol-view-lens-actions">
+            <button class="sol-io-btn is-sm is-primary" data-word-pipe-obligations="1">Pipe Deadlines → Calendar + Todoist</button>
+            <button class="sol-io-btn is-sm" data-word-add-comment="1">+ Voice Margin Comment</button>
+          </div>
+        </div>
+      `;
+    }
+
     function render() {
       const state = api.getState();
       syncInkChecklistModal(state);
 
+      const coreHost = ensureCoreHost();
       const entries = Object.values(state.activeShims);
       const html = [];
 
-      // Track active ring IDs so removed rings ramp cleanly on next activation
       const currentRingIds = new Set(entries.filter((e) => e.tile?.shim?.type === 'light_ring').map((e) => e.tileId));
       for (const oldId of [...rampedRingIds]) {
         if (!currentRingIds.has(oldId)) rampedRingIds.delete(oldId);
@@ -393,7 +472,6 @@
         if (e.tile?.shim?.type === 'focus_mask') html.push(renderFocusMask(e));
       }
 
-      // Stack top_pill and bottom_pill / bottom_bar cleanly without overlapping
       let topBarIdx = 0;
       let bottomBarIdx = 0;
       for (const e of entries) {
@@ -407,14 +485,73 @@
       for (const e of entries) {
         if (e.tile?.shim?.type === 'floating_drawer') html.push(renderFloatingDrawer(e));
       }
+      const hasSolOSIOView = Boolean(window.SolOSIOView && typeof window.SolOSIOView.renderActiveLenses === 'function');
+      if (!hasSolOSIOView) {
+        for (const e of entries) {
+          if (e.tile?.shim?.type === 'view_transform' && (e.config?.lensKind === 'redline_diff' || e.config?.lensKind === 'redline_diff_lens')) {
+            html.push(renderWordRedlineLens(e, state));
+          }
+        }
+      }
       for (const e of entries) {
         if (e.tile?.shim?.type === 'light_ring') html.push(renderLightRing(e));
       }
 
-      layerEl.innerHTML = html.join('');
+      coreHost.innerHTML = html.join('');
 
-      // Trigger smooth 300ms rotary-dimmer optical ramp on newly mounted Light Ring!
-      const newRings = layerEl.querySelectorAll('.shim-light-ring:not(.is-ramped)');
+      // Delegate Pillar 2 (View Transforms — including first-class `redline_diff` / `redline_diff_lens`) & Pillar 3 (Bounded MicroApplets) non-destructively!
+      if (hasSolOSIOView) {
+        try {
+          window.SolOSIOView.renderActiveLenses(layerEl, state, api);
+        } catch (err) {
+          console.error('[ShimRuntime] SolOSIOView render error:', err);
+        }
+      }
+      if (window.SolOSIOApplet && typeof window.SolOSIOApplet.renderActiveApplets === 'function') {
+        try {
+          // Normalize archetype appletId aliases (`anki_hesitation_sparkline` -> `anki_hesitation_coach`),
+          // synthesize unknown archetype applets via prompt compiler, and convert 0..100 Draw-on-Glass boundsPct -> 0..1 fractions!
+          const APPLET_ALIASES = {
+            anki_hesitation_sparkline: 'anki_hesitation_coach'
+          };
+          const KNOWN_PRESETS = new Set([
+            'spotify_ab_looper', 'anki_hesitation_coach', 'zoom_coaching_agenda', 'chatgpt_framing_board'
+          ]);
+          const appletShims = {};
+          for (const [k, v] of Object.entries(state.activeShims || {})) {
+            if (v?.tile?.shim?.type === 'micro_applet') {
+              const nextCfg = Object.assign({}, v.config || {});
+              const rawId = nextCfg.presetId || nextCfg.appletId;
+              if (rawId && APPLET_ALIASES[rawId]) {
+                nextCfg.appletId = APPLET_ALIASES[rawId];
+                nextCfg.presetId = APPLET_ALIASES[rawId];
+              } else if (rawId && !KNOWN_PRESETS.has(rawId) && !nextCfg.microApplet && typeof window.SolOSIOApplet.synthesizeAppletFromPrompt === 'function') {
+                nextCfg.microApplet = window.SolOSIOApplet.synthesizeAppletFromPrompt(
+                  `${nextCfg.title || v.tile.label || rawId} ${v.tile.subtitle || ''}`,
+                  v.appId || state.activeAppId
+                );
+              }
+              if (nextCfg.boundsPct) {
+                const b = nextCfg.boundsPct;
+                const needsScale = b.w > 1 || b.h > 1 || b.x > 1 || b.y > 1;
+                nextCfg.boundsPct = needsScale
+                  ? { x: b.x / 100, y: b.y / 100, w: b.w / 100, h: b.h / 100 }
+                  : b;
+              }
+              appletShims[k] = Object.assign({}, v, { config: nextCfg });
+            } else {
+              appletShims[k] = v;
+            }
+          }
+          const appletState = Object.assign({}, state, { activeShims: appletShims });
+          window.SolOSIOApplet.renderActiveApplets(layerEl, appletState, api);
+        } catch (err) {
+          console.error('[ShimRuntime] SolOSIOApplet render error:', err);
+        }
+      }
+
+      // Smooth 300ms rotary-dimmer optical ramp on newly mounted Light Ring
+      const newRings = coreHost.querySelectorAll('.shim-light-ring:not(.is-ramped)');
       if (newRings.length) {
         requestAnimationFrame(() => {
           requestAnimationFrame(() => {
@@ -431,12 +568,11 @@
       const ringMetrics = getLightRingMetrics();
       if (deviceEl) deviceEl.classList.toggle('has-light-ring', ringMetrics.active);
 
-      bindLayerInteractions();
+      bindLayerInteractions(coreHost);
     }
 
-    function bindLayerInteractions() {
-      // Bar buttons
-      layerEl.querySelectorAll('[data-bar-action]').forEach((btn) => {
+    function bindLayerInteractions(coreHost) {
+      coreHost.querySelectorAll('[data-bar-action]').forEach((btn) => {
         btn.addEventListener('click', (e) => {
           e.stopPropagation();
           const bar = btn.closest('[data-bar-id]');
@@ -461,21 +597,49 @@
         });
       });
 
-      // Mask dismiss & Anki Tap-to-Reveal
-      layerEl.querySelectorAll('[data-mask-dismiss]').forEach((btn) => {
+      coreHost.querySelectorAll('[data-mask-dismiss]').forEach((btn) => {
         btn.addEventListener('click', () => {
           api.setShimActive(btn.getAttribute('data-mask-dismiss'), false);
         });
       });
-      layerEl.querySelectorAll('[data-anki-reveal]').forEach((btn) => {
+      coreHost.querySelectorAll('[data-anki-reveal]').forEach((btn) => {
         btn.addEventListener('click', () => {
           api.setShimActive(btn.getAttribute('data-anki-reveal'), false);
           api.updateAppData('anki', (an) => { an.flipped = true; });
         });
       });
 
-      // Draggable Reading Ruler (smooth 120Hz vertical drag)
-      const rulerHandle = layerEl.querySelector('[data-ruler-drag]');
+      // Word Redline Lens actions
+      coreHost.querySelectorAll('[data-word-clause-act]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const [act, cid] = (btn.getAttribute('data-word-clause-act') || '').split('::');
+          api.updateAppData('word', (w) => {
+            const cl = w.clauses.find((c) => c.id === cid);
+            if (!cl) return;
+            cl.status = act === 'accept' ? 'accepted' : 'countered';
+            if (act === 'counter') {
+              w.comments.unshift({
+                id: 'wc_' + Date.now().toString(36),
+                clause: cl.number,
+                author: 'Anjan',
+                text: `Flagged ${cl.heading} for counter-proposal (${cl.risk})`
+              });
+            }
+          });
+          api.showToast(act === 'accept' ? 'Clause redline accepted' : 'Clause flagged for counter-proposal');
+        });
+      });
+      const wordPipeBtn = coreHost.querySelector('[data-word-pipe-obligations]');
+      if (wordPipeBtn) {
+        wordPipeBtn.addEventListener('click', () => api.triggerTile('word_pipe_obligations', 'word'));
+      }
+      const wordVoiceBtn = coreHost.querySelector('[data-word-add-comment]');
+      if (wordVoiceBtn) {
+        wordVoiceBtn.addEventListener('click', () => api.triggerTile('word_voice_margin_comment', 'word'));
+      }
+
+      // Draggable Reading Ruler
+      const rulerHandle = coreHost.querySelector('[data-ruler-drag]');
       if (rulerHandle) {
         rulerHandle.addEventListener('pointerdown', (e) => {
           e.preventDefault();
@@ -484,9 +648,9 @@
           const onMove = (ev) => {
             const pct = ((ev.clientY - rect.top - 30) / Math.max(100, rect.height - 30)) * 100 - 8;
             rulerYPercent = Math.max(4, Math.min(72, pct));
-            const topEl = layerEl.querySelector('.shim-ruler-top');
-            const winEl = layerEl.querySelector('.shim-ruler-window');
-            const botEl = layerEl.querySelector('.shim-ruler-bottom');
+            const topEl = coreHost.querySelector('.shim-ruler-top');
+            const winEl = coreHost.querySelector('.shim-ruler-window');
+            const botEl = coreHost.querySelector('.shim-ruler-bottom');
             if (topEl && winEl && botEl) {
               const winH = winEl.style.height || '96px';
               topEl.style.height = `${rulerYPercent}%`;
@@ -503,8 +667,8 @@
         });
       }
 
-      // Floating Drawer sketch canvas (Anki Recall Pad allowDraw=true!)
-      const canvas = layerEl.querySelector('[data-drawer-canvas]');
+      // Floating Drawer sketch canvas
+      const canvas = coreHost.querySelector('[data-drawer-canvas]');
       if (canvas) {
         const ctx = canvas.getContext('2d');
         ctx.strokeStyle = '#1A1A1A';
@@ -544,23 +708,21 @@
           if (hint) hint.style.display = '';
           api.showToast('Recall scratchpad cleared');
         };
-        const clearBtn = layerEl.querySelector('[data-drawer-clear-canvas]');
+        const clearBtn = coreHost.querySelector('[data-drawer-clear-canvas]');
         if (clearBtn) clearBtn.addEventListener('click', clearCanvas);
         canvas._clearPad = clearCanvas;
       }
 
-      // Floating Drawer controls
-      layerEl.querySelectorAll('[data-drawer-close]').forEach((btn) => {
+      coreHost.querySelectorAll('[data-drawer-close]').forEach((btn) => {
         btn.addEventListener('click', () => {
           api.setShimActive(btn.getAttribute('data-drawer-close'), false);
         });
       });
 
-      layerEl.querySelectorAll('[data-drawer-preset]').forEach((chip) => {
+      coreHost.querySelectorAll('[data-drawer-preset]').forEach((chip) => {
         chip.addEventListener('click', () => {
           const drawer = chip.closest('[data-drawer-id]');
           const val = chip.getAttribute('data-drawer-preset') || '';
-          // Intercept "Clear pad" so it clears the sketch canvas instead of saving literal text!
           if (/^clear\s*pad$/i.test(val.trim())) {
             const c = drawer && drawer.querySelector('[data-drawer-canvas]');
             if (c && c._clearPad) c._clearPad();
@@ -586,7 +748,7 @@
         });
       });
 
-      layerEl.querySelectorAll('[data-drawer-form]').forEach((form) => {
+      coreHost.querySelectorAll('[data-drawer-form]').forEach((form) => {
         form.addEventListener('submit', (e) => {
           e.preventDefault();
           const drawer = form.closest('[data-drawer-id]');
@@ -601,7 +763,6 @@
       });
     }
 
-    // 1s live timer tick for overlay_bar pills + Spotify playback progression
     tickInterval = setInterval(() => {
       const state = api.getState();
       for (const e of Object.values(state.activeShims)) {
@@ -628,7 +789,6 @@
           }
         }
       }
-      // Fixed: Always advance Spotify playback when playing (even when Sleep Timer / HUD bar is active!)
       if (state.activeAppId === 'spotify' && state.appData.spotify.playing) {
         state.appData.spotify.positionSec = (state.appData.spotify.positionSec + 1) % state.appData.spotify.durationSec;
         const posEl = document.querySelector('[data-sp-pos]');

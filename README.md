@@ -1,54 +1,134 @@
-# Sol:OS Contextual Quick Settings — Daylight DC1
+# Sol:OS Universal Third-Party App I/O & Contextual Quick Settings (V2)
 
-> **Personal software over glass for the Daylight Computer DC1 (`vext_jagar`).**  
-> Built natively for DC1's **60–120 Hz LivePaper Reflective LCD** (`1184 × 1584` active logical viewport, 8-bit 256-level grayscale `--os-0`..`--os-1000`, pure amber frontlight `256..511`, Wacom EMR stylus — **zero E-Ink / EPD workarounds**).  
-> **Final Carbon Intent & Soul Audit:** **`9.5 / 10 — APPROVED FOR PUBLISH`** ([read audit](docs/reviews/FINAL_CARBON_INTENT_AUDIT.md)) · **Tests:** `206 / 206` Android smoke tests · `33 / 33` Playwright E2E checks · **APK:** [`dist/solos-contextual-qs.apk`](dist/solos-contextual-qs.apk) (`189 KB`)
+> **The Post-App-Silo Operating System Layer for Daylight Computer DC1 (`vext_jagar`).**  
+> Wraps unmodified third-party Android apps in an OS-owned personal I/O membrane across **Four Equal Pillars** — **`⇥ New Input`** · **`◫ New View / Transform`** · **`⊞ Bounded MicroApplets`** · **`↗ Cross-App Output Pipes + Personal OS MemoryVault`** — built natively for DC1's **60–120 Hz Reflective/Transflective LivePaper LCD** (`1184 × 1584` active logical viewport, 8-bit 256-level grayscale `--os-0`..`--os-1000`, dual paper-white + pure-amber frontlight `256..511`, Wacom EMR stylus — **zero E-Ink / EPD workarounds**).
+>
+> **Final Carbon V2 Holistic Audit (Un-Averaged):** **`9.5 / 10` Positive-Sum Vision** · **`8.8 / 10` Execution & Cross-Model Honesty** · **`9.6 / 10` Strategic Clarity** — **`APPROVED FOR GITHUB V2 RELEASE`** ([read audit](docs/reviews/FINAL_CARBON_HOLISTIC_AUDIT_V2.md))  
+> **Verified Builds & Tests:** `589 / 589` Android JVM assertions · `172 / 172` `.solshim/2.0` Draft 2020-12 schema compliance (Java + JS) · `17 / 17` live 2× Retina Playwright E2E checks · **Signed APK:** [`dist/solos-contextual-qs.apk`](dist/solos-contextual-qs.apk) (`333 KB` / `340,710 bytes`, `47` Java 11 source files / `49` compiled)
+
+---
+
+## Why V2 Exists: Breaking the 15-Year Sealed Appliance Model
+
+In Iteration 1, we entered through an immediate hardware door—the **Zoom Night Light Ring** and **Todoist Wacom Ink Checklist**. Those remain signature DC1 anchor experiences. But even on a hypothetical device with a bright emissive screen and no stylus, third-party mobile software is still trapped in a **Sealed Appliance Model** that locks a great sync engine inside one thumb-centric input form, one noisy vendor view, one frozen feature set, and one copy-paste data silo.
+
+V2 escapes hardware deficit-patching into a **Universal Third-Party App I/O & Transformation Layer (`.solshim/2.0`)**:
+- **Zero-clutter resting state (`0 px` chrome):** No hovering AI sparkles or persistent toolbars; capabilities sit quietly behind Quick Settings or 1-tap `✎ Draw on Glass`.
+- **Generalized beyond 8 named apps ($O(N \times M) \rightarrow O(K + P)$):** **10 Behavioral App Archetypes** (`spec/app-archetypes.json`) powered by **9 Reusable OS Middleware Services** classify unseen packages automatically (MS Word, Collabora, Xodo/ReadEra PDFs, WhatsApp, Notion, Teams) while Stage-0 hard-excluding banking, 2FA, password managers, health portals, and `FLAG_SECURE` windows.
+- **Unvarnished cross-model honesty:** We committed an unedited external **ChatGPT Astra 6.3 (`gpt-6.3-astra`) `C+` critique** directly into [`docs/reviews/EXTERNAL_ASTRA_6_3_REVIEW.md`](docs/reviews/EXTERNAL_ASTRA_6_3_REVIEW.md), closed **all 11 of its P0 blockers** in Wave 4, and documented every remaining Tier-A sideload vs. Tier-B/C AOSP boundary transparently below.
 
 ---
 
 ## Try It in 60 Seconds (3 Entrypoints)
 
-### 1. Try the Live Interactive DC1 PWA (All 5 UX Permutations)
+### 1. Try the Live Interactive 10-App DC1 LivePaper PWA
 👉 **Launch Live Prototype:** **[https://12twelve12hi.github.io/solos-contextual-qs/](https://12twelve12hi.github.io/solos-contextual-qs/)**
 
-- **Jump straight into any UX permutation:**  
-  [**Perm A** (Carousel)](https://12twelve12hi.github.io/solos-contextual-qs/?perm=a) · [**Perm B** (Zero-Swipe Switchboard)](https://12twelve12hi.github.io/solos-contextual-qs/?perm=b) · [**Perm C** (Live Micro-Widgets)](https://12twelve12hi.github.io/solos-contextual-qs/?perm=c) · [**Perm D** (Thumb-Arc Spine)](https://12twelve12hi.github.io/solos-contextual-qs/?perm=d) · [**Perm E** (Inline AI Forge)](https://12twelve12hi.github.io/solos-contextual-qs/?perm=e)
-- **One-Click Hero Tests in the top workbench bar:**
-  - **`✦ Test #1: Zoom Light Ring`** — Watch a `14 lux` dark evening call ramp smoothly into a pure `#FFFFFF` Arch Light Ring (`86 lux`) with Bottom Control Safe-Zone Cutout.
-  - **`✦ Test #2: Todoist Ink`** — Open the ruled Wacom EMR notebook, segment handwritten tasks + sketches with spatial proximity tethers, and convert to digital Todoist tasks with cropped grayscale PNG diagram attachments.
-  - **`✦ Test #3: AI Forge`** — Multi-turn `v1 → v2` refinement with auto-locked tactile knobs (`🔒`), `<16 ms` `Hold: Compare v1`, and Live-Glass Vellum Peek.
-- **Instant `<16 ms` Keyboard Shortcuts:** `1–5` switch UX permutations · `Space` toggles the Quick Settings shade · `←` / `→` swipes contextual pages · `Esc` dismisses lightbox / modal / shade.
+- **Jump straight into any of the 5 UX permutations:**  
+  [**Perm A** (Carousel)](https://12twelve12hi.github.io/solos-contextual-qs/?perm=a) · [**Perm B** (Zero-Swipe Switchboard ★ Rec)](https://12twelve12hi.github.io/solos-contextual-qs/?perm=b) · [**Perm C** (Live Micro-Widgets)](https://12twelve12hi.github.io/solos-contextual-qs/?perm=c) · [**Perm D** (Thumb-Arc Spine)](https://12twelve12hi.github.io/solos-contextual-qs/?perm=d) · [**Perm E** (Inline AI Forge)](https://12twelve12hi.github.io/solos-contextual-qs/?perm=e)
+- **Jump straight into the 2 Generalized Unseen App Archetypes (beyond the 8 named apps):**  
+  [**MS Word Track Changes (`?app=word`)**](https://12twelve12hi.github.io/solos-contextual-qs/?app=word) *(Monochrome `[OP]`/`[AK]` Redline Diff Lens + Obligations → Calendar)* · [**PDF Textbook (`?app=pdf_textbook`)**](https://12twelve12hi.github.io/solos-contextual-qs/?app=pdf_textbook) *(Linear Algebra p.142 `det(A - λI) = 0` → Anki Cloze Pipe)*
+- **8 One-Click Showcase Buttons in the Top Workbench Bar:**
+  - **`✦ #1 Zoom Ring`** — `14 lux` dark evening call ramping smoothly into a pure `#FFFFFF` Arch Light Ring (`86 lux`) with Bottom Control Safe-Zone Cutout.
+  - **`✦ #2 Todoist Ink`** — 120 Hz Wacom EMR notebook with row-protected stroke segmentation, spatial proximity tethers, and cropped grayscale PNG diagram attachments.
+  - **`✦ Input: Voice`** — Pillar 1 (`⇥ In`): Natural-language Voice-to-Action Commander over Calendar/Todoist with staged multi-step diff preview and 1-tap `Undo`.
+  - **`✦ View: Lens`** — Pillar 2 (`◫ View`): Email 3-Bullet Decision Card Lens (with `<16 ms` `Hold: Original` peek) & Zoom Pre-Call Rachel Context Briefing.
+  - **`✦ Applet: Looper`** — Pillar 3 (`⊞ Tool`): Bounded Spotify A–B Phrase Practice Looper (`Set A / Set B / Loop A↔B`, `0.75×..1.25×` tempo, rep counter) & Anki Hesitation Sparkline Coach.
+  - **`✦ Pipe: Kindle→Anki`** — Pillar 4 (`↗ Out`): Live cross-app output pipe with visual Courier Staging, 1-tap `Undo Pipe`, and local-first Personal OS `MemoryVault`.
+  - **`✦ AI Forge`** — 4-Pillar Studio with live **`✎ Draw on Glass`** spatial bounds placement, auto-locked tactile knobs (`🔒`), and `<16 ms` `Hold: Compare v1`.
+  - **`↺ Reset`** — Restores fresh prototype state instantaneously.
+- **Instant `<16 ms` Keyboard Shortcuts:** `1–5` switch UX permutations · `Space` toggles the Quick Settings shade · `←` / `→` swipes contextual pages · `Esc` dismisses lightbox / modal / active overlays.
 
 ### 2. Sideload on Your Daylight DC1 Right Now (2 Commands)
-Install [`dist/solos-contextual-qs.apk`](dist/solos-contextual-qs.apk) (`189 KB`) and grant scoped overlay + Display-0 foreground permissions on your connected DC1 (`JMBR00380` / `JMBR00405`):
+Install [`dist/solos-contextual-qs.apk`](dist/solos-contextual-qs.apk) (`333 KB` / `340,710 bytes`, `47` Java 11 source files / `49` compiled, `589/589` JVM smoke assertions PASS) and grant scoped overlay + Display-0 foreground permissions on your connected DC1 (`JMBR00380` / `JMBR00405`):
 
 ```bash
 adb -s <JMBR00380|JMBR00405> install -r dist/solos-contextual-qs.apk
 ./android/grant-access.sh <JMBR00380|JMBR00405>
 ```
 
-- **Companion Console (`MainActivity`) Optional Keys:** Paste your **Todoist API token** and/or **Gemini Vision OCR key** inside `MainActivity` to convert live freehand Wacom handwriting straight into real tasks + uploaded grayscale PNG diagram comments in your Todoist account. *(Zero keys needed to test: built-in sample presets, local heuristic OCR, offline outbox, and Android `ACTION_SEND_MULTIPLE` Share fallback work completely offline!)*
-- **Tier-A Sideload (Today) vs. Tier-B `/system_ext` (AOSP):** On any sideloaded DC1 today (Tier A), the pure `#FFFFFF` 4-edge Arch Light Ring, `100%` per-window luminance boost, `FLAG_NOT_TOUCHABLE` touch passthrough, and Todoist Ink Checklist work immediately out of the box. Shifting DC1's privileged `screen_brightness_amber_rate` (`256..511`) paper-white frontlight register unlocks automatically when built into `/system_ext/priv-app` via [`docs/AOSP_BUILD_SERVER_PROMPT.md`](docs/AOSP_BUILD_SERVER_PROMPT.md) (Tier B).
+- **Zero Keys Required Offline (Optional Live Keys in `MainActivity`):** Built-in presets, `SlipRoll` local Wacom persistence, bounded `MicroApplet` cards, `MemoryVault`, offline Todoist outbox, and Android `ACTION_SEND_MULTIPLE` Share fallback work completely offline. Paste an optional **Todoist API token** and/or **Gemini Vision OCR key** inside `MainActivity` to submit live handwritten checklists + cropped grayscale PNG diagrams to your real Todoist account.
+- **Honest Tier-A vs. Tier-B/C Boundaries:** See the [Zero-Hype Tier-A Sideload vs. Tier-B/C AOSP Capabilities & Caveats](#honest-tier-a-sideload-vs-tier-bc-aosp-capabilities--caveats) table below before deploying to daily-driver hardware.
 
-### 3. Go Deeper (Architecture, AOSP Handoff, AI Runtime & Product Thesis)
-| Document | Purpose |
-|---|---|
-| **[`docs/AOSP_BUILD_SERVER_PROMPT.md`](docs/AOSP_BUILD_SERVER_PROMPT.md)** | Copy-paste handoff prompt for an Antigravity agent connected to Sol:OS AOSP build servers (`QSAnimator`, `Keyguard`, `<16 ms` `TaskStackListener`, `system_ext` Treble `sepolicy`, 11-step ADB test script) |
-| **[`docs/DAYLIGHT_AI_WIDGET_RUNTIME.md`](docs/DAYLIGHT_AI_WIDGET_RUNTIME.md)** & **[`spec/solshim-v1.schema.json`](spec/solshim-v1.schema.json)** | How Daylight AI synthesizes, verifies (`<5 ms`), and refines `.solshim/1.0` overlays over unmodified 3rd-party apps (7 OS primitives, 4-channel iteration loop, 5 worked JSON recipes) |
-| **[`docs/product-thinking/TEAM_PRODUCT_THESIS.md`](docs/product-thinking/TEAM_PRODUCT_THESIS.md)** | 4-person (2 Neon + 2 Carbon) UX Product Thinking Group thesis (*Living Vellum*) + **Top 7 Strategic Questions for Anjan** |
-| **[`docs/reviews/FINAL_CARBON_INTENT_AUDIT.md`](docs/reviews/FINAL_CARBON_INTENT_AUDIT.md)** | **9.5 / 10** Final Carbon Intent & Soul Audit + all 5 Carbon Advisor reviews in [`docs/reviews/`](docs/reviews/) |
+### 3. Complete V2 Decision, Architecture & Transparency Packet
+| Document | Purpose & Highlights |
+| :--- | :--- |
+| **[`docs/product-thinking/UNIVERSAL_APP_IO_MANIFESTO.md`](docs/product-thinking/UNIVERSAL_APP_IO_MANIFESTO.md)** | 4-Carbon Positive Vision Manifesto (*The Post-App-Silo OS*), Canonical 24-Transformation Matrix, 5 preserved Stage-2 debates & **5 Executive Decisions for Anjan** |
+| **[`docs/product-thinking/ROOT_CAUSE_ANALYSIS_INTENT_DRIFT.md`](docs/product-thinking/ROOT_CAUSE_ANALYSIS_INTENT_DRIFT.md)** | Forensic Neon RCA of Iteration-1 Intent Drift + **6 Copy-Paste Founder Prompt Clauses** & **6 Swarm Orchestration Rules** |
+| **[`docs/universal-io/00-INDUCTIVE-USECASES-AND-MIDDLEWARE-MATRIX.md`](docs/universal-io/00-INDUCTIVE-USECASES-AND-MIDDLEWARE-MATRIX.md)** & **[`07-GENERALIZED-MIDDLEWARE-INFRASTRUCTURE.md`](docs/universal-io/07-GENERALIZED-MIDDLEWARE-INFRASTRUCTURE.md)** | Inductive generalization across 7 buyer personas → **10 Behavioral App Archetypes** (`spec/app-archetypes.json`) × **9 Reusable OS Middleware Services** *(plus deep specs [`01`](docs/universal-io/01-NEW-INPUT-LAYER.md)–[`06`](docs/universal-io/06-SANDBOX-PRIVACY-AND-TRUST-MODEL.md))* |
+| **[`docs/AOSP_BUILD_SERVER_PROMPT.md`](docs/AOSP_BUILD_SERVER_PROMPT.md)** | Copy-paste Sol:OS AOSP Build Server Prompt — including **§4.5 Universal App I/O Plumbing**, `QSAnimator`/`Keyguard`, `<16 ms` `TaskStackListener`, `system_ext` Treble `sepolicy`, and DC1 `amber_rate` `pokeBacklight()` latch |
+| **[`docs/DAYLIGHT_AI_WIDGET_RUNTIME.md`](docs/DAYLIGHT_AI_WIDGET_RUNTIME.md)** & **[`spec/solshim-v2.schema.json`](spec/solshim-v2.schema.json)** | `.solshim/2.0` runtime & verifier specification — **`172 / 172`** strict Draft 2020-12 JSON Schema compliance across Java (`SolShimCodec`) and JS (`SolOSAiComposer`) |
+| **Full Cross-Model Transparency Trail** | Unedited **[`EXTERNAL_ASTRA_6_3_REVIEW.md`](docs/reviews/EXTERNAL_ASTRA_6_3_REVIEW.md)** *(ChatGPT Astra 6.3 `C+` critique — all 11 P0s closed in Wave 4)* · **[`wave3-carbon-security-audit.md`](docs/reviews/wave3-carbon-security-audit.md)** · **[`wave3-carbon-adversarial-review.md`](docs/reviews/wave3-carbon-adversarial-review.md)** · **[`FINAL_CARBON_HOLISTIC_AUDIT_V2.md`](docs/reviews/FINAL_CARBON_HOLISTIC_AUDIT_V2.md)** *(un-averaged `9.5 / 8.8 / 9.6`)* · V1 Archive: [`TEAM_PRODUCT_THESIS.md`](docs/product-thinking/TEAM_PRODUCT_THESIS.md) & [`FINAL_CARBON_INTENT_AUDIT.md`](docs/reviews/FINAL_CARBON_INTENT_AUDIT.md) |
 
 ---
 
-## Full Walkthrough Video
+## Full Walkthrough Videos & V2 Animated Demo
 
 <p align="center">
-  <a href="https://raw.githubusercontent.com/12twelve12hi/solos-contextual-qs/main/docs/media/solos-contextual-qs-walkthrough.mp4">
-    <img src="docs/media/demo-zoom-light-ring.gif" alt="Sol:OS Contextual Quick Settings Walkthrough Preview" width="420" />
+  <a href="https://raw.githubusercontent.com/12twelve12hi/solos-contextual-qs/main/docs/media/solos-universal-io-walkthrough.mp4">
+    <img src="docs/media/demo-universal-app-io.gif" alt="Sol:OS Universal Third-Party App I/O V2 Animated Walkthrough" width="460" />
   </a>
 </p>
 
-- **Download / Watch Full Walkthrough MP4 (`2.2 MB`):** [**`docs/media/solos-contextual-qs-walkthrough.mp4`**](docs/media/solos-contextual-qs-walkthrough.mp4) · [**Direct Raw Video Stream**](https://raw.githubusercontent.com/12twelve12hi/solos-contextual-qs/main/docs/media/solos-contextual-qs-walkthrough.mp4)
+- **V2 Full Universal App I/O Walkthrough MP4 (`2.77 MB`, `37.9s`):** [**`docs/media/solos-universal-io-walkthrough.mp4`**](docs/media/solos-universal-io-walkthrough.mp4) · [**Direct Raw Video Stream**](https://raw.githubusercontent.com/12twelve12hi/solos-contextual-qs/main/docs/media/solos-universal-io-walkthrough.mp4)
+- **V2 Animated Showcase GIF (`3.64 MB`):** [**`docs/media/demo-universal-app-io.gif`**](docs/media/demo-universal-app-io.gif)
+- **V1 Hero Tests Walkthrough MP4 (`2.23 MB`):** [**`docs/media/solos-contextual-qs-walkthrough.mp4`**](docs/media/solos-contextual-qs-walkthrough.mp4) · [**Direct Raw Video Stream**](https://raw.githubusercontent.com/12twelve12hi/solos-contextual-qs/main/docs/media/solos-contextual-qs-walkthrough.mp4)
+
+---
+
+## V2 Showcase — Four Equal Universal App I/O Pillars
+
+Every pillar compiles strictly into Sol:OS 8-bit grayscale (`--os-0`..`--os-1000`) with distinct monochrome border physics, zero resting clutter, and `<16 ms` daily physics:
+
+<p align="center">
+  <img src="docs/media/09-universal-io-4pillars-mosaic.png" alt="Sol:OS Universal App I/O 4-Pillar Showcase: Voice Commander, Email 3-Bullet Decision Card, Spotify A-B Looper MicroApplet, and Kindle to Anki Cross-App Pipe" width="100%" />
+</p>
+
+| Pillar | Live Showcase Above | Monochrome Material & Safety Contract |
+| :--- | :--- | :--- |
+| **1. New Input (`⇥ In`)** | **Voice-to-Action Commander** on Calendar/Todoist (`"Push everything non-urgent after 3pm to Thursday and let Rachel know I am 5m late"`) | Recessed `--os-150` vellum well; always previews staged mutations with row-level exclude & 1-tap `Undo`. |
+| **2. New View / Transform (`◫ View`)** | **Email 3-Bullet Decision Card** (distilling a 19-message chain into an explicit decision ask + draft reply) & **Zoom Pre-Call Rachel Briefing** | Flush `--os-0` sheet with top-right **Dog-Ear (`Hold: Original`)** lifting vellum in `<16 ms` to inspect verbatim underlying app pixels. |
+| **3. New Functionality (`⊞ Tool / MicroApplet`)** | **Spotify A–B Phrase Practice Looper** (`Set A`, `Set B`, `Loop A↔B`, `0.75×..1.25×` tempo, rep counter) | Total-function, zero-`eval()` sandbox (`<= 30%` viewport, `touchPassthroughOutside: true`, `<= 20` typed state vars, loop-free reducers). |
+| **4. Cross-App Output Pipes (`↗ Out`)** | **Kindle → Anki Cloze Pipe** with Courier Staging & **Personal OS `MemoryVault`** | Dashed courier slip previews `Source ──▸ Sink` + verifier-derived `Reads / Writes / Network` Nutrition Label before commit + `Undo Pipe`. |
+
+---
+
+## Generalized Beyond the 8 Named Apps (Unseen App Archetypes)
+
+Instead of hardcoding package `if/else` trees, Sol:OS classifies unseen apps through a 4-stage waterfall (**Stage 0 Hard-Exclusion** → **Stage 1 User Pins** → **Stage 2 Multi-Signal Behavioral Archetype Classifier** → **Stage 3 Universal Base Pack**) into **10 Behavioral App Archetypes** (`spec/app-archetypes.json`):
+
+<p align="center">
+  <img src="docs/media/10-generalized-word-and-pdf.png" alt="Generalized Unseen App Archetypes: MS Word Track Changes Monochrome Redline Diff Lens and PDF Textbook Linear Algebra p.142 to Anki Cloze Pipe" width="100%" />
+</p>
+
+- **Left — Microsoft Word Track Changes (`word_doc_editor`):** Re-projects RGB counsel vs. counterparty redlines into crisp monochrome `[OP]` / `[AK]` clause diffs (`strikethrough` deletions + bold `double-underline` insertions) with `Accept` / `Reject` and `Pipe Obligations → Calendar ↗` (verified verbatim commit: `MS Word MSA 15:00 45m`).
+- **Right — PDF Textbook (`pdf_textbook_reader` — Xodo, ReadEra, Adobe, Librera):** Stages `Linear Algebra & Dynamical Systems (3rd Ed.) · p.142` (`det(A - λI) = 0`) straight into Anki (`Linear Algebra · Exam Prep`) with exact page provenance and zero cross-source contamination.
+- **Verified Unseen Package Resolution:** Headless Node & JVM tests confirm unseen packages (`com.whatsapp` → `inbox_messaging`, `notion.id` & `com.collabora.libreoffice` → `word_doc_editor`, `org.readera` → `pdf_textbook_reader`, `com.microsoft.teams` → `video_meeting`, `com.uworld.qbank` → `web_longform_browser`) resolve **6 full 4-pillar slots** automatically, while Stage-0 excluded banking/password apps (`com.chase.sig.android`, `1Password`) are locked to 3 Tier-0 optical-only tiles.
+
+---
+
+## Live Spatial Direct Manipulation (`✎ Draw on Glass`) & MemoryVault / Anki Coach
+
+| 1. Live `✎ Draw on Glass` Spatial Placement (`boundsPct` Lock) | 2. Anki Hesitation Sparkline Coach & Local-First `MemoryVault` |
+| :---: | :---: |
+| ![Draw on Glass Spatial Direct Manipulation](docs/media/11-draw-on-glass-spatial.png) | ![Anki Hesitation Sparkline Coach and Personal OS Memory Vault](docs/media/12-memory-vault-and-anki-coach.png) |
+| Tap `✎ Draw on Glass` in the retracted Vellum Strip, drag a dashed drafting reticle directly on the live app (`Email · Center 88% × 46%`), and lock `Spatial Bounds Locked` (`🔒`) so subsequent AI turns never overwrite your geometry. | Piped `det(A - λI) = 0` Cloze card live inside Anki alongside the bounded **Hesitation Sparkline** `MicroApplet` (`9.0s`, `SLOW CARD / LEECH (>8s)`) and local-first **Personal OS `MemoryVault`** (`Pipe History` with individual `↺ Undo` buttons and authoritative `saveToMemory: false` opt-out). |
+
+---
+
+## Honest Tier-A Sideload vs. Tier-B/C AOSP Capabilities & Caveats
+
+Zero hype, zero hidden caveats. Here is the exact technical boundary between what runs today on a sideloaded Tier-A APK versus what requires Tier-B `/system_ext`, Tier-C AOSP, or physical DC1 qualification:
+
+| Capability Area | Tier-A Sideloaded APK *(Available Today)* | Tier-B `/system_ext` / Tier-C AOSP & On-Device Qualification |
+| :--- | :--- | :--- |
+| **Physical DC1 & SystemUI Qualification** | APK builds cleanly (`333 KB`, `apksigner`-verified), `589/589` JVM assertions & `17/17` 2× Retina Playwright E2E pass. | **`UNVERIFIED ON GLASS`:** Not yet flashed into Sol:OS `SystemUI` or tap-tested on live Zoom/Todoist/Word/Xodo sessions on `JMBR00380` / `JMBR00405` (real `120 Hz` `8.33 ms` frame-budget profiling pending). |
+| **Live Screen Reading & RGBA Crops** | **Zero-PII default (`canRetrieveWindowContent="false"`):** Does not scrape third-party window trees or pixels. Without explicit user-shared text, native Android semantic lenses/pipes honestly show `awaiting_user_input` (zero fabricated Rachel/Kindle fallback text). | **Tier B:** Opt-in `AssistContent` + demand-driven RAM-only `RGBA_8888` sub-rect `takeScreenshot` crops (`<40 ms`) for live Word redline HSV clustering & PDF equation crops. **Tier C:** `RenderEngine` 120 Hz chroma-to-monochrome shaders. |
+| **Zoom Light Ring & Touch Passthrough** | Full `#FFFFFF` Arch Light Ring with `FLAG_NOT_TOUCHABLE`, per-window `screenBrightness` boost, and `280–300 ms` rotary ramp. **Caveat:** Android 12+ enforces `0.8f` untrusted-touch occlusion rules on `TYPE_APPLICATION_OVERLAY`. | **Tier B:** Platform-signed `INTERNAL_SYSTEM_WINDOW` / `PRIVATE_FLAG_TRUSTED_OVERLAY` (or 4-edge non-overlapping bar windows) + live Zoom Mute/Leave tap verification on DC1 + privileged `screen_brightness_amber_rate` (`256..511`) rotary dimmer with `pokeBacklight()`. |
+| **`MemoryVault` Storage & Encryption** | App-private `Context.getNoBackupFilesDir()` (`allowBackup="false"`, `0x00` byte-overwrite shred on purge), honestly badged `plaintext_private_nobackup` (`applicationLevelEncrypted: false`). Respects `saveToMemory: false` authoritatively. | **Tier B:** Hardware-backed `AndroidKeyStore` AES-256-GCM encryption + instant cryptographic key shred. |
+| **Cross-App Pipe Delivery & `Undo Pipe`** | Todoist REST v1 verifies HTTP `200..299` with offline outbox (`solos_pipe_todoist_outbox.json`); explicit `queued_async` / `intent_launched` receipts. **Caveat:** Android `Undo Pipe` is `local_record_only` (reverses local vault/notes, does **not** issue remote `DELETE` to Todoist/Calendar/Anki). | **Tier B/C:** Connected Bridges OAuth Vault with verified remote record IDs & compensating inverse-operation rollback where destination APIs support `DELETE`. |
+| **Spotify A–B Looper Media Control** | Bounded `MicroApplet` state engine & `AudioManager` media transport keys (Play/Pause/Next/Prev). | **Tier B:** `MediaSessionManager` (`MEDIA_CONTENT_CONTROL` / `NotificationListenerService`) binding for millisecond `seekTo()` & playback rate — probing `(actions & ACTION_SEEK_TO) != 0` so Spotify Free / Connect degrades honestly. |
+| **Spatial Drawing Clutch & Exclusion** | 1-tap **`✎ Draw on Glass`** inside the retracted Vellum Strip; Stage-0 hard lockout on banking, 2FA, password managers, health portals & `FLAG_SECURE`. | **Tier C:** `InputDispatcher` Wacom EMR Barrel-Button hold (`<10 ms` anywhere) + `WindowManager` `824 / 360 px` zero-occlusion Docked Margins. |
 
 ---
 
@@ -66,10 +146,10 @@ Sitting in a `14 lux` room at 9 PM, DC1's gentle reflective screen keeps your ey
 | Dim room — Coach Rachel can barely see your face | Left-6 contextual swipe (`Apps ↗ \| Zoom \| AI`) beside stationary Right-6 System Grid | Pure `#FFFFFF` 4-edge Arch Ring illuminates face while clearing bottom Mute / Leave controls |
 
 ### Real-World Ergonomics Built Into Both Web & Android (`LightRingEngine`)
-1. **Bottom Control Safe-Zone Arch Cutout (`archCutoutDp`):** The pure `#FFFFFF` perimeter frame cleanly arches above Zoom's bottom toolbar (`Mute`, `Stop Cam`, `Leave`), so call controls are never washed out or obstructed. *(Note: on the simulated web PiP preview, very wide ring widths can softly overlap the rightmost border characters of the mock self-view card; touch passthrough remains 100% unobstructed.)*
+1. **Bottom Control Safe-Zone Arch Cutout (`archCutoutDp`):** The pure `#FFFFFF` perimeter frame cleanly arches above Zoom's bottom toolbar (`Mute`, `Stop Cam`, `Leave`), so call controls are never washed out or obstructed.
 2. **Asymmetric Top-Edge Camera Bias (`edgeMultipliers.top = 1.2×–1.6×`):** Concentrates white illumination along the top bezel right next to DC1's front camera where face fill actually originates.
-3. **Ocular Kindness (`280–300 ms` Rotary Ramp) & `FLAG_NOT_TOUCHABLE`:** Smoothly glides opacity and window luminance (`cubic-bezier(0.22, 0.61, 0.36, 1)`) instead of strobe-shocking dark-adapted eyes, with kernel-enforced touch passthrough.
-4. **Crash-Proof DC1 Frontlight & Amber Lease Restore:** Drives screen luminance via per-window `WindowManager.LayoutParams.screenBrightness` (automatically reverted by `WindowManagerService` even on `SIGKILL`) and snapshots `screen_brightness_amber_rate` (`256..511`, skipping dead rung `2`) via synchronous `.commit()` + `BootRestoreReceiver` + mandatory `pokeBacklight()` on restore.
+3. **Ocular Kindness (`280–300 ms` Rotary Ramp):** Smoothly glides opacity and window luminance (`cubic-bezier(0.22, 0.61, 0.36, 1)`) instead of strobe-shocking dark-adapted eyes.
+4. **Crash-Proof DC1 Frontlight & Amber Lease Restore:** Drives screen luminance via per-window `WindowManager.LayoutParams.screenBrightness` (auto-reverted by `WindowManagerService` even on `SIGKILL`) and snapshots `screen_brightness_amber_rate` (`256..511`, skipping dead rung `2`) via synchronous `.commit()` + `BootRestoreReceiver` + mandatory `pokeBacklight()` on restore.
 
 ---
 
@@ -87,16 +167,16 @@ Writing a quick list and sketching a bracket or sprint flowchart with DC1's 120 
 | Row-protected stroke segmentation separates 3 handwritten tasks (including checked `[✓]`) from 2 sketches, drawing dashed proximity tether lines (`DIAGRAM → #1`, `DIAGRAM → #2`) with 1-tap `[→ Task #N ▾]` re-assign | Tasks land in Todoist with priority & dates parsed, cropped 8-bit grayscale PNG diagrams attached beneath their matched task (tap to open 120 Hz Diagram Lightbox), and `[✓]` Task #3 auto-marked completed |
 
 ### Deep Engineering Parity (`ink-checklist-modal.js` ↔ `StylusChecklistOverlay.java`)
-- **Sacred Ink (`SlipRoll`):** Every pen-up stroke persists locally in `<5 ms` (`slip_roll_active.json` + 20-slip rolling history) *before* OCR or network calls—accidental dismissal never loses ink.
-- **Row-Protected Segmentation & Notebook-Aware Matching:** `StrokeClassifier` protects collinear horizontal text rows so tall cursive ascenders/descenders don't get misclassified as drawings; `SpatialDiagramMatcher` pairs right-margin and indented below-task sketches (`0.68×` parent-above affinity) to the closest task and crops crisp 8-bit grayscale PNGs.
-- **2-Beat Visual Staging Preview:** Edit OCR text, flip `Task ↔ Diagram`, or re-route any sketch via `[→ Task #N ▾]` before sending.
-- **Real Todoist Unified API v1 + Offline Outbox (`TodoistApiClient.java`):** Posts to `https://api.todoist.com/api/v1/{tasks,uploads,comments}` with `X-Request-Id` idempotency, streaming multipart PNG upload, task close for `[✓]` rows, automatic local outbox retry, and `ACTION_SEND_MULTIPLE` share fallback.
+- **Sacred Ink (`SlipRoll`) + Generation Guard:** Every pen-up stroke persists locally in `<5 ms` (`slip_roll_active.json` + 20-slip rolling history) *before* OCR or network calls; `clearActiveSlipFile()` is guarded by immutable `draftGeneration == submittedDraftGeneration` so a late async response can never wipe a newer draft.
+- **Row-Protected Segmentation & Notebook-Aware Matching:** `StrokeClassifier` protects collinear horizontal text rows; `SpatialDiagramMatcher` pairs right-margin and indented below-task sketches (`0.68×` parent-above affinity) to the closest task and crops crisp 8-bit grayscale PNGs.
+- **Honest Data-Flow Disclosure & 2-Beat Staging Preview:** `SolShimCodec` classifies `ink_checklist_modal` as `SENSITIVE_PERSONAL` (`Gemini Vision OCR & Todoist API (when keys set)`, `undoable: false` / local undo only); offline heuristic OCR clearly flags unverified placeholder rows for review in the 2-beat preview.
+- **Real Todoist Unified API v1 + Offline Outbox (`TodoistApiClient.java`):** Posts to `https://api.todoist.com/api/v1/{tasks,uploads,comments}` with `X-Request-Id` idempotency, streaming multipart PNG upload, task close for `[✓]` rows, durable outbox retry, and `ACTION_SEND_MULTIPLE` share fallback.
 
 ---
 
 ## 5 Distinct UX / UI Permutations (Try All 5 Live)
 
-Rather than betting prematurely on a single shade interaction, the live prototype ships **five genuinely distinct UX architectures** sharing the exact same app catalog, shim runtime, and hardware physics (`1–5` keys to switch instantaneously):
+Rather than betting prematurely on a single shade interaction, the live prototype ships **five genuinely distinct UX architectures** sharing the exact same 4-pillar runtime, 10-app catalog, and hardware physics (`1–5` keys to switch instantaneously):
 
 <p align="center">
   <img src="docs/media/06-five-ux-permutations-grid.png" alt="All 5 Sol:OS Contextual Quick Settings UX Permutations" width="100%" />
@@ -109,8 +189,8 @@ Rather than betting prematurely on a single shade interaction, the live prototyp
 | Perm | Live Link | Name | Interaction Model | Best For / Trade-Off |
 | :---: | :---: | :--- | :--- | :--- |
 | **A** | [**Try A**](https://12twelve12hi.github.io/solos-contextual-qs/?perm=a) | **Home Screen Carousel** | Literal Split Left-6 horizontal swipe (`Apps ↗ \| Active App \| AI Shims`) beside stationary Right-6 System Grid, with anti-ejection guard during live calls | Matches the original 3-page mental model; requires 1 swipe from Page 0 |
-| **B** | [**Try B**](https://12twelve12hi.github.io/solos-contextual-qs/?perm=b) | **Zero-Swipe Calm Switchboard** *(Think Tank ★ Rec)* | Evicts Page 0 app launchers so pull-down immediately shows this app's active tools + quiet dashed `+ Craft` slot (`0%` mid-call ejection hazard) | Fastest 1-pull, 1-tap daily switchboard; cleanest paper serenity |
-| **C** | [**Try C**](https://12twelve12hi.github.io/solos-contextual-qs/?perm=c) | **Expandable Live Micro-Widget Deck** | Calm `2 × 3` collapsed grid where any active tile morphs smoothly in-place into a `2 × 1` live parameter card (`Border Width`, `Luminance`, `Paper-White`) | Rich inline tuning without leaving the tile grid; denser when expanded |
+| **B** | [**Try B**](https://12twelve12hi.github.io/solos-contextual-qs/?perm=b) | **Zero-Swipe Calm Switchboard** *(Think Tank + Astra ★ Rec)* | Evicts Page 0 app launchers so pull-down immediately shows this app's active tools + quiet dashed `+ Craft` slot (`0%` mid-call ejection hazard) | Fastest 1-pull, 1-tap daily switchboard; cleanest paper serenity |
+| **C** | [**Try C**](https://12twelve12hi.github.io/solos-contextual-qs/?perm=c) | **Expandable Live Micro-Widget Deck** | Calm `2 × 3` collapsed grid where any active tile morphs smoothly in-place into a `2 × 1` live parameter card | Rich inline tuning without leaving the tile grid; denser when expanded |
 | **D** | [**Try D**](https://12twelve12hi.github.io/solos-contextual-qs/?perm=d) | **Vertical Thumb-Arc Spine** | One-handed vertical lockstep thumb rail (`APPS / ZM / AI`) along the left bezel + bottom tuning pill bar | Effortless thumb-only operation while holding DC1 portrait in one hand |
 | **E** | [**Try E**](https://12twelve12hi.github.io/solos-contextual-qs/?perm=e) | **Ambient Dock + Inline AI Forge** | Zero-modal inline prompt bar + 1-tap refinement chips + live parameter knobs directly inside the shade footer | Zero-ceremony prompt-and-tweak workflow for rapid AI shim crafting |
 
@@ -118,92 +198,93 @@ Rather than betting prematurely on a single shade interaction, the live prototyp
 
 ## Multi-Turn AI Shim Forge & Live-Glass Vellum Tuning
 
-*"V1 is always wrong"*—because optical comfort, border widths, and margins are tacit until felt live on glass. Tapping **`+ Ask AI / Craft`** or **`Tune`** solves the **Shade-Occlusion Paradox** by retracting Quick Settings so `90%+` of the active app stays visible:
+*"V1 is always wrong"*—because optical comfort, bounds, and distillation density are tacit until felt live on glass. Tapping **`+ Ask AI / Craft`** or **`Tune`** solves the **Shade-Occlusion Paradox** by retracting Quick Settings so `90%+` of the active app stays visible:
 
 <p align="center">
   <img src="docs/media/07-ai-forge-multiturn-vellum.png" alt="Multi-Turn AI Shim Forge and Live-Glass Vellum Tuning Bar" width="100%" />
 </p>
 
-- **Live-Glass Vellum Peek:** When tuning **Ring Width**, **Top Fill**, or **Soft Feather**, the shade retracts to a slim monochrome bottom bar so you watch Coach Rachel and your lit self-view update at 60–120 Hz.
-- **Auto-Locked Tactile Knobs (`🔒` — Zero Prompt Whack-a-Mole):** Any knob you adjust by hand automatically locks (`lockedParams[]`) so subsequent AI refinements (`v1 → v2`, e.g., *"thicker top near camera"*) preserve your manual tuning instead of overwriting it.
-- **`<16 ms` Optometrist Hold-to-Compare (`v1 ↔ v2`):** Press and hold **`Hold: Compare v1`** to A/B-flip revisions in a single VSYNC frame, inspect the 1-line diff receipt (`v2: top ×1.6`), and review the **Tier 0–3 Capability Nutrition Label** before choosing **`Use Tonight`** (ephemeral session) or **`+ Pin to Slot`**.
-- **Transparent Phase-2 Seam Note:** While tactile Live-Glass knobs (`🔒`), multi-turn prompt diffs (`v1 ↔ v2`), draggable overlays (Kindle Reading Ruler), and Todoist stylus diagram tether reassignment are live today, **freeform Wacom barrel-clutch box/arrow drawing directly over arbitrary third-party app views to place a new AI overlay** is specified in [`docs/DAYLIGHT_AI_WIDGET_RUNTIME.md`](docs/DAYLIGHT_AI_WIDGET_RUNTIME.md) (Channel 2) as the Phase-2 Studio unlock. *(On Android, `ContextualSlotProvider` and `AiShimSynthesizer` already expose full multi-turn `REFINE_AI_SHIM` + `lockedParams` over IPC, while the standalone Android modal exposes 1-step synthesis + Live-Peek slider today.)*
+- **Live-Glass Vellum Peek + `✎ Draw on Glass`:** Retracts the shade to a slim monochrome bottom strip so you scrub continuous knobs, drag exact `spatialBounds` directly over the live app (`11-draw-on-glass-spatial.png`), and watch updates at 60–120 Hz.
+- **Auto-Locked Tactile Knobs & Bounds (`🔒`):** Any knob or drawn bounding box you adjust by hand automatically locks (`lockedParams[]`) so subsequent AI turns (`v1 → v2`) preserve your manual geometry and tuning.
+- **`<16 ms` Optometrist Hold-to-Compare (`v1 ↔ v2`):** Press and hold **`Hold: Compare v1`** to A/B-flip revisions in a single VSYNC frame, inspect the verifier-derived **Data-Flow Nutrition Label** (`Reads · Writes · Network · Undo`), and choose **`Use Tonight`** (ephemeral session) or **`+ Pin to Slot`**.
 
 ---
 
-## All 8 Everyday Apps (74 Contextual Tiles + 10 AI Starter Recipes)
+## V2 10-App & 10-Archetype Catalog (`172 / 172` `.solshim/2.0` Validated)
 
 <p align="center">
   <img src="docs/media/08-other-apps-mosaic.png" alt="Sol:OS Contextual Quick Settings across Zoom, Todoist, Calendar, Email, Spotify, Kindle, ChatGPT, and Anki" width="100%" />
 </p>
 
-| App | Package Name | Default 6 Contextual Slots | Swappable Alternates |
-| :--- | :--- | :--- | :--- |
-| **Zoom** | `us.zoom.videomeetings` | **Light Ring**, Privacy Guard, Audio-Only, Meeting Notes, Call Pace Bar, Recap Mark | Warm Softbox, Hide Self-View *(Paper Mat)*, Follow-Up Pad, BRB 3 Min |
-| **Todoist** | `com.todoist` | **Ink Checklist**, Focus Sprint, Voice Inbox, Top-3 Blinder, Morning Triage, Jump Today | Quick Capture, Standup Pad, Evening Wrap, Deadline Bar |
-| **Calendar** | `com.google.android.calendar` | Next-Up Pill, Quick Event, Timeblock Lock, Day Agenda, Jump Today, Buffer Guard | Free Slots, Meeting Prep, After-Hours Veil |
-| **Email** | `com.google.android.gm` | Quick Replies, Inbox Timer, Thread Focus, Clip to Task, Compose Now, Digest Mode | Newsletter Ruler, Draft Paper, 48h Ping |
-| **Spotify** | `com.spotify.music` | Sleep Timer, Like Track, Skip ±15s Bar, Podcast Notes, Focus Audio, Night Dimmer | Listen Later, Interval Bar, Audio Output |
-| **Kindle** | `com.amazon.kindle` | Reading Ruler *(draggable)*, Reading Pacer, Quote Clipper, Night Paper, Vocab Notes, Chapter Goal | Margin Glow, Reading Lock, Chapter Log |
-| **ChatGPT** | `com.openai.chatgpt` | Prompt Kit, Voice Mode, Clip Answer, Deep Think, Session Bar, Reader Mask | Context Bank, 10m Jam, Send Summary |
-| **Anki** | `com.ichi2.anki` | Card Pace Bar, Recall Pad, Answer Veil, Study Lock, Leech Notes, Streak Goal | Study 20/5, Night Review, Draft Card |
+`92` named-app shims (across 8 priority apps) + `80` generalized archetype shims (across 10 Behavioral App Archetypes) = **`172` `.solshim/2.0` shims** + **`14` AI starter recipes** — **100% passing strict Draft 2020-12 JSON Schema validation** in both Java and JS:
 
-*(Triple-synced byte-identically across [`spec/contextual-shortcuts.json`](spec/contextual-shortcuts.json), [`web/data/contextual-shortcuts.json`](web/data/contextual-shortcuts.json), and [`android/assets/contextual-shortcuts.json`](android/assets/contextual-shortcuts.json).)*
+| App / Archetype Flagship | Package / Archetype | V2 Default 6 Contextual Slots (4 Pillars) | Swappable Alternates |
+| :--- | :--- | :--- | :--- |
+| **Zoom** | `us.zoom.videomeetings` | **Light Ring**, **Rachel Context** *(View)*, **Coaching Agenda** *(Applet)*, **Pipe → Todoist** *(Pipe)*, Meeting Notes, Recap Mark | Warm Softbox, Privacy Guard, Audio-Only, Call Pace Bar, Hide Self-View, Follow-Up Pad, BRB 3 Min |
+| **Todoist** | `com.todoist` | **Ink Checklist** *(In)*, **Voice Commander** *(In)*, **Bulk Lasso** *(In)*, Focus Sprint, Top-3 Blinder, Morning Triage | Jump Today, Voice Inbox, Quick Capture, Standup Pad, Evening Wrap, Deadline Bar |
+| **Calendar** | `com.google.android.calendar` | **Voice Reschedule** *(In)*, **Free Blocks** *(View)*, **Rachel Context** *(View)*, Next-Up Pill, Timeblock Lock, Day Agenda | Quick Event, Jump Today, Buffer Guard, Free Slots, Meeting Prep, After-Hours Veil |
+| **Email** | `com.google.android.gm` | **Decision Card** *(View)*, **Pipe → Cal+Task** *(Pipe)*, **Voice Triage** *(In)*, Quick Replies, Inbox Timer, Thread Focus | Clip to Task, Compose Now, Digest Mode, Newsletter Ruler, Draft Paper, 48h Ping |
+| **Spotify** | `com.spotify.music` | **A–B Looper** *(Applet)*, Sleep Timer, **Voice Queue** *(In)*, Skip ±15s Bar, Podcast Notes, Focus Audio | Like Track, Night Dimmer, Listen Later, Interval Bar, Audio Output |
+| **Kindle** | `com.amazon.kindle` | **Kindle → Anki** *(Pipe)*, **Concept Map** *(View)*, Reading Ruler *(draggable)*, Reading Pacer, Quote Clipper, Night Paper | Vocab Notes, Chapter Goal, Margin Glow, Reading Lock, Chapter Log |
+| **ChatGPT** | `com.openai.chatgpt` | **Framing Board** *(Applet)*, **Pipe → Vault** *(Pipe)*, Prompt Kit, Voice Mode, Deep Think, Reader Mask | Clip Answer, Session Bar, Context Bank, 10m Jam, Send Summary |
+| **Anki** | `com.ichi2.anki` | **Hesitation Coach** *(Applet)*, Card Pace Bar, Recall Pad, Answer Veil, Study Lock, Streak Goal | Leech Notes, Study 20/5, Night Review, Draft Card |
+| **MS Word** *(Generalized)* | `word_doc_editor` *(Word, Docs, Collabora)* | **Redline Lens** *(View)*, **Voice Comment** *(In)*, **Redline Triage** *(Applet)*, **Clause → Tasks** *(Pipe)*, Ink Proofread, Clean Draft | Clause Diff, Billable Sprint |
+| **PDF Textbook** *(Generalized)* | `pdf_textbook_reader` *(Xodo, ReadEra, Adobe)* | **Crop → Anki** *(Pipe)*, **Concept Lens** *(View)*, **Lasso Explain** *(In)*, **Page Margin** *(Applet)*, Study Pacer, Paper Mat | Figure → Vault, Gesture Turn |
+
+*(Triple-synced byte-identically across [`spec/contextual-shortcuts.json`](spec/contextual-shortcuts.json), [`web/data/contextual-shortcuts.json`](web/data/contextual-shortcuts.json), and [`android/assets/contextual-shortcuts.json`](android/assets/contextual-shortcuts.json), plus [`spec/app-archetypes.json`](spec/app-archetypes.json), [`web/data/app-archetypes.json`](web/data/app-archetypes.json), and [`android/assets/app-archetypes.json`](android/assets/app-archetypes.json).)*
 
 ---
 
-## Reusable Android Middleware & Plumbing Architecture
+## Reusable Android Middleware & Plumbing Architecture (`.solshim/2.0`)
 
-Even if Sol:OS swaps out every UI permutation tomorrow, the entire Android overlay, Wacom ink, frontlight-lease, and AI verification runtime is packaged as a **headless, signature-guarded middleware engine** ready for native AOSP SystemUI:
+Even if Sol:OS swaps out every UI permutation tomorrow, the entire Android overlay, Wacom ink, frontlight-lease, archetype classifier, and 4-pillar Universal App I/O runtime is packaged as a **headless, signature-guarded middleware engine** ready for native AOSP SystemUI:
 
 ```mermaid
 flowchart LR
-    SYSUI["AOSP SystemUI Split QS\n(or Standalone ShadePanelView)"] <-->|"ContentResolver.call() + ContentObserver\n(signature|privileged ACCESS_CONTEXTUAL_SLOTS)"| IPC["ContextualSlotProvider\n(12 IPC Methods + Dry-Run)"]
-    IPC --> STORE["ShimRegistryStore\n(1:1 Catalog + User Slots)"]
-    IPC --> AI["AiShimSynthesizer +\nSolShimVerifier (<5ms)"]
+    SYSUI["AOSP SystemUI Split QS\n(or Standalone ShadePanelView)"] <-->|"ContentResolver.call() + ContentObserver\n(signature|privileged ACCESS_CONTEXTUAL_SLOTS)"| IPC["ContextualSlotProvider\n(16 IPC Methods + Multi-Pillar v2)"]
+    IPC --> STORE["ShimRegistryStore +\nArchetypeClassifier (10 Archetypes)"]
+    IPC --> AI["AiShimSynthesizer +\nSolShimVerifier (<5ms) + SolShimCodec (v2)"]
     IPC --> HOST["Headless ShimRuntimeHost\n(Zero Standalone Chrome)"]
-    HOST --> LR["LightRingEngine\n(Arch Ring + Crash Lease)"]
+    HOST --> OPTIC["LightRingEngine +\nDisplayFrontlightController"]
     HOST --> INK["StylusChecklistOverlay\n(EMR SlipRoll + OCR + Todoist v1)"]
-    HOST --> OVR["FocusMask / OverlayBar /\nFloatingDrawer / QuickAction"]
+    HOST --> IO["Universal App I/O Engines\nInputModality · ViewTransform (Redline/Decision)\nMicroAppletRuntime · CrossAppPipe + MemoryVault"]
 ```
 
-| Layer | Key Classes | Highlights |
+| Layer | Key Classes | V2 Highlights |
 | :--- | :--- | :--- |
-| **IPC Bus & Contract** | `ContextualSlotProvider`, `ContextualSlotContract` | 12 synchronous methods (`GET_ACTIVE_SLOTS`, `TOGGLE_SHIM`, `UPDATE_SHIM_PARAM`, `SWAP_SLOT`, `SYNTHESIZE_AI_SHIM` w/ `dry_run`, `REFINE_AI_SHIM` w/ `locked_params`, `EXPORT_BUNDLE`, `IMPORT_BUNDLE`, etc.) + reactive `ContentObserver` URIs; enforces `signature\|privileged` + permits `SHELL_UID` for `adb shell content call`. |
-| **Headless Runtime** | `ShimRuntimeHost`, `ShimEngineCoordinator`, `BootRestoreReceiver` | Attaches headlessly from `ContextualSlotProvider.onCreate()` (`ACTION_KEEPALIVE_HEADLESS`), heals orphaned frontlight leases on restart/boot, enforces `<16 ms` `<Esc>` panic teardown. |
-| **DC1 LivePaper Optics** | `LightRingEngine`, `LightRingGeometry`, `DisplayFrontlightController` | Per-window `lp.screenBrightness` (`0..1f`), `280–300 ms` rotary dimmer ramp, `screen_brightness_amber_rate` (`256..511`, skip dead rung `2`), mandatory `pokeBacklight()` on write & restore, zero EPD flashes. |
-| **Wacom Ink & Todoist** | `StylusChecklistOverlay`, `StrokeClassifier`, `SpatialDiagramMatcher`, `OcrPipeline`, `TodoistApiClient` | `<5 ms` local `SlipRoll`, row-protected segmentation, cropped 8-bit grayscale PNGs, Todoist `/api/v1/{tasks,uploads,comments}` + offline outbox + Android Share fallback. |
-| **Safety & Codec** | `SolShimVerifier`, `SolShimCodec`, `AiShimSynthesizer` | `<5 ms` static safety gate (blocks RGB leaks, EPD flags, touch-lockout, unsafe URI schemes, `<256` MTK amber sentinels) + JSON round-trip codec matching [`spec/solshim-v1.schema.json`](spec/solshim-v1.schema.json). |
+| **IPC Bus & Contract** | `ContextualSlotProvider`, `ContextualSlotContract` | **16 IPC methods** (12 core slot/AI/bundle methods + `RUN_CROSS_APP_PIPE`, `EVAL_VIEW_TRANSFORM`, `RUN_MICRO_APPLET`, `QUERY_MEMORY_VAULT`) + reactive `ContentObserver` state sync; enforces `signature\|privileged` + permits `SHELL_UID` for `adb shell content call`. |
+| **Archetype & Store** | `ShimRegistryStore`, `ArchetypeClassifier` | 4-stage waterfall (Stage-0 hard exclusion → user pins → 10 behavioral archetypes → universal base pack); triple-synced JSON catalogs. |
+| **Universal I/O Engines** | `InputModalityEngine`, `VoiceCommandRouter`, `ViewTransformEngine`, `SemanticScreenReader`, `MicroAppletRuntime`, `CrossAppPipeEngine`, `MemoryVaultStore` | `RECORD_AUDIO` offline-first voice routing; first-class `LENS_REDLINE_DIFF` + `LENS_DECISION_CARD` with honest empty-snapshot handling (`demoMode: false`); bounded total-function `MicroAppletRuntime`; visual `TYPE_APPLICATION_OVERLAY` Pipe Staging wired to `confirmPendingStagedPipe()`; HTTP `200..299` verification + outbox; private `getNoBackupFilesDir()` `MemoryVault` with `0x00` purge shred. |
+| **DC1 LivePaper Optics** | `LightRingEngine`, `LightRingGeometry`, `DisplayFrontlightController`, `BootRestoreReceiver` | Per-window `lp.screenBrightness`, `280–300 ms` rotary dimmer ramp, `screen_brightness_amber_rate` (`256..511`, skip dead rung `2`), mandatory `pokeBacklight()` on write & restore, zero EPD flashes. |
+| **Wacom Ink & Todoist** | `StylusChecklistOverlay`, `StrokeClassifier`, `SpatialDiagramMatcher`, `OcrPipeline`, `TodoistApiClient` | `<5 ms` local `SlipRoll` with immutable `draftGeneration` guard, row-protected segmentation, cropped 8-bit grayscale PNGs, Todoist `/api/v1/{tasks,uploads,comments}` + offline outbox + Android Share fallback. |
+| **Safety & `.solshim/2.0` Codec** | `SolShimVerifier`, `SolShimCodec`, `AiShimSynthesizer` | `<5 ms` static safety gate + full multi-pillar `fromSolShimV2All()` & `toSolShimV2()` (**`172/172`** Draft 2020-12 compliant) with honest capability-derived `DataFlowPolicy`. |
 
 ### Build & Verify Locally
 ```bash
-# 1. Run all 206 Android unit & integration smoke tests (JVM, zero emulator required)
+# 1. Run all 589 Android unit & integration smoke assertions (JVM, zero emulator required)
 ./android/test/run-tests.sh
 
-# 2. Rebuild dist/solos-contextual-qs.apk cleanly from source
+# 2. Rebuild signed dist/solos-contextual-qs.apk cleanly from source (zero Gradle required)
 ./android/build.sh
 ```
 
 ---
 
-## UX Product Thinking Group Highlights & Top 7 Questions for Anjan
+## Founder Decisions Box — For Anjan
 
-Our 4-person independent Product Thinking Group (2 Neon + 2 Carbon) stepped back from literal feature requests to first-principles Daylight philosophy in **[`docs/product-thinking/TEAM_PRODUCT_THESIS.md`](docs/product-thinking/TEAM_PRODUCT_THESIS.md)**:
+To give Daylight's leadership the exact company-level bets on one screen, we pair **ChatGPT Astra 6.3's 3 Sharp Founder Litmus Questions** ([`EXTERNAL_ASTRA_6_3_REVIEW.md` §5](docs/reviews/EXTERNAL_ASTRA_6_3_REVIEW.md)) right alongside the **4-Carbon Think Tank's 5 Strategic Roadmap Decisions** ([`UNIVERSAL_APP_IO_MANIFESTO.md` §7](docs/product-thinking/UNIVERSAL_APP_IO_MANIFESTO.md)):
 
-- **Category Reframe — *Living Vellum (Stationery Over Glass)*:** Frame personal app adaptations around three tactile desk objects — **Lamps** (optical/ambient), **Paper Mats** (*subtractive* calm masks that hide noisy self-views, feeds, and badges), and **Vellum Slips** (120 Hz Wacom capture & cross-app bridges).
-- **Two Structural Diagnoses:** Flagged the **Ejection-Seat Hazard** (Page 0 app launchers sharing coordinates with Page 1 in-app switches) and the **Shade-Occlusion Paradox** (tuning overlays behind an opaque shade), producing the **3–1 recommendation** of a **Zero-Swipe Switchboard (Perm B) + Auto-Retracting Live-Glass Vellum Studio + Clutched Wacom Barrel-Button Express**.
-- **The 3-Tier OS Sovereignty Ladder:** Pragmatic Tier-A Sideload → Tier-B `/system_ext` Privileged App (amber frontlight, `<16 ms` `TaskStackListener`, System OAuth Bridge Vault) → Tier-C Deep AOSP Moat (`InputDispatcher` barrel-clutched stylus, `WindowManager` Docked Side Margins, `RenderEngine` RGB-to-LivePaper semantic hatching).
+> ### A. ChatGPT Astra 6.3's 3 Sharp Founder Questions
+> 1. **Quick Settings vs. Direct Spatial Selection:** *If Quick Settings disappeared tomorrow, would you still want to build this product—and would you discard the 6-slot shade container entirely if selecting something directly inside an application proved dramatically more natural?*
+> 2. **The Hard Privacy Covenant:** *Which promise are you willing to make when a founder opens acquisition terms, a doctor reviews notes, or a student opens a textbook—will Daylight guarantee sensitive material stays 100% local unless a specific external action is deliberately authorized, even when that substantially limits cloud AI capability?*
+> 3. **The "Unseen-App Owner Test" Gate:** *Will you make passing the Unseen-App Owner Test—handing an ordinary Daylight owner an unfamiliar app no engineer prepared for, letting them express an improvement in words or pen, refine it, use it repeatedly, and recover from an error without engineering intervention—a prerequisite before calling Sol:OS a universal malleable platform?*
 
-### Top 7 Strategic Questions for Anjan
-1. **Evict Pinned Apps for a Zero-Swipe Switchboard — Plus Wacom Barrel Clutch?** Should Quick Settings drop Page 0 app launchers so pull-down immediately shows this app's 1–4 tools with zero horizontal swipe (and auto-retracts into Live-Glass Studio on `Tune`/`+ Craft`), paired with a Wacom barrel clutch—or keep a non-shade trigger like Corner Peel?
-2. **Empty Desk & Subtractive "Paper Mats" vs. Pre-Stocked Grids?** Should an app's switchboard open serene and sparse (1–2 signature tools + ephemeral *"Just for Tonight"* mods + subtractive Paper Mats) with Starter Recipes tucked inside `+ Craft`, or ship 6 pre-populated tiles per app?
-3. **AOSP Sovereignty Horizon — Tier B `/system_ext` First, or Commit to Tier C Deep AOSP Now?** Target fast-shipping Tier B `/system_ext` for v1 and stage Tier C (`InputDispatcher` barrel clutch, `WindowManager` Docked Margins, `RenderEngine` semantic hatching) for v2—or are Docked Margins and Barrel Stylus Day-1 non-negotiables?
-4. **Expressive Ceiling — Declarative Stationery Graph vs. Bounded Custom-Logic Cards?** Keep AI mods strictly inside the 4-family declarative primitive graph (`Surface × Input × Hardware × Bridge`, guaranteeing `<16 ms` execution & mathematically pinned knob diffs), or also allow bounded-card sandboxed custom micro-logic?
-5. **Write-Action Trust — 2-Second Visual Staging + Teaching vs. Instant Zero-Click Send?** Should external mutations (Todoist Ink + Sketch Attach, Kindle → Anki) default to the 2-second Visual Staging Preview with 1-tap rule teaching until marked "Trusted", or instant commit with Undo?
-6. **Third-Party App Surgery & Credential Boundary:** Comfortable pairing a System OAuth Bridge Vault with privileged visual Paper Mats & Accessibility-anchored bridges (hard-excluding banking, password managers, auth, DRM, and requiring 1-stroke Wacom re-anchor when app updates move a write target)?
-7. **Strict Silence vs. Earned Ambient Whispers & Community Recipes:** After using Zoom's Light Ring three dark evenings in a row, should Sol:OS stay **100% silent** or show an opt-in **3-second whisper** (`Dark room · [Light Ring?]`)—and how early do you want de-personalized *Fork-and-Feel* Recipe Cards?
-
-*Read the full synthesis and preserved 3–1 debates in [`TEAM_PRODUCT_THESIS.md`](docs/product-thinking/TEAM_PRODUCT_THESIS.md) and the 4 individual memos ([Neon-1 Interaction](docs/product-thinking/memo-neon-1-interaction.md) · [Neon-2 OS Malleability](docs/product-thinking/memo-neon-2-os-malleable.md) · [Carbon-1 Calm Ergonomics](docs/product-thinking/memo-carbon-1-calm-ergonomics.md) · [Carbon-2 AI Iteration](docs/product-thinking/memo-carbon-2-ai-iteration.md)).*
+> ### B. The Manifesto's 5 Strategic Roadmap Decisions
+> 1. **Flagship Positioning & Re-Projection Boldness:** Position Sol:OS publicly as the **Post-App-Silo OS Layer**—and on Axis II (`◫ View`), should v1 lead with **Margin & Index-Card Augmentation (`<= 30–35%` + Paper Mats)** or push boldly into **`<= 88%` "Sol:OS Paper Edition" Re-Projections** over noisy Gmail, Slack, and YouTube feeds?
+> 2. **`SENSITIVE_PERSONAL` Intelligence Boundary:** Bundle a **~2 GB quantized on-device SLM** (`100% On-Device / Network: None` in a Wi-Fi-off sunlit park), or keep Sol:OS featherweight with **`<80 ms` deterministic offline extractive fallbacks + an explicitly badged Zero-Retention Cloud Enclave** online?
+> 3. **AOSP Sovereignty Horizon:** Target fast-shipping **Tier B `/system_ext`** for v1 (amber frontlight, `<16 ms` `TaskStackListener`, Keystore Vault, RAM-only RGBA Word/PDF crops) and stage **Tier C Deep AOSP** (`InputDispatcher` Wacom barrel clutch, `WindowManager` `824 / 360 px` Docked Margins, `RenderEngine` 120 Hz chroma shaders) for v1.5/v2—or are Barrel Clutch and Docked Margins Day-1 non-negotiables?
+> 4. **Anti-"Recall" `MemoryVault` & Taint-Gated Staging:** Endorse **(a)** zero passive scraping (explicit Entity/Document Notebooks only: `person:rachel`, `doc:msa-v4`) and **(b)** taint-gated staging (`2.0s` cancellable glide + `Undo` for user-authored `T2` flows; hard **Explicit Tap-to-Confirm** with `attendees: []` locked for any `T3` external read or `>= 3` batch write)?
+> 5. **The Vellum Recipe Commons:** With `spec/app-archetypes.json` generalizing recipes across unseen apps, how early should Sol:OS launch a curated, de-personalized, Verifier-Nutrition-Labeled **Vellum Recipe Commons** where imported `.solshim/2.0` tools open in dry-run preview with tactile tuning knobs unlocked?
 
 ---
 
@@ -212,25 +293,31 @@ Our 4-person independent Product Thinking Group (2 Neon + 2 Carbon) stepped back
 ```text
 solos-contextual-qs/
 ├── dist/
-│   └── solos-contextual-qs.apk            # Sideloadable Daylight DC1 APK (189 KB)
-├── android/                               # Complete Android middleware, engines, UI & 206 smoke tests
-│   ├── src/com/daylight/solos/contextual/ # ipc/, engine/, ink/, ai/, core/, model/, shade/, store/
-│   ├── build.sh                           # Zero-Gradle standalone javac + d8 + aapt2 + apksigner build
-│   ├── grant-access.sh                    # Multi-device-safe ADB permission & A11y provisioning
-│   └── test/                              # 206 JVM unit & integration smoke tests (run-tests.sh)
-├── web/                                   # Live Interactive DC1 PWA (deployed to GitHub Pages)
-│   ├── index.html                         # Full DC1 3:4 hardware simulator + 1-click Hero Test bar
-│   ├── js/permutations/                   # perm-a..perm-e (all 5 distinct UX architectures)
-│   └── styles/tokens.css                  # Official Sol:OS 8-bit grayscale token scale
+│   └── solos-contextual-qs.apk                 # Signed sideloadable Daylight DC1 APK (333 KB / 340,710 bytes)
+├── android/                                    # 47 Java 11 source files (49 compiled) + 589 JVM assertions
+│   ├── src/com/daylight/solos/contextual/      # ipc/, engine/, io/, ink/, ai/, core/, model/, shade/, store/
+│   ├── assets/                                 # Synced contextual-shortcuts.json + app-archetypes.json
+│   ├── build.sh                                # Zero-Gradle standalone javac + d8 + aapt2 + apksigner build
+│   ├── grant-access.sh                         # Multi-device-safe ADB permission & A11y provisioning
+│   └── test/                                   # 589 JVM unit & integration assertions (run-tests.sh)
+├── web/                                        # Live Interactive 10-App DC1 PWA (deployed to GitHub Pages)
+│   ├── index.html                              # Full DC1 3:4 hardware simulator + 8-button showcase workbench
+│   ├── data/                                   # Synced contextual-shortcuts.json + app-archetypes.json
+│   ├── js/io/                                  # 4-pillar engines: io-input, io-view, io-applet, io-output
+│   ├── js/permutations/                        # perm-a..perm-e (all 5 distinct UX architectures)
+│   └── styles/                                 # tokens.css (--os-0..--os-1000) + io-pillars.css + perm-*.css
 ├── spec/
-│   ├── ARCHITECTURE.md                    # System design & IPC architecture
-│   ├── contextual-shortcuts.json          # Canonical 8-app, 74-tile catalog + 10 AI starter recipes
-│   └── solshim-v1.schema.json             # Canonical .solshim/1.0 JSON Schema
+│   ├── ARCHITECTURE.md                         # System design & IPC architecture
+│   ├── app-archetypes.json                     # 10 Behavioral App Archetypes × 80 generalized shims
+│   ├── contextual-shortcuts.json               # 8 named apps × 92 shims + 14 AI starter recipes
+│   ├── solshim-v2.schema.json                  # Canonical .solshim/2.0 Draft 2020-12 JSON Schema (172/172 pass)
+│   └── solshim-v1.schema.json                  # V1 schema archive
 └── docs/
-    ├── AOSP_BUILD_SERVER_PROMPT.md        # Copy-paste AOSP SystemUI integration prompt
-    ├── DAYLIGHT_AI_WIDGET_RUNTIME.md      # Shim Forge AI synthesis & 4-channel iteration architecture
-    ├── SOLOS_GROUND_TRUTH.md              # Verified Sol:OS & DC1 LivePaper hardware baseline
-    ├── media/                             # 8 PNG screenshots, 3 animated GIFs, 1 walkthrough MP4
-    ├── product-thinking/                  # TEAM_PRODUCT_THESIS.md + 4 Neon/Carbon memos
-    └── reviews/                           # FINAL_CARBON_INTENT_AUDIT.md + 5 Carbon Advisor reports
+    ├── AOSP_BUILD_SERVER_PROMPT.md             # Copy-paste AOSP SystemUI + §4.5 Universal App I/O prompt
+    ├── DAYLIGHT_AI_WIDGET_RUNTIME.md           # .solshim/2.0 synthesis, verification & 4-channel iteration
+    ├── SOLOS_GROUND_TRUTH.md                   # Verified Sol:OS & DC1 LivePaper hardware baseline
+    ├── media/                                  # 12 PNGs (01–12), 4 animated GIFs, 2 walkthrough MP4s
+    ├── product-thinking/                       # UNIVERSAL_APP_IO_MANIFESTO.md, ROOT_CAUSE_ANALYSIS_INTENT_DRIFT.md, V1 thesis
+    ├── universal-io/                           # 00–07 Universal App I/O specs + 4 Carbon think-tank memos
+    └── reviews/                                # FINAL_CARBON_HOLISTIC_AUDIT_V2.md, EXTERNAL_ASTRA_6_3_REVIEW.md, Wave 3 & V1 audits
 ```

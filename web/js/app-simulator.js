@@ -1,7 +1,8 @@
 /**
- * Sol:OS 8-App LivePaper Grayscale Simulator (Wave 2)
+ * Sol:OS 8 Priority + 2 Generalized Archetype App LivePaper Grayscale Simulator (Wave 3)
  * Interactive monochrome screens for Zoom, Todoist (+ 120Hz Diagram Lightbox), Calendar, Email (+ Send Reply),
- * Spotify (synced clock + Like), Kindle, ChatGPT, and Anki.
+ * Spotify, Kindle (+ 1-tap Pipe → Anki), ChatGPT, Anki (+ live piped Cloze cards),
+ * plus generalized archetypes: MS Word (Track Changes / Redlines) and PDF Textbook Reader (Xodo/ReadEra).
  */
 (function () {
   function esc(str) {
@@ -18,7 +19,7 @@
   }
 
   function createAppSimulator(viewportEl, api, getLightRingMetrics) {
-    let activeLightbox = null; // { taskTitle, label, dataUrl, distancePx }
+    let activeLightbox = null;
 
     function openDiagramLightbox(info) {
       activeLightbox = info;
@@ -171,9 +172,9 @@
               ${api.icon('light_ring', 17)}
               <span>${ring.active ? 'Ring ON' : 'Light Ring'}</span>
             </button>
-            <button class="sim-zoom-btn" data-zoom-act="notes">
-              ${api.icon('note_pad', 17)}
-              <span>Notes</span>
+            <button class="sim-zoom-btn" data-zoom-act="brief">
+              ${api.icon('eye', 17)}
+              <span>Briefing</span>
             </button>
             <button class="sim-zoom-btn is-end" data-zoom-act="shade">
               ${api.icon('sliders', 17)}
@@ -187,7 +188,7 @@
     function renderTodoist(state) {
       const td = state.appData.todoist;
       const visibleTasks = td.filter === 'today'
-        ? td.tasks.filter((t) => !t.meta || /today|ink ocr/i.test(t.meta) || t.due === 'Today' || t.fromInk)
+        ? td.tasks.filter((t) => !t.meta || /today|ink ocr|pipe|voice|zoom|email/i.test(t.meta) || t.due === 'Today' || t.fromInk)
         : td.tasks;
       const pending = visibleTasks.filter((t) => !t.done).length;
       return `
@@ -197,10 +198,11 @@
               <div class="sim-eyebrow">Todoist · ${td.filter === 'today' ? 'TODAY' : 'ALL TASKS'}</div>
               <div class="sim-title">${td.filter === 'today' ? 'Today' : 'All Tasks'} <span style="opacity:0.55;font-size:14px;">${pending} open</span></div>
             </div>
-            <div style="display:flex;gap:6px;align-items:center;">
-              <button class="sim-btn" data-todo-act="toggle-filter" style="padding:5px 9px;font-size:11px;">${td.filter === 'today' ? 'Show All' : 'Today Only'}</button>
-              <button class="sim-btn is-primary" data-todo-act="open-ink" style="display:inline-flex;align-items:center;gap:5px;padding:6px 10px;font-size:11px;">
-                ${api.icon('stylus', 14)} Ink Checklist
+            <div style="display:flex;gap:5px;align-items:center;">
+              <button class="sim-btn" data-todo-act="toggle-filter" style="padding:5px 8px;font-size:11px;">${td.filter === 'today' ? 'All' : 'Today'}</button>
+              <button class="sim-btn" data-todo-act="open-lasso" style="padding:5px 8px;font-size:11px;">Lasso</button>
+              <button class="sim-btn is-primary" data-todo-act="open-ink" style="display:inline-flex;align-items:center;gap:4px;padding:5px 9px;font-size:11px;">
+                ${api.icon('stylus', 13)} Ink
               </button>
             </div>
           </div>
@@ -210,7 +212,7 @@
                 <button class="sim-task-check" data-todo-toggle="${esc(task.id)}" aria-label="Complete task">${task.done ? '✓' : ''}</button>
                 <div class="sim-task-content">
                   <div class="sim-task-title">${esc(task.title)}</div>
-                  <div class="sim-task-meta">P${task.priority || 4} · ${esc(task.meta)}</div>
+                  <div class="sim-task-meta">P${task.priority || 4} · ${esc(task.meta || task.due || 'Today')}</div>
                   ${Array.isArray(task.attachments) && task.attachments.length ? `
                     <div class="sim-task-attachments">
                       ${task.attachments.map((att, aIdx) => `
@@ -241,7 +243,10 @@
               <div class="sim-eyebrow">Calendar · Day View</div>
               <div class="sim-title">${esc(cal.dateLabel)}</div>
             </div>
-            <span class="sim-chip">${api.icon('clock', 12)} 8:18 PM</span>
+            <div style="display:flex;gap:6px;align-items:center;">
+              <button class="sim-btn" data-cal-act="free-blocks" style="padding:4px 9px;font-size:11px;">Free Blocks</button>
+              <span class="sim-chip">${api.icon('clock', 12)} 8:18 PM</span>
+            </div>
           </div>
           <div class="sim-body">
             ${cal.events.map((ev) => `
@@ -272,11 +277,14 @@
               <div class="sim-eyebrow">Email · Primary Inbox</div>
               <div class="sim-title">${em.emails.filter((m) => m.unread).length} Unread</div>
             </div>
-            <button class="sim-btn" data-mail-act="compose" style="padding:5px 10px;font-size:11px;">${em.composeOpen ? 'Close Draft' : 'Compose'}</button>
+            <div style="display:flex;gap:6px;">
+              <button class="sim-btn" data-mail-act="decision-lens" style="padding:5px 9px;font-size:11px;">3-Bullet Lens</button>
+              <button class="sim-btn" data-mail-act="compose" style="padding:5px 9px;font-size:11px;">${em.composeOpen ? 'Close' : 'Compose'}</button>
+            </div>
           </div>
           <div class="sim-body">
             ${em.emails.map((m) => `
-              <button class="sim-mail-item ${m.id === active.id ? 'is-selected' : ''}" data-mail-select="${esc(m.id)}">
+              <button class="sim-mail-item ${active && m.id === active.id ? 'is-selected' : ''}" data-mail-select="${esc(m.id)}">
                 <div style="display:flex;justify-content:space-between;font-size:12px;">
                   <strong>${esc(m.from)} ${m.vip ? '· ★' : ''}</strong>
                   <span style="font-family:var(--font-mono);font-size:10px;opacity:0.72;">${esc(m.time)}</span>
@@ -349,12 +357,12 @@
         <div class="sim-app">
           <div class="sim-header" style="padding:8px 16px;">
             <span class="sim-eyebrow">${esc(k.bookTitle)}</span>
-            <span class="sim-eyebrow">LivePaper · 120Hz</span>
+            <button class="sim-btn" data-kindle-act="pipe-anki" style="padding:3px 8px;font-size:10px;font-family:var(--font-mono);">Pipe → Anki</button>
           </div>
           <div class="sim-kindle-page">
             <h2>${esc(k.chapter)}</h2>
             <p>There is one timeless way of building. It is thousands of years old, and the same today as it has always been. The great traditional buildings of the past, the villages and tents and temples in which man feels at home, have always been made by people who were very close to the center of this way.</p>
-            <p>In the same spirit, a humane computer does not clamor for attention with glowing chrome or buried settings panels. Its capabilities stay quiet until the moment your context calls for them—a warm reading ruler on a reflective page, a paper-white ring of light during a night conversation, a checklist that understands ink.</p>
+            <p style="border-left:2.5px solid var(--dc-border-strong);padding-left:10px;background:var(--dc-surface);">In the same spirit, a tool becomes calm when its affordances appear exactly when needed and disappear the moment they are done—a warm reading ruler on a reflective page, a paper-white ring of light during a night conversation, a checklist that understands ink.</p>
             <p>When tools adapt organically to the task in front of you, the boundary between thought and instrument softens. You no longer navigate an operating system; you simply stay inside your work.</p>
           </div>
           <div class="sim-kindle-footer">
@@ -403,12 +411,16 @@
           </div>
           <div class="sim-body">
             <div class="sim-anki-card">
-              <div class="sim-eyebrow">FRONT</div>
+              <div style="display:flex;justify-content:center;gap:6px;align-items:center;">
+                <span class="sim-eyebrow">FRONT</span>
+                ${card.source || card.citation ? `<span class="sol-pillar-badge" data-pillar="pipe">PIPED · ${esc((card.source || 'CROSS-APP').toUpperCase())}</span>` : ''}
+              </div>
               <div class="sim-anki-q">${esc(card.front)}</div>
               ${an.flipped ? `
                 <div class="sim-anki-a">
                   <div class="sim-eyebrow" style="margin-bottom:6px;">ANSWER</div>
                   <div>${esc(card.back)}</div>
+                  ${card.citation ? `<div style="margin-top:6px;font-family:var(--font-mono);font-size:10px;opacity:0.75;">Source: ${esc(card.citation)}</div>` : ''}
                 </div>
               ` : `
                 <div>
@@ -429,6 +441,94 @@
       `;
     }
 
+    function renderWord(state) {
+      const w = state.appData.word;
+      return `
+        <div class="sim-app">
+          <div class="sim-header">
+            <div>
+              <div class="sim-eyebrow">MS Word · Archetype: word_doc_editor</div>
+              <div class="sim-title" style="font-size:15px;">${esc(w.docTitle)}</div>
+            </div>
+            <div style="display:flex;gap:5px;">
+              <button class="sim-btn is-primary" data-word-act="redline-lens" style="padding:4px 9px;font-size:10.5px;">Redline Lens</button>
+              <button class="sim-btn" data-word-act="pipe-obligations" style="padding:4px 8px;font-size:10.5px;">Pipe</button>
+            </div>
+          </div>
+          <div class="sim-body">
+            <div class="sol-taint-strip">
+              <span class="sol-taint-pill">TRACK CHANGES ON</span>
+              <span>Raw color redlines look muddy in grayscale — toggle <strong>Redline Lens</strong> for crisp monochrome diffs!</span>
+            </div>
+            ${w.clauses.map((c) => `
+              <div class="sim-mail-body" style="display:flex;flex-direction:column;gap:5px;">
+                <div style="display:flex;justify-content:space-between;align-items:center;">
+                  <strong style="font-size:13px;">${esc(c.number)} ${esc(c.heading)}</strong>
+                  <span class="sim-chip">${esc(c.status.toUpperCase())}</span>
+                </div>
+                <div style="font-size:12.5px;line-height:1.45;">
+                  Buyer shall have <span style="opacity:0.55;text-decoration:line-through;">${esc(c.delText)}</span>
+                  <span style="text-decoration:underline;">${esc(c.insText)}</span> from delivery date.
+                </div>
+                <div class="sim-task-meta">Tracked edit by ${esc(c.author)} · ${esc(c.risk)}</div>
+              </div>
+            `).join('')}
+            <div class="sim-mail-body" style="background:var(--dc-surface);">
+              <div class="sim-eyebrow" style="margin-bottom:5px;">MARGIN COMMENTS (${w.comments.length})</div>
+              ${w.comments.map((cm) => `
+                <div style="font-size:12px;margin-bottom:4px;"><strong>${esc(cm.clause)} ${esc(cm.author)}:</strong> ${esc(cm.text)}</div>
+              `).join('')}
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderPdfTextbook(state) {
+      const pdf = state.appData.pdf_textbook;
+      return `
+        <div class="sim-app">
+          <div class="sim-header">
+            <div>
+              <div class="sim-eyebrow">${esc(pdf.readerName)} · Archetype: pdf_textbook_reader</div>
+              <div class="sim-title" style="font-size:15px;">${esc(pdf.bookTitle)}</div>
+            </div>
+            <button class="sim-btn is-primary" data-pdf-act="pipe-anki" style="padding:4px 9px;font-size:10.5px;">Crop Eq → Anki</button>
+          </div>
+          <div class="sim-body" style="font-family:var(--font-editorial);">
+            <div style="font-family:var(--font-display);font-size:16px;font-weight:600;">${esc(pdf.section)}</div>
+            <div style="padding:10px 12px;border:1.5px solid var(--dc-border-strong);border-radius:10px;background:var(--dc-surface);font-family:var(--font-mono);font-size:13.5px;text-align:center;font-weight:600;">
+              ${esc(pdf.equation)}
+            </div>
+            <p style="margin:0;font-size:14px;line-height:1.55;"><strong>Theorem 4.3 (Spectral Decomposition).</strong> ${esc(pdf.theorem)}</p>
+            <div style="border:1px solid var(--dc-border-strong);border-radius:10px;padding:8px;background:var(--dc-bg);text-align:center;">
+              <svg viewBox="0 0 280 96" style="width:100%;max-width:280px;height:auto;" aria-label="Phase portrait eigenvalue diagram">
+                <line x1="14" y1="48" x2="128" y2="48" stroke="#1A1A1A" stroke-width="1"/>
+                <line x1="71" y1="10" x2="71" y2="86" stroke="#1A1A1A" stroke-width="1"/>
+                <path d="M 32 16 Q 71 48 110 16 M 32 80 Q 71 48 110 80 M 24 28 Q 62 48 24 68 M 118 28 Q 80 48 118 68" fill="none" stroke="#1A1A1A" stroke-width="1.3"/>
+                <text x="48" y="94" font-family="monospace" font-size="8" fill="#535353">Saddle (λ₁&lt;0&lt;λ₂)</text>
+                <line x1="152" y1="48" x2="266" y2="48" stroke="#1A1A1A" stroke-width="1"/>
+                <line x1="209" y1="10" x2="209" y2="86" stroke="#1A1A1A" stroke-width="1"/>
+                <path d="M 244 26 C 234 8 182 14 182 48 C 182 74 228 74 228 48 C 228 34 198 34 198 48 C 198 55 212 55 212 48" fill="none" stroke="#1A1A1A" stroke-width="1.5"/>
+                <circle cx="209" cy="48" r="2.5" fill="#1A1A1A"/>
+                <text x="172" y="94" font-family="monospace" font-size="8" fill="#535353">Stable Spiral (Re λ&lt;0)</text>
+              </svg>
+              <div style="font-family:var(--font-mono);font-size:9.5px;color:var(--dc-ink-secondary);margin-top:4px;">${esc(pdf.diagramCaption)}</div>
+            </div>
+            <div class="sim-mail-body" style="background:var(--dc-surface);font-family:var(--font-sans);font-size:11.5px;">
+              <div class="sim-eyebrow" style="margin-bottom:4px;">PAGE-ANCHORED MARGIN NOTES</div>
+              ${pdf.marginNotes.map((n) => `<div>• ${esc(n)}</div>`).join('')}
+            </div>
+          </div>
+          <div class="sim-kindle-footer">
+            <button class="sim-btn" data-pdf-act="prev" style="padding:4px 10px;">← p.${pdf.page - 1}</button>
+            <span>Page ${pdf.page} of ${pdf.totalPages}</span>
+            <button class="sim-btn" data-pdf-act="next" style="padding:4px 10px;">p.${pdf.page + 1} →</button>
+          </div>
+        </div>
+      `;
+    }
+
     function render() {
       const state = api.getState();
       const id = state.activeAppId;
@@ -441,6 +541,8 @@
       else if (id === 'kindle') html = renderKindle(state);
       else if (id === 'chatgpt') html = renderChatGPT(state);
       else if (id === 'anki') html = renderAnki(state);
+      else if (id === 'word') html = renderWord(state);
+      else if (id === 'pdf_textbook') html = renderPdfTextbook(state);
       else html = renderZoom(state);
 
       viewportEl.innerHTML = html;
@@ -448,7 +550,6 @@
     }
 
     function bindAppEvents() {
-      // Zoom controls
       viewportEl.querySelectorAll('[data-zoom-act]').forEach((btn) => {
         btn.addEventListener('click', () => {
           const act = btn.getAttribute('data-zoom-act');
@@ -459,15 +560,14 @@
             api.updateAppData('zoom', (z) => { z.videoOff = !z.videoOff; });
           } else if (act === 'ring') {
             api.triggerTile('zoom_light_ring', 'zoom');
-          } else if (act === 'notes') {
-            api.triggerTile('zoom_meeting_notes', 'zoom');
+          } else if (act === 'brief') {
+            api.triggerTile('zoom_rachel_context_lens', 'zoom');
           } else if (act === 'shade') {
             api.toggleShade();
           }
         });
       });
 
-      // Todoist
       viewportEl.querySelectorAll('[data-todo-toggle]').forEach((btn) => {
         btn.addEventListener('click', () => {
           const tid = btn.getAttribute('data-todo-toggle');
@@ -482,6 +582,10 @@
         filterBtn.addEventListener('click', () => {
           api.updateAppData('todoist', (td) => { td.filter = td.filter === 'today' ? 'all' : 'today'; });
         });
+      }
+      const openLassoBtn = viewportEl.querySelector('[data-todo-act="open-lasso"]');
+      if (openLassoBtn) {
+        openLassoBtn.addEventListener('click', () => api.triggerTile('todoist_bulk_lasso', 'todoist'));
       }
       const openInkBtn = viewportEl.querySelector('[data-todo-act="open-ink"]');
       if (openInkBtn) {
@@ -503,7 +607,11 @@
         });
       });
 
-      // Email
+      const calFreeBtn = viewportEl.querySelector('[data-cal-act="free-blocks"]');
+      if (calFreeBtn) {
+        calFreeBtn.addEventListener('click', () => api.triggerTile('cal_free_blocks_lens', 'calendar'));
+      }
+
       viewportEl.querySelectorAll('[data-mail-select]').forEach((btn) => {
         btn.addEventListener('click', () => {
           const id = btn.getAttribute('data-mail-select');
@@ -514,6 +622,10 @@
           });
         });
       });
+      const mailLensBtn = viewportEl.querySelector('[data-mail-act="decision-lens"]');
+      if (mailLensBtn) {
+        mailLensBtn.addEventListener('click', () => api.triggerTile('email_decision_card', 'email'));
+      }
       const compBtn = viewportEl.querySelector('[data-mail-act="compose"]');
       if (compBtn) {
         compBtn.addEventListener('click', () => {
@@ -539,7 +651,6 @@
         });
       }
 
-      // Spotify
       viewportEl.querySelectorAll('[data-sp-act]').forEach((btn) => {
         btn.addEventListener('click', () => {
           const act = btn.getAttribute('data-sp-act');
@@ -556,17 +667,19 @@
         });
       });
 
-      // Kindle
       viewportEl.querySelectorAll('[data-kindle-act]').forEach((btn) => {
         btn.addEventListener('click', () => {
           const act = btn.getAttribute('data-kindle-act');
+          if (act === 'pipe-anki') {
+            api.triggerTile('kindle_pipe_anki', 'kindle');
+            return;
+          }
           api.updateAppData('kindle', (k) => {
             k.page = act === 'next' ? Math.min(k.totalPages, k.page + 1) : Math.max(1, k.page - 1);
           });
         });
       });
 
-      // Anki
       const flipBtn = viewportEl.querySelector('[data-anki-act="flip"]');
       if (flipBtn) {
         flipBtn.addEventListener('click', () => {
@@ -581,6 +694,29 @@
             an.done += 1;
             an.due = Math.max(0, an.due - 1);
           });
+        });
+      });
+
+      // MS Word (Track Changes) events
+      viewportEl.querySelectorAll('[data-word-act]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const act = btn.getAttribute('data-word-act');
+          if (act === 'redline-lens') api.triggerTile('word_redline_diff_lens', 'word');
+          else if (act === 'pipe-obligations') api.triggerTile('word_pipe_obligations', 'word');
+        });
+      });
+
+      // PDF Textbook events
+      viewportEl.querySelectorAll('[data-pdf-act]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const act = btn.getAttribute('data-pdf-act');
+          if (act === 'pipe-anki') {
+            api.triggerTile('pdf_equation_pipe_anki', 'pdf_textbook');
+          } else {
+            api.updateAppData('pdf_textbook', (pdf) => {
+              pdf.page = act === 'next' ? Math.min(pdf.totalPages, pdf.page + 1) : Math.max(1, pdf.page - 1);
+            });
+          }
         });
       });
     }

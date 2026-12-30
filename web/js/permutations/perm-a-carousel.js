@@ -169,11 +169,26 @@
     return `<div class="pabc-carousel-page" data-page="0"><div class="pabc-grid-2x3">${tilesHtml}</div></div>`;
   }
 
+  function resolvePillarTag(api, tile) {
+    if (api && typeof api.getActivePillarTag === 'function' && tile) {
+      const r = api.getActivePillarTag(tile);
+      if (r && r.tag) return r;
+    }
+    const raw = (tile && (tile.pillar || tile.shim?.pillar || '')).toLowerCase();
+    const t = tile && tile.shim ? tile.shim.type : '';
+    if (raw === 'input' || ['voice_commander', 'ink_checklist_modal', 'spatial_lasso'].includes(t)) return { pillar: 'input', tag: 'INPUT' };
+    if (raw === 'view' || ['view_transform', 'focus_mask'].includes(t)) return { pillar: 'view', tag: 'VIEW' };
+    if (raw === 'applet' || ['micro_applet', 'floating_drawer'].includes(t)) return { pillar: 'applet', tag: 'APPLET' };
+    if (raw === 'pipe' || t === 'cross_app_pipe') return { pillar: 'pipe', tag: 'PIPE' };
+    return { pillar: 'optic', tag: 'OPTIC' };
+  }
+
   function renderContextualTile(tile, slotIdx, api, activeAppId) {
     const isRing = tile.shim && tile.shim.type === 'light_ring';
     const isActive = Boolean(tile.isActive);
     const sub = tile.liveSubtitle || tile.subtitle || '';
     const dp = (tile.shim && tile.shim.config && tile.shim.config.thicknessDp) || 36;
+    const pTag = resolvePillarTag(api, tile);
     const cls = [
       'pabc-tile',
       isActive ? 'is-active' : '',
@@ -205,7 +220,7 @@
           <span class="pabc-tile-icon">${api.icon(tile.icon, 18)}</span>
           <span class="pabc-tile-actions">
             ${isActive ? '<span class="pabc-live-dot" title="Active"></span>' : ''}
-            ${tile.featured && !isActive ? '<span class="pabc-hero-tag">Hero</span>' : ''}
+            <span class="sol-pillar-badge" data-pillar="${esc(pTag.pillar)}">${esc(pTag.tag)}</span>
             <button type="button" class="pabc-tile-edit" data-action="edit-slot" data-slot-index="${slotIdx}" data-tile-id="${esc(tile.id)}" data-no-drag="1" title="Customize or Swap slot" aria-label="Customize ${esc(tile.label)}">
               ${api.icon('more', 14)}
             </button>

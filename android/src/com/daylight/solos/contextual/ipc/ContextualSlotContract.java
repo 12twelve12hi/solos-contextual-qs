@@ -21,6 +21,7 @@ public final class ContextualSlotContract {
     public static final Uri URI_SLOTS = Uri.withAppendedPath(CONTENT_URI, "slots");
     public static final Uri URI_ACTIVE_SHIMS = Uri.withAppendedPath(CONTENT_URI, "active_shims");
     public static final Uri URI_CATALOG = Uri.withAppendedPath(CONTENT_URI, "catalog");
+    public static final Uri URI_MEMORY_VAULT = Uri.withAppendedPath(CONTENT_URI, "memory_vault");
 
     // ContentProvider.call() method names
     public static final String METHOD_GET_ACTIVE_SLOTS = "GET_ACTIVE_SLOTS";
@@ -35,6 +36,12 @@ public final class ContextualSlotContract {
     public static final String METHOD_RESET_APP = "RESET_APP";
     public static final String METHOD_EXPORT_BUNDLE = "EXPORT_BUNDLE";
     public static final String METHOD_IMPORT_BUNDLE = "IMPORT_BUNDLE";
+
+    // Wave 3 Universal App I/O Pillar IPC methods
+    public static final String METHOD_RUN_CROSS_APP_PIPE = "RUN_CROSS_APP_PIPE";
+    public static final String METHOD_EVAL_VIEW_TRANSFORM = "EVAL_VIEW_TRANSFORM";
+    public static final String METHOD_RUN_MICRO_APPLET = "RUN_MICRO_APPLET";
+    public static final String METHOD_QUERY_MEMORY_VAULT = "QUERY_MEMORY_VAULT";
 
     // Request Bundle extras
     public static final String EXTRA_PACKAGE = "package";
@@ -52,6 +59,22 @@ public final class ContextualSlotContract {
     public static final String EXTRA_BIND_SLOT_INDEX = "bind_slot_index";
     public static final String EXTRA_BUNDLE_JSON = "bundle_json";
 
+    // Wave 3 Universal App I/O Request extras
+    public static final String EXTRA_PIPE_ID = "pipe_id";
+    public static final String EXTRA_PIPE_SPEC_JSON = "pipe_spec_json";
+    public static final String EXTRA_PAYLOAD_JSON = "payload_json";
+    public static final String EXTRA_LENS_KIND = "lens_kind";
+    public static final String EXTRA_SCREEN_SNAPSHOT_JSON = "screen_snapshot_json";
+    public static final String EXTRA_BOUNDS_JSON = "bounds_json";
+    public static final String EXTRA_APPLET_ID = "applet_id";
+    public static final String EXTRA_APPLET_SPEC_JSON = "applet_spec_json";
+    public static final String EXTRA_APPLET_ACTION = "applet_action";
+    public static final String EXTRA_MEMORY_QUERY = "memory_query";
+    public static final String EXTRA_MEMORY_ENTRY_JSON = "memory_entry_json";
+    public static final String EXTRA_MEMORY_OP = "memory_op";
+    public static final String EXTRA_VOICE_TRANSCRIPT = "voice_transcript";
+    public static final String EXTRA_USER_CONFIRMED = "user_confirmed";
+
     // Response Bundle keys
     public static final String RESULT_OK = "ok";
     public static final String RESULT_ERROR = "error";
@@ -60,6 +83,7 @@ public final class ContextualSlotContract {
     public static final String RESULT_SLOTS_JSON = "slots_json";
     public static final String RESULT_SLOT_JSON = "slot_json";
     public static final String RESULT_SOLSHIM_V1_JSON = "solshim_v1_json";
+    public static final String RESULT_SOLSHIM_V2_JSON = "solshim_v2_json";
     public static final String RESULT_VERIFICATION_JSON = "verification_json";
     public static final String RESULT_LIVE_CONTROLS_JSON = "live_controls_json";
     public static final String RESULT_DIFF_SUMMARY = "diff_summary";
@@ -69,6 +93,13 @@ public final class ContextualSlotContract {
     public static final String RESULT_SYSTEM_SETTINGS_JSON = "system_settings_json";
     public static final String RESULT_IS_ACTIVE = "is_active";
     public static final String RESULT_BUNDLE_JSON = "bundle_json";
+
+    // Wave 3 Universal App I/O Response keys
+    public static final String RESULT_PIPE_RESULT_JSON = "pipe_result_json";
+    public static final String RESULT_VIEW_TRANSFORM_JSON = "view_transform_json";
+    public static final String RESULT_APPLET_STATE_JSON = "applet_state_json";
+    public static final String RESULT_MEMORY_JSON = "memory_json";
+    public static final String RESULT_TAINT_DECISION_JSON = "taint_decision_json";
 
     // Broadcast Intent actions
     public static final String ACTION_ACTIVE_APP_CHANGED =

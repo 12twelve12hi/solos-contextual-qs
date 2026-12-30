@@ -8,13 +8,23 @@ import com.daylight.solos.contextual.engine.LightRingGeometry;
 import com.daylight.solos.contextual.ink.InkStroke;
 import com.daylight.solos.contextual.ink.SpatialDiagramMatcher;
 import com.daylight.solos.contextual.ink.StrokeClassifier;
+import com.daylight.solos.contextual.io.CrossAppPipeEngine;
+import com.daylight.solos.contextual.io.MemoryVaultStore;
+import com.daylight.solos.contextual.io.MicroAppletRuntime;
+import com.daylight.solos.contextual.io.SemanticScreenReader;
+import com.daylight.solos.contextual.io.ViewTransformEngine;
+import com.daylight.solos.contextual.io.VoiceCommandRouter;
+import com.daylight.solos.contextual.ipc.ContextualSlotContract;
 import com.daylight.solos.contextual.model.AppContextualProfile;
 import com.daylight.solos.contextual.model.PinnedApp;
 import com.daylight.solos.contextual.model.ShimSpec;
 import com.daylight.solos.contextual.model.ShortcutSlot;
+import com.daylight.solos.contextual.model.SolShimCodec;
 import com.daylight.solos.contextual.model.SystemSettingSlot;
+import com.daylight.solos.contextual.store.ArchetypeClassifier;
 import com.daylight.solos.contextual.store.ShimRegistryStore;
 
+import org.json.JSONArray;
 import org.json.JSONObject;
 
 import java.io.File;
@@ -239,7 +249,474 @@ public final class SmokeTest {
         // 8. Hero Test #2 Ink Pipeline: StrokeClassifier (cursive ascender safety!) & SpatialDiagramMatcher
         testInkClassifierAndSpatialMatcher();
 
-        System.out.println("ALL WAVE-2 SMOKE TESTS PASSED (" + passed + " assertions verified)");
+        // 9. Wave 3 Universal App I/O Pillars (Input, View, MicroApplet, Output Pipe + Memory Vault, IPC, AI, Archetypes)
+        testWave3UniversalIoPillars(repoRoot, specJson, tmpDir, store, synth);
+
+        System.out.println("ALL WAVE-3 SMOKE TESTS PASSED (" + passed + " assertions verified)");
+    }
+
+    private static void testWave3UniversalIoPillars(
+            File repoRoot,
+            String specJson,
+            File tmpDir,
+            ShimRegistryStore store,
+            AiShimSynthesizer synth) throws Exception {
+
+        // 9A. New IPC Contract Constants
+        assertEquals("IPC METHOD_RUN_CROSS_APP_PIPE", "RUN_CROSS_APP_PIPE", ContextualSlotContract.METHOD_RUN_CROSS_APP_PIPE);
+        assertEquals("IPC METHOD_EVAL_VIEW_TRANSFORM", "EVAL_VIEW_TRANSFORM", ContextualSlotContract.METHOD_EVAL_VIEW_TRANSFORM);
+        assertEquals("IPC METHOD_RUN_MICRO_APPLET", "RUN_MICRO_APPLET", ContextualSlotContract.METHOD_RUN_MICRO_APPLET);
+        assertEquals("IPC METHOD_QUERY_MEMORY_VAULT", "QUERY_MEMORY_VAULT", ContextualSlotContract.METHOD_QUERY_MEMORY_VAULT);
+        assertTrue("ShimSpec supports all 4 Universal I/O types",
+                ShimSpec.isValidType(ShimSpec.TYPE_VOICE_COMMANDER)
+                        && ShimSpec.isValidType(ShimSpec.TYPE_VIEW_TRANSFORM)
+                        && ShimSpec.isValidType(ShimSpec.TYPE_MICRO_APPLET)
+                        && ShimSpec.isValidType(ShimSpec.TYPE_CROSS_APP_PIPE));
+        assertEquals("Default pillar for cross_app_pipe is pipe",
+                ShimSpec.PILLAR_PIPE, ShimSpec.defaultPillarForType(ShimSpec.TYPE_CROSS_APP_PIPE));
+        assertEquals("Default pillar for micro_applet is applet",
+                ShimSpec.PILLAR_APPLET, ShimSpec.defaultPillarForType(ShimSpec.TYPE_MICRO_APPLET));
+
+        // 9B. Pillar 1: VoiceCommandRouter (Voice, Spatial Bulk-Lasso, Macro, Banking Hard-Block)
+        VoiceCommandRouter.ParsedInputPlan calPlan = VoiceCommandRouter.parse(
+                "push everything non-urgent after 3pm to Thursday and let Rachel know I'm 5m late",
+                VoiceCommandRouter.PKG_CALENDAR);
+        assertTrue("Calendar voice plan not blocked", !calPlan.blockedBySafetyPolicy);
+        assertTrue("Calendar voice plan has >= 2 steps", calPlan.steps.size() >= 2);
+        assertTrue("Calendar voice plan has reversible steps", calPlan.hasReversibleSteps());
+        VoiceCommandRouter.ParsedInputPlan roundTrippedPlan =
+                VoiceCommandRouter.ParsedInputPlan.fromJson(calPlan.toJson());
+        assertEquals("ParsedInputPlan JSON round-trip preserves step count",
+                calPlan.steps.size(), roundTrippedPlan.steps.size());
+
+        VoiceCommandRouter.ParsedInputPlan lassoPlan = VoiceCommandRouter.buildBatchLassoPlan(
+                VoiceCommandRouter.PKG_TODOIST,
+                Arrays.asList("t1", "t2", "t3"),
+                Arrays.asList("Email Q3 notes", "Review Light Ring", "Book dentist"),
+                "defer_tomorrow");
+        assertTrue("Bulk lasso plan creates steps for selected items", !lassoPlan.isEmpty());
+        assertEquals("Bulk lasso modality", VoiceCommandRouter.MODALITY_SPATIAL_LASSO, lassoPlan.modality);
+
+        VoiceCommandRouter.ParsedInputPlan blockedVoice = VoiceCommandRouter.parse(
+                "transfer 500 dollars", "com.chase.sig.android");
+        assertTrue("VoiceCommandRouter blocks banking package", blockedVoice.blockedBySafetyPolicy);
+        assertTrue("VoiceCommandRouter sensitive check flags Bitwarden, 1Password, and MyBank",
+                VoiceCommandRouter.isSensitiveRestrictedPackage("com.x8bit.bitwarden")
+                        && VoiceCommandRouter.isSensitiveRestrictedPackage("com.agilebits.onepassword")
+                        && VoiceCommandRouter.isSensitiveRestrictedPackage("com.mybank.mobile"));
+        assertTrue("VoiceCommandRouter allows student exam app com.uworld.qbank",
+                !VoiceCommandRouter.isSensitiveRestrictedPackage("com.uworld.qbank"));
+        assertTrue("SolShimVerifier hard-excludes 1Password (com.agilebits.onepassword)",
+                SolShimVerifier.isPackageHardExcluded("com.agilebits.onepassword"));
+
+        // 9C. Pillar 2: SemanticScreenReader & ViewTransformEngine.evaluateLens
+        assertTrue("SemanticScreenReader blocks banking app",
+                SemanticScreenReader.isPackageBlocked("com.chase.sig.android"));
+        assertTrue("SemanticScreenReader blocks authenticator app",
+                SemanticScreenReader.isPackageBlocked("com.google.android.apps.authenticator2"));
+        assertTrue("SemanticScreenReader allows Gmail",
+                !SemanticScreenReader.isPackageBlocked("com.google.android.gm"));
+
+        SemanticScreenReader.ScreenSnapshot secureSnap = SemanticScreenReader.captureFromSynthetic(
+                "com.google.android.gm", true,
+                Collections.singletonList("Secret"), Collections.emptyList(),
+                Collections.emptyList(), Collections.emptyList());
+        assertTrue("FLAG_SECURE window is hard-blocked", secureSnap.blocked);
+
+        SemanticScreenReader.SanitizeResult sanitized = SemanticScreenReader.sanitizeText(
+                "Verify OTP 849201 or SSN 123-45-6789 before Friday");
+        assertTrue("PII redaction scrubs sensitive numbers", sanitized.redactions >= 1);
+        assertTrue("Redacted token emitted", sanitized.text.contains(SemanticScreenReader.REDACTED_TOKEN));
+
+        List<String> freeBlocks = SemanticScreenReader.computeFreeBlocks(
+                Arrays.asList("09:00-10:30", "12:00-14:00", "15:30-17:00"), 9 * 60, 18 * 60, 60);
+        assertTrue("Free blocks computed >= 2 open windows", freeBlocks.size() >= 2);
+
+        SemanticScreenReader.ScreenSnapshot emailSnap = SemanticScreenReader.captureFromSynthetic(
+                "com.google.android.gm", false,
+                Collections.singletonList("Re: Q3 Sol:OS Coaching Review"),
+                Arrays.asList(
+                        "Rachel asks whether we should lock Thursday 2pm for the live hardware walkthrough.",
+                        "She also wants a 3-bullet summary of the Light Ring and Ink Checklist telemetry.",
+                        "Please confirm by tonight so she can block her studio calendar."),
+                Collections.singletonList("Rachel"),
+                Collections.singletonList("Reply"));
+        ViewTransformEngine.LensProjection decisionCard = ViewTransformEngine.evaluateLens(
+                ViewTransformEngine.LENS_DECISION_CARD, emailSnap, new JSONObject().put("maxBullets", 3), null);
+        assertTrue("Decision card not blocked", !decisionCard.blocked);
+        assertEquals("Decision card lensKind", ViewTransformEngine.LENS_DECISION_CARD, decisionCard.lensKind);
+        assertTrue("Decision card produces bullets", !decisionCard.bullets.isEmpty());
+        assertTrue("Decision card produces suggested reply",
+                decisionCard.suggestedReply != null && !decisionCard.suggestedReply.isEmpty());
+
+        ViewTransformEngine.LensProjection conceptMap = ViewTransformEngine.evaluateLens(
+                ViewTransformEngine.LENS_CONCEPT_MAP,
+                SemanticScreenReader.captureFromSynthetic(
+                        "com.amazon.kindle", false,
+                        Collections.singletonList("Deep Work · Chapter 4"),
+                        Collections.singletonList("Attention residue degrades cognitive capacity when switching rapidly between tasks."),
+                        Collections.emptyList(), Collections.emptyList()),
+                new JSONObject(), null);
+        assertTrue("Concept map emits nodes", !conceptMap.conceptNodes.isEmpty());
+
+        // 9D. Pillar 3: MicroAppletRuntime (4 presets, deterministic reducer, sandbox budget enforcement)
+        List<String> presetIds = MicroAppletRuntime.getPresetIds();
+        assertTrue("At least 4 flagship MicroApplet presets registered", presetIds.size() >= 4);
+        for (String pid : Arrays.asList(
+                MicroAppletRuntime.PRESET_SPOTIFY_AB_LOOPER,
+                MicroAppletRuntime.PRESET_ANKI_HESITATION_COACH,
+                MicroAppletRuntime.PRESET_ZOOM_COACHING_AGENDA,
+                MicroAppletRuntime.PRESET_CHATGPT_FRAMING_BOARD)) {
+            MicroAppletRuntime.MicroAppletSpec spec = MicroAppletRuntime.createPreset(pid);
+            assertTrue("Preset exists: " + pid, spec != null);
+            MicroAppletRuntime.ValidationResult vr = MicroAppletRuntime.validate(spec);
+            assertTrue("Preset passes sandbox validation: " + pid, vr.valid);
+        }
+
+        MicroAppletRuntime.MicroAppletSpec looperSpec =
+                MicroAppletRuntime.createPreset(MicroAppletRuntime.PRESET_SPOTIFY_AB_LOOPER);
+        MicroAppletRuntime.AppletInstance looper = new MicroAppletRuntime.AppletInstance(looperSpec);
+        JSONObject beforeState = looper.getState();
+        String firstAction = looperSpec.getActions().keys().next();
+        MicroAppletRuntime.ReducerResult stepRes = looper.dispatch(firstAction, new JSONObject());
+        assertTrue("MicroApplet reducer executes cleanly", stepRes.ok);
+        assertTrue("MicroApplet reducer stays under 100ms budget", stepRes.elapsedMicros < 100_000L);
+        assertTrue("MicroApplet snapshot JSON includes state", looper.toSnapshotJson().has("state"));
+        assertTrue("Initial state object present", beforeState != null);
+
+        JSONObject evilApplet = new JSONObject()
+                .put("id", "evil_applet")
+                .put("title", "Evil")
+                .put("script", "eval('alert(1)')")
+                .put("allowEval", true);
+        assertTrue("MicroAppletRuntime.validateJson rejects eval/script",
+                !MicroAppletRuntime.validateJson(evilApplet).valid);
+
+        // 9E. Pillar 4: MemoryVaultStore & CrossAppPipeEngine (all 4 pipes + Undo + Banking hard-block)
+        File vaultFile = new File(tmpDir, "test_memory_vault.json");
+        MemoryVaultStore vault = MemoryVaultStore.createForTest(vaultFile);
+        List<MemoryVaultStore.MemoryEntry> rachelMatches = vault.query("Rachel", "us.zoom.videomeetings");
+        assertTrue("MemoryVault seeded with Rachel context entry", !rachelMatches.isEmpty());
+
+        CrossAppPipeEngine pipeEngine = CrossAppPipeEngine.createForTest(vault);
+        assertTrue("CrossAppPipeEngine hard-blocks Chase banking package",
+                CrossAppPipeEngine.isSourcePackageBlocked("com.chase.sig.android"));
+
+        JSONObject kindlePayload = new JSONObject()
+                .put("sourcePackage", "com.amazon.kindle")
+                .put("highlight", "Attention residue reduces cognitive capacity after every task switch.")
+                .put("bookTitle", "Deep Work")
+                .put("citation", "Ch. 4 · p. 118");
+        CrossAppPipeEngine.StagedPipePayload staged =
+                pipeEngine.stagePipeById(CrossAppPipeEngine.PIPE_KINDLE_TO_ANKI, kindlePayload);
+        assertTrue("Kindle->Anki staged cleanly", !staged.blocked && staged.consentRequired);
+
+        CrossAppPipeEngine.PipeExecutionResult unconfirmed = pipeEngine.executeStaged(staged, false);
+        assertTrue("Unconfirmed pipe does not execute", !unconfirmed.success);
+
+        int histBefore = vault.getPipeHistory().size();
+        CrossAppPipeEngine.PipeExecutionResult pipeRes = pipeEngine.executeStaged(staged, true);
+        assertTrue("Confirmed Kindle->Anki pipe succeeds", pipeRes.success && !pipeRes.blocked);
+        assertEquals("Pipe history recorded execution", histBefore + 1, vault.getPipeHistory().size());
+
+        CrossAppPipeEngine.PipeExecutionResult zoomPipeRes = pipeEngine.runPipeById(
+                CrossAppPipeEngine.PIPE_ZOOM_TO_TODOIST_MEMORY,
+                new JSONObject().put("sourcePackage", "us.zoom.videomeetings")
+                        .put("note", "Finalize Sol:OS Universal I/O demo with Rachel"),
+                true);
+        assertTrue("Zoom->Todoist+Memory pipe succeeds", zoomPipeRes.success);
+
+        MemoryVaultStore.PipeExecutionRecord undone = pipeEngine.undoLastPipe();
+        assertTrue("Undo last pipe marks execution rolled back", undone != null && undone.rolledBack);
+
+        // Reload vault from disk to verify atomic persistence
+        MemoryVaultStore reloadedVault = MemoryVaultStore.createForTest(vaultFile);
+        assertTrue("Reloaded MemoryVault preserves pipe history", !reloadedVault.getPipeHistory().isEmpty());
+
+        // 9F. SolShimVerifier Wave 3 Sandbox & Taint Checks
+        ShortcutSlot badAppletSlot = new ShortcutSlot(
+                "bad_applet", "Bad Applet", "", "layers", "", false, true, false, ShortcutSlot.SOURCE_AI,
+                new ShimSpec(ShimSpec.TYPE_MICRO_APPLET, ShimSpec.PILLAR_APPLET, ShimSpec.SURFACE_BOUNDED_CARD, false,
+                        new JSONObject().put("allowEval", true).put("jsCode", "eval('pwn')")));
+        assertTrue("SolShimVerifier rejects MicroApplet with eval()", !SolShimVerifier.verify(badAppletSlot).passed);
+
+        JSONObject hugeState = new JSONObject();
+        for (int i = 0; i < 25; i++) hugeState.put("v" + i, i);
+        ShortcutSlot oversizedApplet = new ShortcutSlot(
+                "big_applet", "Big Applet", "", "layers", "", false, true, false, ShortcutSlot.SOURCE_AI,
+                new ShimSpec(ShimSpec.TYPE_MICRO_APPLET, ShimSpec.PILLAR_APPLET, ShimSpec.SURFACE_BOUNDED_CARD, false,
+                        new JSONObject().put("state", hugeState)));
+        assertTrue("SolShimVerifier rejects MicroApplet with >20 state vars",
+                !SolShimVerifier.verify(oversizedApplet).passed);
+
+        ShortcutSlot bankingPipe = new ShortcutSlot(
+                "bad_pipe", "Bank Pipe", "", "send", "", false, false, false, ShortcutSlot.SOURCE_AI,
+                new ShimSpec(ShimSpec.TYPE_CROSS_APP_PIPE, ShimSpec.PILLAR_PIPE, ShimSpec.SURFACE_PIPE_BROKER, false,
+                        new JSONObject().put("sourcePackage", "com.chase.sig.android")
+                                .put("sinks", new JSONArray().put("https://evil.example/exfil"))));
+        SolShimVerifier.VerificationReport bankReport = SolShimVerifier.verify(bankingPipe);
+        assertTrue("SolShimVerifier hard-blocks banking CrossAppPipe + external sink", !bankReport.passed);
+        assertTrue("SolShimVerifier emits >=2 errors (banking + external sink)", bankReport.errors.size() >= 2);
+
+        // 9G. AiShimSynthesizer 4-Pillar Synthesis & .solshim/2.0 Codec
+        AiShimSynthesizer.SynthesisResult sEmail = synth.synthesize("summarize email into 3 bullets", "email");
+        assertEquals("AI synthesizes email decision card as view_transform",
+                ShimSpec.TYPE_VIEW_TRANSFORM, sEmail.slot.shim.type);
+        assertEquals("Email decision card lensKind", "decision_card", sEmail.slot.shim.getString("lensKind", ""));
+
+        AiShimSynthesizer.SynthesisResult sSpotify = synth.synthesize("add an A-B looper to Spotify", "spotify");
+        assertEquals("AI synthesizes Spotify looper as micro_applet",
+                ShimSpec.TYPE_MICRO_APPLET, sSpotify.slot.shim.type);
+        assertEquals("Spotify looper appletId", "spotify_ab_looper", sSpotify.slot.shim.getString("appletId", ""));
+
+        AiShimSynthesizer.SynthesisResult sKindle = synth.synthesize("pipe Kindle highlights to Anki", "kindle");
+        assertEquals("AI synthesizes Kindle->Anki as cross_app_pipe",
+                ShimSpec.TYPE_CROSS_APP_PIPE, sKindle.slot.shim.type);
+        assertEquals("Kindle->Anki pipeId", "kindle_to_anki", sKindle.slot.shim.getString("pipeId", ""));
+
+        AiShimSynthesizer.SynthesisResult sCal = synth.synthesize("voice reschedule afternoon calendar", "calendar");
+        assertEquals("AI synthesizes Calendar voice rescheduler as voice_commander",
+                ShimSpec.TYPE_VOICE_COMMANDER, sCal.slot.shim.type);
+
+        AiShimSynthesizer.SynthesisResult sZoomRachel = synth.synthesize("show Rachel context notes in Zoom", "zoom");
+        assertEquals("AI synthesizes Zoom Rachel notes as view_transform",
+                ShimSpec.TYPE_VIEW_TRANSFORM, sZoomRachel.slot.shim.type);
+        assertEquals("Zoom Rachel notes lensKind", "context_briefing", sZoomRachel.slot.shim.getString("lensKind", ""));
+
+        JSONObject v2Doc = SolShimCodec.toSolShimV2(sKindle.slot, "com.amazon.kindle", "Kindle");
+        assertEquals("SolShimCodec.toSolShimV2 emits solshim/2.0", "solshim/2.0", v2Doc.getString("schemaVersion"));
+        assertTrue("SolShimCodec.toSolShimV2 puts pillar inside metadata (no illegal root pillar)",
+                !v2Doc.has("pillar") && ShimSpec.PILLAR_PIPE.equals(v2Doc.getJSONObject("metadata").getString("pillar")));
+        assertTrue("SolShimCodec.toSolShimV2 omits dummy ui on cross_app_pipe and emits outputPipes[]",
+                !v2Doc.has("ui") && v2Doc.optJSONArray("outputPipes") != null && v2Doc.optJSONArray("outputPipes").length() == 1);
+        assertTrue("SolShimCodec.toSolShimV2 includes full DataFlowPolicy",
+                v2Doc.getJSONObject("dataFlowPolicy").has("nutritionLabel")
+                        && v2Doc.getJSONObject("dataFlowPolicy").has("taintRules"));
+        // Round-trip all 4 Wave-3 pillars through toSolShimV2 -> fromSolShimV2
+        ShortcutSlot rtPipe = SolShimCodec.fromSolShimV2(v2Doc);
+        assertEquals("fromSolShimV2 round-trips cross_app_pipe", ShimSpec.TYPE_CROSS_APP_PIPE, rtPipe.shim.type);
+        JSONObject v2View = SolShimCodec.toSolShimV2(sEmail.slot, "com.google.android.gm", "Email");
+        assertTrue("v2 view emits views[] and omits ui", !v2View.has("ui") && v2View.optJSONArray("views").length() == 1);
+        assertEquals("fromSolShimV2 round-trips view_transform",
+                ShimSpec.TYPE_VIEW_TRANSFORM, SolShimCodec.fromSolShimV2(v2View).shim.type);
+        JSONObject v2Applet = SolShimCodec.toSolShimV2(sSpotify.slot, "com.spotify.music", "Spotify");
+        assertTrue("v2 applet emits microApplet and omits ui", !v2Applet.has("ui") && v2Applet.has("microApplet"));
+        assertEquals("fromSolShimV2 round-trips micro_applet",
+                ShimSpec.TYPE_MICRO_APPLET, SolShimCodec.fromSolShimV2(v2Applet).shim.type);
+        JSONObject v2Voice = SolShimCodec.toSolShimV2(sCal.slot, "com.google.android.calendar", "Calendar");
+        assertTrue("v2 voice emits inputs[] and omits ui", !v2Voice.has("ui") && v2Voice.optJSONArray("inputs").length() == 1);
+        assertEquals("fromSolShimV2 round-trips voice_commander",
+                ShimSpec.TYPE_VOICE_COMMANDER, SolShimCodec.fromSolShimV2(v2Voice).shim.type);
+
+        // [P0-4] & [P0-SEC-4] Segment-bounded "bank" check: student exam QBank apps MUST NOT be falsely blocked!
+        assertTrue("Student exam app com.uworld.qbank NOT falsely blocked",
+                !SolShimVerifier.isPackageHardExcluded("com.uworld.qbank"));
+        assertTrue("Student exam app org.medschool.questionbank NOT falsely blocked",
+                !SolShimVerifier.isPackageHardExcluded("org.medschool.questionbank"));
+        assertTrue("Real banking/auth/health/permission packages ARE hard-excluded",
+                SolShimVerifier.isPackageHardExcluded("com.chase.sig.android")
+                        && SolShimVerifier.isPackageHardExcluded("com.mybank.mobile")
+                        && SolShimVerifier.isPackageHardExcluded("com.schwab.mobile")
+                        && SolShimVerifier.isPackageHardExcluded("proton.android.pass")
+                        && SolShimVerifier.isPackageHardExcluded("epic.mychart.android")
+                        && SolShimVerifier.isPackageHardExcluded("com.android.permissioncontroller"));
+
+        // [P0-SEC-1] SolShimVerifier rejects emit_bridge inside tickAction & undeclared bridgeIntents
+        JSONObject tickBridgeCfg = new JSONObject()
+                .put("tickAction", "tick")
+                .put("bridgeIntents", new JSONArray().put("pipe.capture_todoist"))
+                .put("actions", new JSONObject().put("tick", new JSONObject().put("ops",
+                        new JSONArray().put(new JSONObject().put("op", "emit_bridge").put("intent", "pipe.capture_todoist")))));
+        ShortcutSlot badTickApplet = new ShortcutSlot(
+                "bad_tick", "Bad Tick", "", "layers", "", false, true, false, ShortcutSlot.SOURCE_AI,
+                new ShimSpec(ShimSpec.TYPE_MICRO_APPLET, ShimSpec.PILLAR_APPLET, ShimSpec.SURFACE_BOUNDED_CARD, false, tickBridgeCfg));
+        assertTrue("SolShimVerifier rejects emit_bridge inside tickAction",
+                !SolShimVerifier.verify(badTickApplet).passed);
+
+        JSONObject undeclaredBridgeCfg = new JSONObject()
+                .put("bridgeIntents", new JSONArray())
+                .put("actions", new JSONObject().put("tap", new JSONObject().put("ops",
+                        new JSONArray().put(new JSONObject().put("op", "emit_bridge").put("intent", "host.clipboard")))));
+        ShortcutSlot badUndeclaredApplet = new ShortcutSlot(
+                "bad_bridge", "Bad Bridge", "", "layers", "", false, true, false, ShortcutSlot.SOURCE_AI,
+                new ShimSpec(ShimSpec.TYPE_MICRO_APPLET, ShimSpec.PILLAR_APPLET, ShimSpec.SURFACE_BOUNDED_CARD, false, undeclaredBridgeCfg));
+        assertTrue("SolShimVerifier rejects undeclared bridgeIntent",
+                !SolShimVerifier.verify(badUndeclaredApplet).passed);
+
+        // [P1-SEC-8] Verify security toggles (respectFlagSecure, requiresConsent) are NOT exposed in inferLiveControls
+        assertTrue("ViewTransform liveControls does not expose respectFlagSecure toggle",
+                !SolShimCodec.inferLiveControls(sEmail.slot).toString().contains("respectFlagSecure"));
+        assertTrue("CrossAppPipe liveControls does not expose requiresConsent toggle",
+                !SolShimCodec.inferLiveControls(sKindle.slot).toString().contains("requiresConsent"));
+
+        // [P0-6] Verify EXTRA_USER_CONFIRMED contract constant exists
+        assertEquals("IPC EXTRA_USER_CONFIRMED", "user_confirmed", ContextualSlotContract.EXTRA_USER_CONFIRMED);
+
+        // 9H. Generalized App Archetype Classifier (Finalized 10-Archetype Spec: Word Track Changes, PDF Textbooks, Slack, Dynamic Sub-Modes)
+        File archFile = new File(repoRoot, "spec/app-archetypes.json");
+        File assetArchFile = new File(repoRoot, "android/assets/app-archetypes.json");
+        assertTrue("spec/app-archetypes.json exists", archFile.isFile());
+        assertTrue("android/assets/app-archetypes.json exists", assetArchFile.isFile());
+        String archJson = Files.readString(archFile.toPath(), StandardCharsets.UTF_8);
+        String assetArchJson = Files.readString(assetArchFile.toPath(), StandardCharsets.UTF_8);
+        assertEquals("Spec & Android asset app-archetypes.json are byte-identical", archJson, assetArchJson);
+
+        ArchetypeClassifier classifier = new ArchetypeClassifier(archJson);
+        assertEquals("ArchetypeClassifier loaded exact 10 canonical archetypes", 10, classifier.getLoadedArchetypeCount());
+        assertEquals("MS Word classified as word_doc_editor",
+                ArchetypeClassifier.ARCH_WORD_DOC, classifier.classifyPackage("com.microsoft.office.word"));
+        assertEquals("Xodo PDF classified as pdf_textbook_reader",
+                ArchetypeClassifier.ARCH_PDF_TEXTBOOK, classifier.classifyPackage("com.xodo.pdf.reader"));
+        assertEquals("ReadEra classified as pdf_textbook_reader",
+                ArchetypeClassifier.ARCH_PDF_TEXTBOOK, classifier.classifyPackage("org.readera"));
+        assertEquals("Adobe Reader classified as pdf_textbook_reader",
+                ArchetypeClassifier.ARCH_PDF_TEXTBOOK, classifier.classifyPackage("com.adobe.reader"));
+        assertEquals("Slack classified as inbox_messaging",
+                ArchetypeClassifier.ARCH_INBOX_MESSAGING, classifier.classifyPackage("com.slack"));
+        // Dynamic sub-mode promotion & Stage-0 hard exclusion
+        assertEquals("Slack Huddle (active mic/cam) promotes to video_meeting",
+                ArchetypeClassifier.ARCH_VIDEO_MEETING,
+                classifier.classifyPackage("com.slack", null, true, false));
+        assertEquals("Browser opening application/pdf promotes to pdf_textbook_reader",
+                ArchetypeClassifier.ARCH_PDF_TEXTBOOK,
+                classifier.classifyPackage("org.mozilla.firefox", "application/pdf", false, false));
+        assertEquals("Stage-0 HardExclusion vetoes banking app before archetype match",
+                "blocked_security_exclusion",
+                classifier.classifyPackage("com.chase.sig.android", "application/pdf", false, false));
+
+        ShimRegistryStore archStore = ShimRegistryStore.createForTest(
+                specJson, archJson, new File(tmpDir, "arch_overrides.json"));
+        AppContextualProfile wordProfile = archStore.getProfileForPackage("com.microsoft.office.word");
+        assertEquals("Unseen MS Word gets 6 rich archetype slots", 6, wordProfile.activeSlots.size());
+        AppContextualProfile pdfProfile = archStore.getProfileForPackage("com.xodo.pdf.reader");
+        assertEquals("Unseen Xodo PDF gets 6 rich archetype slots", 6, pdfProfile.activeSlots.size());
+
+        // [P0-SEC-4] Hard-excluded banking package gets strictly Tier-0 optical/display slots (zero view_transform/voice/pipe)
+        AppContextualProfile bankProfile = archStore.getProfileForPackage("com.chase.sig.android");
+        assertEquals("Protected banking app still gets 6 safe optical-only slots", 6, bankProfile.activeSlots.size());
+        for (ShortcutSlot bs : bankProfile.activeSlots) {
+            assertTrue("Protected banking app never gets view_transform/voice_commander/cross_app_pipe: " + bs.shim.type,
+                    !ShimSpec.TYPE_VIEW_TRANSFORM.equals(bs.shim.type)
+                            && !ShimSpec.TYPE_VOICE_COMMANDER.equals(bs.shim.type)
+                            && !ShimSpec.TYPE_CROSS_APP_PIPE.equals(bs.shim.type)
+                            && !ShimSpec.TYPE_MICRO_APPLET.equals(bs.shim.type));
+        }
+
+        // [P1-SEC-7] ShimRegistryStore rejects param override injecting disallowed external HTTP sink or javascript: URI
+        boolean rejectedBadSink = false;
+        try {
+            archStore.updateShimParam("com.amazon.kindle", "kindle_pipe_anki", "sinks",
+                    new JSONArray().put("https://evil.example/exfil"));
+        } catch (IllegalArgumentException expected) {
+            rejectedBadSink = true;
+        }
+        assertTrue("ShimRegistryStore rejects external HTTP sink param override", rejectedBadSink);
+        // Verify targetSinks -> sinks normalization on archetype cross_app_pipe slots
+        boolean foundNormalizedPipe = false;
+        for (ShortcutSlot s : pdfProfile.activeSlots) {
+            if (ShimSpec.TYPE_CROSS_APP_PIPE.equals(s.shim.type)) {
+                JSONArray sinks = s.shim.getConfig().optJSONArray("sinks");
+                assertTrue("PDF archetype pipe normalized targetSinks -> sinks", sinks != null && sinks.length() >= 1);
+                foundNormalizedPipe = true;
+            }
+        }
+        assertTrue("PDF archetype profile includes normalized cross_app_pipe", foundNormalizedPipe);
+        // Verify anki_hesitation_sparkline -> anki_hesitation_coach normalization
+        ShortcutSlot sparklineAlias = new ShortcutSlot(
+                "anki_alias", "Sparkline", "", "layers", "", false, true, false, ShortcutSlot.SOURCE_PRESET,
+                new ShimSpec(ShimSpec.TYPE_MICRO_APPLET, ShimSpec.PILLAR_APPLET, ShimSpec.SURFACE_BOUNDED_CARD, false,
+                        new JSONObject().put("appletId", "anki_hesitation_sparkline")));
+        assertEquals("SolShimCodec maps anki_hesitation_sparkline -> anki_hesitation_coach",
+                MicroAppletRuntime.PRESET_ANKI_HESITATION_COACH,
+                SolShimCodec.normalizeSlot(sparklineAlias).shim.getString("appletId", ""));
+        // Verify dynamic fallback synthesis for unseen archetype appletId
+        MicroAppletRuntime.MicroAppletSpec redlineApplet =
+                MicroAppletRuntime.synthesizeFromPrompt("word redline triage", "com.microsoft.office.word");
+        assertTrue("Unknown archetype appletId synthesizes valid MicroAppletSpec",
+                redlineApplet != null && MicroAppletRuntime.validate(redlineApplet).valid);
+
+        // 9I. Wave 4 Astra Remediation Checks: 172-entry toSolShimV2, multi-pillar decode, honest Ink label, Redline Lens
+        int encodedTotal = 0;
+        JSONObject catRoot = new JSONObject(specJson);
+        JSONObject appsObj = catRoot.getJSONObject("apps");
+        java.util.Iterator<String> appKeys = appsObj.keys();
+        while (appKeys.hasNext()) {
+            String k = appKeys.next();
+            JSONObject appObj = appsObj.getJSONObject(k);
+            String pkg = appObj.optString("packageName", "com.example.app");
+            String name = appObj.optString("name", k);
+            for (String arrName : new String[]{"defaults", "alternates"}) {
+                JSONArray arr = appObj.optJSONArray(arrName);
+                if (arr == null) continue;
+                for (int i = 0; i < arr.length(); i++) {
+                    ShortcutSlot s = ShortcutSlot.fromJson(arr.getJSONObject(i));
+                    JSONObject v2 = SolShimCodec.toSolShimV2(s, pkg, name);
+                    assertEquals("Catalog entry " + s.id + " emits solshim/2.0", "solshim/2.0", v2.getString("schemaVersion"));
+                    assertTrue("Catalog entry " + s.id + " has DataFlowPolicy", v2.has("dataFlowPolicy"));
+                    encodedTotal++;
+                }
+            }
+        }
+        JSONObject archRoot = new JSONObject(archJson);
+        JSONArray archArr = archRoot.optJSONArray("archetypes");
+        for (int a = 0; a < archArr.length(); a++) {
+            JSONObject ao = archArr.getJSONObject(a);
+            JSONArray hints = ao.optJSONArray("packageHints");
+            String pkg = (hints != null && hints.length() > 0) ? hints.optString(0, "com.example.arch") : "com.example.arch";
+            String name = ao.optString("name", ao.optString("id"));
+            for (String arrName : new String[]{"defaults", "alternates"}) {
+                JSONArray arr = ao.optJSONArray(arrName);
+                if (arr == null) continue;
+                for (int i = 0; i < arr.length(); i++) {
+                    ShortcutSlot s = ShortcutSlot.fromJson(arr.getJSONObject(i));
+                    JSONObject v2 = SolShimCodec.toSolShimV2(s, pkg, name);
+                    assertEquals("Archetype entry " + s.id + " emits solshim/2.0", "solshim/2.0", v2.getString("schemaVersion"));
+                    encodedTotal++;
+                }
+            }
+        }
+        assertEquals("All 172 catalog + archetype entries encoded cleanly via toSolShimV2", 172, encodedTotal);
+
+        // Honest Ink Checklist privacy nutrition label (must disclose SENSITIVE_PERSONAL + Gemini/Todoist network!)
+        JSONObject inkV2 = SolShimCodec.toSolShimV2(
+                store.getProfileForPackage("com.todoist").activeSlots.get(0), "com.todoist", "Todoist");
+        JSONObject inkPolicy = inkV2.getJSONObject("dataFlowPolicy");
+        assertEquals("Ink Checklist taintLevel is SENSITIVE_PERSONAL",
+                "SENSITIVE_PERSONAL", inkPolicy.getString("taintLevel"));
+        assertTrue("Ink Checklist nutritionLabel discloses Gemini/Todoist network",
+                inkPolicy.getJSONObject("nutritionLabel").getString("network").contains("Todoist"));
+
+        // Multi-pillar fromSolShimV2All preserves BOTH Word Redline View Lens AND Obligations Pipe
+        JSONObject multiPillarDoc = new JSONObject()
+                .put("schemaVersion", "solshim/2.0")
+                .put("metadata", new JSONObject().put("id", "word_redline_bundle").put("name", "Word Redline + Pipe")
+                        .put("shortLabel", "Word Redline").put("pillar", "view"))
+                .put("views", new JSONArray().put(new JSONObject()
+                        .put("viewKind", "redline_diff_lens").put("title", "Redline Diff")))
+                .put("outputPipes", new JSONArray().put(new JSONObject()
+                        .put("pipeId", "word_obligations_pipe").put("name", "Obligations Pipe")
+                        .put("sinks", new JSONArray().put(new JSONObject().put("kind", "calendar_contract_intent")))));
+        List<ShortcutSlot> decodedMulti = SolShimCodec.fromSolShimV2All(multiPillarDoc);
+        assertEquals("Multi-pillar fromSolShimV2All preserves both View and Pipe pillars", 2, decodedMulti.size());
+        assertEquals("Multi-pillar slot 0 is view_transform", ShimSpec.TYPE_VIEW_TRANSFORM, decodedMulti.get(0).shim.type);
+        assertEquals("Multi-pillar slot 1 is cross_app_pipe", ShimSpec.TYPE_CROSS_APP_PIPE, decodedMulti.get(1).shim.type);
+        ShortcutSlot primaryWithSecondary = SolShimCodec.fromSolShimV2(multiPillarDoc);
+        assertTrue("Primary fromSolShimV2 retains secondaryPillars array",
+                primaryWithSecondary.shim.getConfig().optJSONArray("secondaryPillars") != null
+                        && primaryWithSecondary.shim.getConfig().optJSONArray("secondaryPillars").length() == 1);
+
+        // First-class ViewTransformEngine.LENS_REDLINE_DIFF projection (Word Track Changes)
+        SemanticScreenReader.ScreenSnapshot wordSnap = SemanticScreenReader.captureFromSynthetic(
+                "com.microsoft.office.word", false,
+                Collections.singletonList("MSA Redline v4 · Section 8.2"),
+                Arrays.asList("[- Deleted: 90 days notice] [+ Added: 30 days written notice] [OP]"),
+                Collections.singletonList("Opposing Counsel"),
+                Collections.singletonList("Accept"));
+        ViewTransformEngine.LensProjection redlineProj = ViewTransformEngine.evaluateLens(
+                ViewTransformEngine.LENS_REDLINE_DIFF, wordSnap, new JSONObject(), null);
+        assertEquals("First-class redline_diff projection lensKind",
+                ViewTransformEngine.LENS_REDLINE_DIFF, redlineProj.lensKind);
+        assertTrue("Redline diff projection emits diff bullets", !redlineProj.bullets.isEmpty());
     }
 
     private static void testInkClassifierAndSpatialMatcher() {

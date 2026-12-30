@@ -1,7 +1,8 @@
 /**
- * Sol:OS Contextual Quick Settings PWA — Main Orchestrator (Wave 2)
- * Boots store, LivePaper optical frontlight layer (z-index 95), 8-App Simulator,
- * Executable ShimRuntime, Live-Peek Glass Mode, Hero Test Flows #1/#2/#3 + Reset, and 5 UX Permutations.
+ * Sol:OS Contextual Quick Settings & Universal App I/O PWA — Main Orchestrator (Wave 3)
+ * Boots store, LivePaper optical frontlight layer (z-index 95), 8+2 App Simulator,
+ * Executable ShimRuntime + 4 Universal I/O Pillar Engines (Input, View, Applet, Pipe),
+ * Live-Peek Glass Mode, 1-Click Flagship Showcase Strip, and 5 UX Permutations.
  */
 (function () {
   const PERM_ORDER = ['a', 'b', 'c', 'd', 'e'];
@@ -27,8 +28,13 @@
     const nightBtn = document.getElementById('proto-toggle-night');
     const fullBtn = document.getElementById('proto-toggle-full');
     const exitFullBtn = document.getElementById('dc1-exit-fullscreen');
+
     const heroZoomBtn = document.getElementById('hero-test-zoom-ring');
     const heroInkBtn = document.getElementById('hero-test-todoist-ink');
+    const heroInputBtn = document.getElementById('hero-pillar-input');
+    const heroViewBtn = document.getElementById('hero-pillar-view');
+    const heroAppletBtn = document.getElementById('hero-pillar-applet');
+    const heroPipeBtn = document.getElementById('hero-pillar-pipe');
     const heroAiBtn = document.getElementById('hero-test-ai-forge');
     const resetBtn = document.getElementById('hero-reset-demo');
 
@@ -60,7 +66,7 @@
       document.body.classList.toggle('night-ambience', Boolean(state.nightAmbience));
       screenEl.setAttribute('data-dc1-theme', state.systemSettings.dark ? 'dark' : 'light');
 
-      // LivePaper physical frontlight optical layer (z-index: 95 — affects entire DC1 glass!)
+      // LivePaper physical frontlight optical layer (z-index: 95)
       const warmth = state.warmth ?? 0.35;
       const ring = shimRuntime.getLightRingMetrics();
       const effectiveBrightness = (ring.active && ring.boostBrightness)
@@ -98,12 +104,19 @@
         ? `<strong>${activeDef.name}</strong> — ${activeDef.tagline || ''}`
         : `<strong>${PERM_FALLBACK_LABELS[state.activePermId] || 'Loading'}</strong>`;
 
-      // 8-App Switcher pills
-      appSwitchEl.innerHTML = api.getAppsList().map((app) => `
-        <button class="proto-pill ${state.activeAppId === app.id ? 'is-active' : ''}" data-app-id="${app.id}">
+      // 8 Priority Apps + Generalized Archetype Apps (MS Word, PDF Textbook)
+      const allApps = api.getAppsList();
+      const coreApps = allApps.filter((a) => !a.isGeneralizedArchetype);
+      const archetypeApps = allApps.filter((a) => a.isGeneralizedArchetype);
+      const renderAppPill = (app) => `
+        <button class="proto-pill ${state.activeAppId === app.id ? 'is-active' : ''}" data-app-id="${app.id}" title="${app.category || app.name}">
           ${api.icon(app.icon, 12)} ${app.name}
         </button>
-      `).join('');
+      `;
+      appSwitchEl.innerHTML =
+        coreApps.map(renderAppPill).join('') +
+        (archetypeApps.length ? '<span class="proto-hero-divider" aria-hidden="true"></span>' + archetypeApps.map(renderAppPill).join('') : '');
+
       appSwitchEl.querySelectorAll('[data-app-id]').forEach((btn) => {
         btn.addEventListener('click', () => {
           api.setActiveApp(btn.getAttribute('data-app-id'));
@@ -122,10 +135,10 @@
       statusAppEl.textContent = activeApp ? `${activeApp.name} · ${activeApp.accentTag || ''}` : 'Sol:OS';
       const activeShims = api.getAllActiveShims();
       statusShimsEl.innerHTML = activeShims.length
-        ? `<span class="dc1-active-shim-badge">${activeShims.length} shim${activeShims.length > 1 ? 's' : ''} live</span>`
+        ? `<span class="dc1-active-shim-badge">${activeShims.length} live</span>`
         : `<span>86%</span>`;
 
-      // Shade open/closed + Live-Peek Glass Mode ('scrub' | 'modal')
+      // Shade open/closed + Live-Peek Glass Mode
       const peek = state.shadePeekMode;
       shadeBackdropEl.classList.toggle('is-open', state.shadeOpen && peek !== 'modal');
       shadeBackdropEl.classList.toggle('is-peek-scrub', peek === 'scrub');
@@ -188,7 +201,7 @@
     fullBtn.addEventListener('click', () => document.body.classList.toggle('fullscreen-pwa'));
     exitFullBtn.addEventListener('click', () => document.body.classList.remove('fullscreen-pwa'));
 
-    // Hero Test #1: 500ms Dark-Before (14 lux) -> 300ms smooth Light Ring rotary ramp!
+    // Hero #1: Zoom Light Ring (500ms Dark-Before -> 300ms rotary ramp)
     heroZoomBtn.addEventListener('click', () => {
       if (heroTimer) clearTimeout(heroTimer);
       api.setNightAmbience(true);
@@ -203,7 +216,7 @@
       }, 500);
     });
 
-    // Hero Test #2: Todoist Stylus Ink Checklist
+    // Hero #2: Todoist Stylus Ink Checklist
     heroInkBtn.addEventListener('click', () => {
       if (heroTimer) clearTimeout(heroTimer);
       api.setNightAmbience(false);
@@ -212,7 +225,67 @@
       api.setShimActive('todoist-ink-checklist', true, 'todoist');
     });
 
-    // Hero Test #3: AI Shim Forge (opens Ask Daylight AI tab with Live-Glass Peek!)
+    // Pillar 1 (INPUT): Voice-to-Action Commander (Calendar / Todoist)
+    if (heroInputBtn) {
+      heroInputBtn.addEventListener('click', () => {
+        if (heroTimer) clearTimeout(heroTimer);
+        api.setNightAmbience(false);
+        const cur = api.getState().activeAppId;
+        const targetApp = cur === 'calendar' ? 'todoist' : 'calendar';
+        api.setActiveApp(targetApp, { closeShade: true });
+        const tileId = targetApp === 'calendar' ? 'cal_voice_rescheduler' : 'todoist_voice_commander';
+        api.triggerTile(tileId, targetApp);
+        syncUrl(api.getState());
+      });
+    }
+
+    // Pillar 2 (VIEW): View Transform Lens (Email 3-Bullet Decision Card / Zoom Rachel Context Briefing)
+    if (heroViewBtn) {
+      heroViewBtn.addEventListener('click', () => {
+        if (heroTimer) clearTimeout(heroTimer);
+        const cur = api.getState().activeAppId;
+        if (cur === 'email') {
+          api.setNightAmbience(true);
+          api.setActiveApp('zoom', { closeShade: true });
+          api.setShimActive('zoom_rachel_context_lens', true, 'zoom');
+        } else {
+          api.setNightAmbience(false);
+          api.setActiveApp('email', { closeShade: true });
+          api.setShimActive('email_decision_card', true, 'email');
+        }
+        syncUrl(api.getState());
+      });
+    }
+
+    // Pillar 3 (APPLET): Bounded MicroApplet (Spotify A-B Practice Looper / Anki Hesitation Sparkline)
+    if (heroAppletBtn) {
+      heroAppletBtn.addEventListener('click', () => {
+        if (heroTimer) clearTimeout(heroTimer);
+        api.setNightAmbience(false);
+        const cur = api.getState().activeAppId;
+        if (cur === 'spotify') {
+          api.setActiveApp('anki', { closeShade: true });
+          api.setShimActive('anki_hesitation_coach', true, 'anki');
+        } else {
+          api.setActiveApp('spotify', { closeShade: true });
+          api.setShimActive('spotify_ab_looper', true, 'spotify');
+        }
+        syncUrl(api.getState());
+      });
+    }
+
+    // Pillar 4 (PIPE): Live Cross-App Output Pipe (Kindle -> Anki Cloze + Memory Vault)
+    if (heroPipeBtn) {
+      heroPipeBtn.addEventListener('click', () => {
+        if (heroTimer) clearTimeout(heroTimer);
+        api.setNightAmbience(false);
+        api.setActiveApp('kindle', { closeShade: true });
+        api.triggerTile('kindle_pipe_anki', 'kindle');
+        syncUrl(api.getState());
+      });
+    }
+
+    // Ask Daylight AI 4-Pillar Studio
     if (heroAiBtn) {
       heroAiBtn.addEventListener('click', () => {
         if (heroTimer) clearTimeout(heroTimer);
@@ -265,8 +338,14 @@
         return;
       }
       if (e.key === 'Escape') {
-        if (document.getElementById('sol-diagram-lightbox')) {
+        if (document.getElementById('sol-draw-on-glass')) {
+          api.cancelDrawOnGlass();
+        } else if (document.getElementById('sol-diagram-lightbox')) {
           appSim.closeDiagramLightbox();
+        } else if (window.SolOSIOOutput?.isOpen?.()) {
+          window.SolOSIOOutput.close();
+        } else if (window.SolOSIOInput?.isOpen?.()) {
+          window.SolOSIOInput.close();
         } else if (window.SolOSInkChecklist?.isOpen?.()) {
           window.SolOSInkChecklist.close();
         } else if (window.SolOSCustomizeModal?.isOpen?.()) {

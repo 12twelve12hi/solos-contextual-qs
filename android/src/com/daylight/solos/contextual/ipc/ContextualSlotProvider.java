@@ -18,6 +18,13 @@ import com.daylight.solos.contextual.ai.SolShimVerifier;
 import com.daylight.solos.contextual.core.ForegroundAppObserverService;
 import com.daylight.solos.contextual.core.ForegroundAppPoller;
 import com.daylight.solos.contextual.core.ShimEventBus;
+import com.daylight.solos.contextual.engine.ShimEngineCoordinator;
+import com.daylight.solos.contextual.engine.ShimRuntimeHost;
+import com.daylight.solos.contextual.io.CrossAppPipeEngine;
+import com.daylight.solos.contextual.io.MemoryVaultStore;
+import com.daylight.solos.contextual.io.MicroAppletRuntime;
+import com.daylight.solos.contextual.io.SemanticScreenReader;
+import com.daylight.solos.contextual.io.ViewTransformEngine;
 import com.daylight.solos.contextual.model.ActiveAppState;
 import com.daylight.solos.contextual.model.AppContextualProfile;
 import com.daylight.solos.contextual.model.PinnedApp;
@@ -30,6 +37,7 @@ import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
 
+import java.util.Collections;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
@@ -56,6 +64,7 @@ public class ContextualSlotProvider extends ContentProvider {
     private static final int CODE_SLOTS_FOR_PKG = 3;
     private static final int CODE_ACTIVE_SHIMS = 4;
     private static final int CODE_CATALOG = 5;
+    private static final int CODE_MEMORY_VAULT = 6;
 
     private static final UriMatcher URI_MATCHER = new UriMatcher(UriMatcher.NO_MATCH);
     static {
@@ -64,6 +73,7 @@ public class ContextualSlotProvider extends ContentProvider {
         URI_MATCHER.addURI(ContextualSlotContract.AUTHORITY, "slots/*", CODE_SLOTS_FOR_PKG);
         URI_MATCHER.addURI(ContextualSlotContract.AUTHORITY, "active_shims", CODE_ACTIVE_SHIMS);
         URI_MATCHER.addURI(ContextualSlotContract.AUTHORITY, "catalog", CODE_CATALOG);
+        URI_MATCHER.addURI(ContextualSlotContract.AUTHORITY, "memory_vault", CODE_MEMORY_VAULT);
     }
 
     private ShimRegistryStore store;
@@ -191,6 +201,18 @@ public class ContextualSlotProvider extends ContentProvider {
             }
             if (ContextualSlotContract.METHOD_IMPORT_BUNDLE.equals(method)) {
                 return handleImportBundle(arg, req);
+            }
+            if (ContextualSlotContract.METHOD_RUN_CROSS_APP_PIPE.equals(method)) {
+                return handleRunCrossAppPipe(arg, req);
+            }
+            if (ContextualSlotContract.METHOD_EVAL_VIEW_TRANSFORM.equals(method)) {
+                return handleEvalViewTransform(arg, req);
+            }
+            if (ContextualSlotContract.METHOD_RUN_MICRO_APPLET.equals(method)) {
+                return handleRunMicroApplet(arg, req);
+            }
+            if (ContextualSlotContract.METHOD_QUERY_MEMORY_VAULT.equals(method)) {
+                return handleQueryMemoryVault(arg, req);
             }
             return errorBundle("Unsupported method: " + method);
         } catch (Throwable t) {
@@ -325,6 +347,9 @@ public class ContextualSlotProvider extends ContentProvider {
         String pkg = resolvePackageOrActive(req, null, s);
         String prompt = req.getString(ContextualSlotContract.EXTRA_PROMPT, arg);
         if (prompt == null || prompt.trim().isEmpty()) {
+            prompt = req.getString(ContextualSlotContract.EXTRA_VOICE_TRANSCRIPT, "");
+        }
+        if (prompt == null || prompt.trim().isEmpty()) {
             return errorBundle("Missing prompt");
         }
         boolean dryRun = req.getBoolean(ContextualSlotContract.EXTRA_DRY_RUN, false);
@@ -345,6 +370,8 @@ public class ContextualSlotProvider extends ContentProvider {
         out.putString(ContextualSlotContract.RESULT_SLOT_JSON, result.slot.toJson().toString());
         out.putString(ContextualSlotContract.RESULT_SOLSHIM_V1_JSON,
                 SolShimCodec.toSolShimV1(result.slot, profile).toString());
+        out.putString(ContextualSlotContract.RESULT_SOLSHIM_V2_JSON,
+                SolShimCodec.toSolShimV2(result.slot, profile).toString());
         out.putString(ContextualSlotContract.RESULT_VERIFICATION_JSON, result.verification.toJson().toString());
         out.putString(ContextualSlotContract.RESULT_LIVE_CONTROLS_JSON, result.liveControls.toString());
         out.putString(ContextualSlotContract.RESULT_DIFF_SUMMARY, result.diffSummary);
@@ -393,6 +420,8 @@ public class ContextualSlotProvider extends ContentProvider {
         out.putString(ContextualSlotContract.RESULT_SLOT_JSON, result.slot.toJson().toString());
         out.putString(ContextualSlotContract.RESULT_SOLSHIM_V1_JSON,
                 SolShimCodec.toSolShimV1(result.slot, profile).toString());
+        out.putString(ContextualSlotContract.RESULT_SOLSHIM_V2_JSON,
+                SolShimCodec.toSolShimV2(result.slot, profile).toString());
         out.putString(ContextualSlotContract.RESULT_VERIFICATION_JSON, result.verification.toJson().toString());
         out.putString(ContextualSlotContract.RESULT_LIVE_CONTROLS_JSON, result.liveControls.toString());
         out.putString(ContextualSlotContract.RESULT_DIFF_SUMMARY, result.diffSummary);
@@ -464,6 +493,277 @@ public class ContextualSlotProvider extends ContentProvider {
         return okBundle();
     }
 
+    // ---- Wave 3 Universal App I/O Pillar IPC Handlers ----
+
+    private Bundle handleRunCrossAppPipe(String arg, Bundle req) throws JSONException {
+        Context ctx = getContext();
+        ShimRegistryStore s = requireStore();
+        String pkg = resolvePackageOrActive(req, null, s);
+        if (SolShimVerifier.isPackageHardExcluded(pkg) || CrossAppPipeEngine.isSourcePackageBlocked(pkg)) {
+            Bundle err = errorBundle("CrossAppPipe blocked: hard-excluded sensitive package " + pkg);
+            err.putString(ContextualSlotContract.RESULT_TAINT_DECISION_JSON,
+                    new JSONObject().put("allowed", false).put("reason", "hard_excluded_package").put("package", pkg).toString());
+            return err;
+        }
+
+        MemoryVaultStore vault = MemoryVaultStore.getInstance(ctx);
+        CrossAppPipeEngine pipeEngine = new CrossAppPipeEngine(ctx, vault);
+
+        String pipeId = req.getString(ContextualSlotContract.EXTRA_PIPE_ID, arg);
+        String pipeSpecJson = req.getString(ContextualSlotContract.EXTRA_PIPE_SPEC_JSON);
+        String payloadJson = req.getString(ContextualSlotContract.EXTRA_PAYLOAD_JSON);
+        boolean dryRun = req.getBoolean(ContextualSlotContract.EXTRA_DRY_RUN, false);
+        boolean userConfirmed = req.getBoolean(ContextualSlotContract.EXTRA_USER_CONFIRMED, false);
+
+        JSONObject sourceContext = (payloadJson != null && !payloadJson.trim().isEmpty())
+                ? new JSONObject(payloadJson)
+                : new JSONObject();
+        if (!sourceContext.has("sourcePackage")) {
+            sourceContext.put("sourcePackage", pkg);
+        }
+
+        CrossAppPipeEngine.PipeSpec spec;
+        if (pipeSpecJson != null && !pipeSpecJson.trim().isEmpty()) {
+            JSONObject rawPipe = new JSONObject(pipeSpecJson);
+            if (!rawPipe.has("sinks") && rawPipe.optJSONArray("targetSinks") != null) {
+                rawPipe.put("sinks", rawPipe.optJSONArray("targetSinks"));
+            }
+            spec = CrossAppPipeEngine.PipeSpec.fromJson(rawPipe);
+        } else {
+            spec = CrossAppPipeEngine.PipeSpec.builtin(
+                    pipeId != null && !pipeId.trim().isEmpty()
+                            ? pipeId.trim()
+                            : CrossAppPipeEngine.PIPE_KINDLE_TO_ANKI);
+        }
+
+        if (SolShimVerifier.isPackageHardExcluded(spec.sourcePackage)) {
+            Bundle err = errorBundle("CrossAppPipe blocked: hard-excluded spec source package " + spec.sourcePackage);
+            err.putString(ContextualSlotContract.RESULT_TAINT_DECISION_JSON,
+                    new JSONObject().put("allowed", false).put("reason", "hard_excluded_source").toString());
+            return err;
+        }
+        for (String sink : spec.sinks) {
+            if (!SolShimVerifier.isPipeSinkAllowed(sink)) {
+                Bundle err = errorBundle("CrossAppPipe taint violation: disallowed sink " + sink);
+                err.putString(ContextualSlotContract.RESULT_TAINT_DECISION_JSON,
+                        new JSONObject().put("allowed", false).put("reason", "disallowed_sink").put("sink", sink).toString());
+                return err;
+            }
+        }
+
+        Bundle out = okBundle();
+        out.putString(ContextualSlotContract.RESULT_TAINT_DECISION_JSON,
+                new JSONObject().put("allowed", true).put("sourcePackage", spec.sourcePackage).toString());
+        if (dryRun || (!userConfirmed && spec.requireConsent)) {
+            CrossAppPipeEngine.StagedPipePayload staged = pipeEngine.stagePipe(spec, sourceContext);
+            out.putString(ContextualSlotContract.RESULT_PIPE_RESULT_JSON, staged.toJson().toString());
+            out.putBoolean(ContextualSlotContract.EXTRA_DRY_RUN, dryRun);
+            out.putBoolean("staged", true);
+            out.putBoolean("requires_user_confirmed", spec.requireConsent && !userConfirmed);
+        } else {
+            CrossAppPipeEngine.PipeExecutionResult res = pipeEngine.runPipe(spec, sourceContext, true);
+            out.putBoolean(ContextualSlotContract.RESULT_OK, res.success && !res.blocked);
+            if (res.blocked || !res.success) {
+                out.putString(ContextualSlotContract.RESULT_ERROR, res.message);
+            }
+            out.putString(ContextualSlotContract.RESULT_PIPE_RESULT_JSON, res.toJson().toString());
+            notifyUri(ContextualSlotContract.URI_MEMORY_VAULT);
+        }
+        return out;
+    }
+
+    private Bundle handleEvalViewTransform(String arg, Bundle req) throws JSONException {
+        Context ctx = getContext();
+        ShimRegistryStore s = requireStore();
+        String pkg = resolvePackageOrActive(req, null, s);
+        if (SolShimVerifier.isPackageHardExcluded(pkg) || SemanticScreenReader.isPackageBlocked(pkg)) {
+            Bundle err = errorBundle("ViewTransform blocked: hard-excluded sensitive package " + pkg);
+            err.putString(ContextualSlotContract.RESULT_TAINT_DECISION_JSON,
+                    new JSONObject().put("allowed", false).put("reason", "hard_excluded_package").put("package", pkg).toString());
+            return err;
+        }
+
+        String rawLensKind = req.getString(ContextualSlotContract.EXTRA_LENS_KIND, arg);
+        boolean isRedlineDiff = ViewTransformEngine.LENS_REDLINE_DIFF.equals(rawLensKind)
+                || ViewTransformEngine.LENS_REDLINE_DIFF_ALIAS.equals(rawLensKind);
+        String lensKind = isRedlineDiff
+                ? ViewTransformEngine.LENS_REDLINE_DIFF
+                : ((rawLensKind != null && !rawLensKind.trim().isEmpty()
+                        && ViewTransformEngine.isValidLensKind(rawLensKind))
+                        ? rawLensKind.trim()
+                        : ViewTransformEngine.LENS_DECISION_CARD);
+
+        String snapJson = req.getString(ContextualSlotContract.EXTRA_SCREEN_SNAPSHOT_JSON);
+        SemanticScreenReader.ScreenSnapshot snapshot = (snapJson != null && !snapJson.trim().isEmpty())
+                ? SemanticScreenReader.ScreenSnapshot.fromJson(new JSONObject(snapJson))
+                : SemanticScreenReader.captureFromSynthetic(
+                        pkg, false,
+                        Collections.singletonList("Active Session · " + s.getProfileForPackage(pkg).name),
+                        Collections.emptyList(),
+                        Collections.singletonList("Rachel"),
+                        Collections.emptyList());
+
+        if (snapshot.blocked) {
+            Bundle err = errorBundle("ViewTransform blocked by SemanticScreenReader: " + snapshot.blockReason);
+            err.putString(ContextualSlotContract.RESULT_TAINT_DECISION_JSON,
+                    new JSONObject().put("allowed", false).put("reason", snapshot.blockReason).toString());
+            return err;
+        }
+
+        JSONObject config = new JSONObject();
+        config.put("lensKind", lensKind);
+        String boundsJson = req.getString(ContextualSlotContract.EXTRA_BOUNDS_JSON);
+        if (boundsJson != null && !boundsJson.trim().isEmpty()) {
+            config.put("boundsDp", new JSONObject(boundsJson));
+        }
+
+        MemoryVaultStore vault = MemoryVaultStore.getInstance(ctx);
+        JSONObject memCtx = new JSONObject();
+        List<MemoryVaultStore.MemoryEntry> entries = vault.query(snapshot.primaryContact(), pkg);
+        JSONArray entriesArr = new JSONArray();
+        for (MemoryVaultStore.MemoryEntry e : entries) entriesArr.put(e.toJson());
+        memCtx.put("entries", entriesArr);
+        if (!entries.isEmpty()) {
+            memCtx.put("contact", entries.get(0).title);
+            memCtx.put("summary", entries.get(0).summary);
+        }
+
+        ViewTransformEngine.LensProjection projection =
+                ViewTransformEngine.evaluateLens(lensKind, snapshot, config, memCtx);
+        JSONObject projJson = projection.toJson();
+        if (isRedlineDiff) {
+            projJson.put("originalLensKind", "redline_diff");
+            projJson.put("chromaRemap", "redline_monochrome");
+        }
+
+        Bundle out = okBundle();
+        out.putString(ContextualSlotContract.RESULT_VIEW_TRANSFORM_JSON, projJson.toString());
+        out.putString(ContextualSlotContract.RESULT_TAINT_DECISION_JSON,
+                new JSONObject().put("allowed", true).put("redactedCount", snapshot.redactedCount).toString());
+        return out;
+    }
+
+    private Bundle handleRunMicroApplet(String arg, Bundle req) throws JSONException {
+        String appletId = req.getString(ContextualSlotContract.EXTRA_APPLET_ID, arg);
+        String specJson = req.getString(ContextualSlotContract.EXTRA_APPLET_SPEC_JSON);
+        String actionId = req.getString(ContextualSlotContract.EXTRA_APPLET_ACTION);
+        String payloadJson = req.getString(ContextualSlotContract.EXTRA_PAYLOAD_JSON);
+
+        MicroAppletRuntime.MicroAppletSpec spec;
+        if (specJson != null && !specJson.trim().isEmpty()) {
+            JSONObject raw = new JSONObject(specJson);
+            MicroAppletRuntime.ValidationResult pre = MicroAppletRuntime.validateJson(raw);
+            if (!pre.valid) {
+                return errorBundle("MicroApplet sandbox rejected spec: " + String.join("; ", pre.errors));
+            }
+            spec = MicroAppletRuntime.parseSpec(raw);
+        } else {
+            String targetId = (appletId != null && !appletId.trim().isEmpty())
+                    ? appletId.trim()
+                    : MicroAppletRuntime.PRESET_SPOTIFY_AB_LOOPER;
+            if ("anki_hesitation_sparkline".equals(targetId)) {
+                targetId = MicroAppletRuntime.PRESET_ANKI_HESITATION_COACH;
+            }
+            spec = MicroAppletRuntime.createPreset(targetId);
+            if (spec == null) {
+                String pkg = req.getString(ContextualSlotContract.EXTRA_PACKAGE, "");
+                spec = MicroAppletRuntime.synthesizeFromPrompt(targetId.replace('_', ' '), pkg);
+            }
+        }
+
+        MicroAppletRuntime.ValidationResult validation = MicroAppletRuntime.validate(spec);
+        if (!validation.valid) {
+            return errorBundle("MicroApplet sandbox rejected spec: " + String.join("; ", validation.errors));
+        }
+
+        MicroAppletRuntime.AppletInstance instance = new MicroAppletRuntime.AppletInstance(spec);
+        MicroAppletRuntime.ReducerResult reducerResult = null;
+        if (actionId != null && !actionId.trim().isEmpty()) {
+            JSONObject payload = (payloadJson != null && !payloadJson.trim().isEmpty())
+                    ? new JSONObject(payloadJson)
+                    : new JSONObject();
+            reducerResult = instance.dispatch(actionId.trim(), payload);
+        }
+
+        JSONObject resultObj = instance.toSnapshotJson();
+        if (reducerResult != null) {
+            resultObj.put("lastReducerResult", reducerResult.toJson());
+        }
+
+        Bundle out = okBundle();
+        out.putString(ContextualSlotContract.RESULT_APPLET_STATE_JSON, resultObj.toString());
+        return out;
+    }
+
+    private Bundle handleQueryMemoryVault(String arg, Bundle req) throws JSONException {
+        Context ctx = getContext();
+        MemoryVaultStore vault = MemoryVaultStore.getInstance(ctx);
+        String op = req.getString(ContextualSlotContract.EXTRA_MEMORY_OP, "query");
+        String query = req.getString(ContextualSlotContract.EXTRA_MEMORY_QUERY, arg);
+        String pkg = req.getString(ContextualSlotContract.EXTRA_PACKAGE, "");
+
+        JSONObject payload = new JSONObject();
+        if ("add".equals(op) || "upsert".equals(op)) {
+            String entryJson = req.getString(ContextualSlotContract.EXTRA_MEMORY_ENTRY_JSON);
+            if (entryJson == null || entryJson.trim().isEmpty()) {
+                return errorBundle("Missing memory_entry_json for " + op + " op");
+            }
+            MemoryVaultStore.MemoryEntry saved = vault.upsertEntry(
+                    MemoryVaultStore.MemoryEntry.fromJson(new JSONObject(entryJson)));
+            payload.put("op", op);
+            payload.put("entry", saved.toJson());
+            notifyUri(ContextualSlotContract.URI_MEMORY_VAULT);
+        } else if ("append_note".equals(op)) {
+            String entryId = req.getString("entry_id",
+                    req.getString(ContextualSlotContract.EXTRA_SLOT_ID, "mem_person_rachel"));
+            String noteText = req.getString("note",
+                    req.getString(ContextualSlotContract.EXTRA_PROMPT, arg));
+            if (noteText == null || noteText.trim().isEmpty()) {
+                return errorBundle("Missing note text for append_note op");
+            }
+            MemoryVaultStore.MemoryEntry updated = vault.appendNoteToEntry(
+                    entryId, noteText.trim(), pkg != null && !pkg.isEmpty() ? pkg : "ipc");
+            payload.put("op", "append_note");
+            payload.put("entry", updated != null ? updated.toJson() : JSONObject.NULL);
+            notifyUri(ContextualSlotContract.URI_MEMORY_VAULT);
+        } else if ("undo_last".equals(op) || "undo_last_pipe".equals(op)) {
+            MemoryVaultStore.PipeExecutionRecord undone = vault.undoLastPipe();
+            payload.put("op", op);
+            payload.put("undone", undone != null ? undone.toJson() : JSONObject.NULL);
+            notifyUri(ContextualSlotContract.URI_MEMORY_VAULT);
+        } else if ("list_history".equals(op) || "history".equals(op)) {
+            JSONArray hist = new JSONArray();
+            for (MemoryVaultStore.PipeExecutionRecord r : vault.getPipeHistory()) {
+                hist.put(r.toJson());
+            }
+            payload.put("op", op);
+            payload.put("pipeHistory", hist);
+        } else if ("purge".equals(op)) {
+            vault.purgeAll();
+            payload.put("op", "purge");
+            payload.put("purged", true);
+            notifyUri(ContextualSlotContract.URI_MEMORY_VAULT);
+        } else {
+            List<MemoryVaultStore.MemoryEntry> matches = (query != null && !query.trim().isEmpty())
+                    || (pkg != null && !pkg.trim().isEmpty())
+                    ? vault.query(query, pkg)
+                    : vault.getAllEntries();
+            JSONArray entries = new JSONArray();
+            for (MemoryVaultStore.MemoryEntry e : matches) entries.put(e.toJson());
+            JSONArray hist = new JSONArray();
+            for (MemoryVaultStore.PipeExecutionRecord r : vault.getPipeHistory()) hist.put(r.toJson());
+            payload.put("op", "query");
+            payload.put("count", matches.size());
+            payload.put("entries", entries);
+            payload.put("pipeHistoryCount", hist.length());
+            payload.put("pipeHistory", hist);
+        }
+
+        Bundle out = okBundle();
+        out.putString(ContextualSlotContract.RESULT_MEMORY_JSON, payload.toString());
+        return out;
+    }
+
     // ---- Standard ContentProvider query() for Cursor-based SystemUI consumers ----
 
     @Override
@@ -517,6 +817,18 @@ public class ContextualSlotProvider extends ContentProvider {
                 setNotificationUri(c, ContextualSlotContract.URI_CATALOG);
                 return c;
             }
+            if (match == CODE_MEMORY_VAULT) {
+                MemoryVaultStore vault = MemoryVaultStore.getInstance(getContext());
+                MatrixCursor c = new MatrixCursor(new String[]{
+                        "id", "type", "title", "summary", "sourceApp", "contactKey", "updatedAtMs", "json"});
+                for (MemoryVaultStore.MemoryEntry e : vault.getAllEntries()) {
+                    c.addRow(new Object[]{
+                            e.id, e.type, e.title, e.summary, e.sourceApp, e.contactKey,
+                            e.updatedAtMs, e.toJson().toString()});
+                }
+                setNotificationUri(c, ContextualSlotContract.URI_MEMORY_VAULT);
+                return c;
+            }
         } catch (JSONException ignored) {
         }
         return new MatrixCursor(new String[]{"empty"});
@@ -532,6 +844,7 @@ public class ContextualSlotProvider extends ContentProvider {
         }
         if (match == CODE_ACTIVE_SHIMS) return "vnd.android.cursor.dir/vnd.daylight.solos.active_shims";
         if (match == CODE_CATALOG) return "vnd.android.cursor.item/vnd.daylight.solos.catalog";
+        if (match == CODE_MEMORY_VAULT) return "vnd.android.cursor.dir/vnd.daylight.solos.memory_vault";
         return null;
     }
 

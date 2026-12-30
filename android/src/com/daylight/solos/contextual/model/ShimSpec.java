@@ -25,19 +25,47 @@ public final class ShimSpec {
     public static final String TYPE_INK_CHECKLIST_MODAL = "ink_checklist_modal";
     public static final String TYPE_MICRO_WIDGET = "micro_widget";
 
+    // Wave 3 Universal App I/O Pillar types
+    public static final String TYPE_VOICE_COMMANDER = "voice_commander";
+    public static final String TYPE_VIEW_TRANSFORM = "view_transform";
+    public static final String TYPE_MICRO_APPLET = "micro_applet";
+    public static final String TYPE_CROSS_APP_PIPE = "cross_app_pipe";
+
+    // Universal App I/O Pillar metadata tags
+    public static final String PILLAR_INPUT = "input";
+    public static final String PILLAR_VIEW = "view";
+    public static final String PILLAR_APPLET = "applet";
+    public static final String PILLAR_PIPE = "pipe";
+    public static final String PILLAR_OPTIC = "optic";
+
     public static final String SURFACE_OVERLAY_WINDOW = "overlay_window";
     public static final String SURFACE_OVERLAY_PILL = "overlay_pill";
     public static final String SURFACE_OVERLAY_SHEET = "overlay_sheet";
     public static final String SURFACE_ACTION_DISPATCH = "action_dispatch";
     public static final String SURFACE_SERVICE_MACRO = "service_macro";
+    public static final String SURFACE_BOUNDED_CARD = "bounded_card";
+    public static final String SURFACE_PIPE_BROKER = "pipe_broker";
 
     public final String type;
+    public final String pillar;
     public final String androidSurface;
     public final boolean touchPassthrough;
     private final String configJson;
 
     public ShimSpec(String type, String androidSurface, boolean touchPassthrough, JSONObject config) {
+        this(type, defaultPillarForType(type), androidSurface, touchPassthrough, config);
+    }
+
+    public ShimSpec(
+            String type,
+            String pillar,
+            String androidSurface,
+            boolean touchPassthrough,
+            JSONObject config) {
         this.type = type != null ? type : TYPE_QUICK_ACTION;
+        this.pillar = (pillar != null && !pillar.isEmpty() && isValidPillar(pillar))
+                ? pillar
+                : defaultPillarForType(this.type);
         this.androidSurface = androidSurface != null && !androidSurface.isEmpty()
                 ? androidSurface
                 : defaultSurfaceForType(this.type);
@@ -53,7 +81,39 @@ public final class ShimSpec {
                 || TYPE_QUICK_ACTION.equals(type)
                 || TYPE_AUTOMATION.equals(type)
                 || TYPE_INK_CHECKLIST_MODAL.equals(type)
-                || TYPE_MICRO_WIDGET.equals(type);
+                || TYPE_MICRO_WIDGET.equals(type)
+                || TYPE_VOICE_COMMANDER.equals(type)
+                || TYPE_VIEW_TRANSFORM.equals(type)
+                || TYPE_MICRO_APPLET.equals(type)
+                || TYPE_CROSS_APP_PIPE.equals(type);
+    }
+
+    public static boolean isValidPillar(String pillar) {
+        return PILLAR_INPUT.equals(pillar)
+                || PILLAR_VIEW.equals(pillar)
+                || PILLAR_APPLET.equals(pillar)
+                || PILLAR_PIPE.equals(pillar)
+                || PILLAR_OPTIC.equals(pillar);
+    }
+
+    public static String defaultPillarForType(String type) {
+        if (TYPE_VOICE_COMMANDER.equals(type) || TYPE_INK_CHECKLIST_MODAL.equals(type)) {
+            return PILLAR_INPUT;
+        }
+        if (TYPE_VIEW_TRANSFORM.equals(type) || TYPE_FOCUS_MASK.equals(type)) {
+            return PILLAR_VIEW;
+        }
+        if (TYPE_MICRO_APPLET.equals(type) || TYPE_MICRO_WIDGET.equals(type)
+                || TYPE_OVERLAY_BAR.equals(type) || TYPE_FLOATING_DRAWER.equals(type)) {
+            return PILLAR_APPLET;
+        }
+        if (TYPE_CROSS_APP_PIPE.equals(type)) {
+            return PILLAR_PIPE;
+        }
+        if (TYPE_LIGHT_RING.equals(type)) {
+            return PILLAR_OPTIC;
+        }
+        return PILLAR_INPUT;
     }
 
     public static String defaultSurfaceForType(String type) {
@@ -63,8 +123,15 @@ public final class ShimSpec {
         if (TYPE_OVERLAY_BAR.equals(type) || TYPE_MICRO_WIDGET.equals(type)) {
             return SURFACE_OVERLAY_PILL;
         }
-        if (TYPE_FLOATING_DRAWER.equals(type) || TYPE_INK_CHECKLIST_MODAL.equals(type)) {
+        if (TYPE_FLOATING_DRAWER.equals(type) || TYPE_INK_CHECKLIST_MODAL.equals(type)
+                || TYPE_VOICE_COMMANDER.equals(type) || TYPE_VIEW_TRANSFORM.equals(type)) {
             return SURFACE_OVERLAY_SHEET;
+        }
+        if (TYPE_MICRO_APPLET.equals(type)) {
+            return SURFACE_BOUNDED_CARD;
+        }
+        if (TYPE_CROSS_APP_PIPE.equals(type)) {
+            return SURFACE_PIPE_BROKER;
         }
         if (TYPE_AUTOMATION.equals(type)) {
             return SURFACE_SERVICE_MACRO;
@@ -191,7 +258,7 @@ public final class ShimSpec {
         if ("touchPassthrough".equals(key) && value instanceof Boolean) {
             passthrough = (Boolean) value;
         }
-        return new ShimSpec(this.type, this.androidSurface, passthrough, copy);
+        return new ShimSpec(this.type, this.pillar, this.androidSurface, passthrough, copy);
     }
 
     /** Returns a new immutable ShimSpec with all keys from overrides merged into config. */
@@ -217,12 +284,17 @@ public final class ShimSpec {
             } catch (JSONException ignored) {
             }
         }
-        return new ShimSpec(this.type, this.androidSurface, passthrough, copy);
+        return new ShimSpec(this.type, this.pillar, this.androidSurface, passthrough, copy);
+    }
+
+    public ShimSpec withPillar(String updatedPillar) {
+        return new ShimSpec(this.type, updatedPillar, this.androidSurface, this.touchPassthrough, getConfig());
     }
 
     public JSONObject toJson() throws JSONException {
         JSONObject obj = new JSONObject();
         obj.put("type", type);
+        obj.put("pillar", pillar);
         obj.put("androidSurface", androidSurface);
         obj.put("touchPassthrough", touchPassthrough);
         obj.put("config", getConfig());
@@ -238,15 +310,19 @@ public final class ShimSpec {
         if (!isValidType(type)) {
             throw new JSONException("Unsupported shim type: " + rawType);
         }
+        String pillar = obj.optString("pillar", defaultPillarForType(type));
         String surface = obj.optString("androidSurface", defaultSurfaceForType(type));
         boolean defaultPassthrough = TYPE_LIGHT_RING.equals(type)
                 || TYPE_QUICK_ACTION.equals(type)
                 || TYPE_AUTOMATION.equals(type);
-        boolean passthrough = TYPE_INK_CHECKLIST_MODAL.equals(type)
+        boolean passthrough = (TYPE_INK_CHECKLIST_MODAL.equals(type)
+                || TYPE_VOICE_COMMANDER.equals(type)
+                || TYPE_MICRO_APPLET.equals(type)
+                || TYPE_CROSS_APP_PIPE.equals(type))
                 ? false
                 : obj.optBoolean("touchPassthrough", defaultPassthrough);
         JSONObject cfg = obj.optJSONObject("config");
-        return new ShimSpec(type, surface, passthrough, cfg != null ? cfg : new JSONObject());
+        return new ShimSpec(type, pillar, surface, passthrough, cfg != null ? cfg : new JSONObject());
     }
 
     @Override
@@ -256,18 +332,19 @@ public final class ShimSpec {
         ShimSpec other = (ShimSpec) o;
         return touchPassthrough == other.touchPassthrough
                 && Objects.equals(type, other.type)
+                && Objects.equals(pillar, other.pillar)
                 && Objects.equals(androidSurface, other.androidSurface)
                 && Objects.equals(configJson, other.configJson);
     }
 
     @Override
     public int hashCode() {
-        return Objects.hash(type, androidSurface, touchPassthrough, configJson);
+        return Objects.hash(type, pillar, androidSurface, touchPassthrough, configJson);
     }
 
     @Override
     public String toString() {
-        return "ShimSpec{type='" + type + "', surface='" + androidSurface
+        return "ShimSpec{type='" + type + "', pillar='" + pillar + "', surface='" + androidSurface
                 + "', passthrough=" + touchPassthrough + "}";
     }
 }

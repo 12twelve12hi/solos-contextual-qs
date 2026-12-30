@@ -141,12 +141,30 @@
     }, 220);
   }
 
+  function resolvePillarTag(api, tile) {
+    if (api && typeof api.getActivePillarTag === 'function' && tile) {
+      const r = api.getActivePillarTag(tile);
+      if (r && r.tag) return r;
+    }
+    const raw = (tile && (tile.pillar || tile.shim?.pillar || '')).toLowerCase();
+    const t = tile && tile.shim ? tile.shim.type : '';
+    if (raw === 'input' || ['voice_commander', 'ink_checklist_modal', 'spatial_lasso'].includes(t)) return { pillar: 'input', tag: 'INPUT' };
+    if (raw === 'view' || ['view_transform', 'focus_mask'].includes(t)) return { pillar: 'view', tag: 'VIEW' };
+    if (raw === 'applet' || ['micro_applet', 'floating_drawer'].includes(t)) return { pillar: 'applet', tag: 'APPLET' };
+    if (raw === 'pipe' || t === 'cross_app_pipe') return { pillar: 'pipe', tag: 'PIPE' };
+    return { pillar: 'optic', tag: 'OPTIC' };
+  }
+
   function getWidgetKind(tile, appId) {
     const shimType = tile.shim && tile.shim.type;
     if (shimType === 'light_ring') return 'light_ring';
     if (shimType === 'ink_checklist_modal' || tile.id === 'todoist-ink-checklist' || tile.id === 'todoist_ink_checklist') {
       return 'ink_checklist';
     }
+    if (shimType === 'view_transform') return 'io_view_lens';
+    if (shimType === 'micro_applet') return 'io_micro_applet';
+    if (shimType === 'voice_commander') return 'io_voice_input';
+    if (shimType === 'cross_app_pipe') return 'io_output_pipe';
     if (appId === 'spotify' && (tile.id === 'spotify_skip_bar' || tile.id === 'spotify_sleep_timer' || tile.id === 'spotify_like_track' || tile.featured)) {
       return 'spotify_scrubber';
     }
@@ -397,6 +415,25 @@
           <input type="range" class="pabc-range-input" data-slider="widget-mask-opacity" data-tile-id="${esc(tile.id)}" min="15" max="98" value="${op}" aria-label="Focus mask density">
         </div>
       `;
+    } else if (kind === 'io_view_lens' || kind === 'io_micro_applet') {
+      const labelWord = kind === 'io_micro_applet' ? 'Bounded MicroApplet' : 'Semantic View Lens';
+      bodyHtml = `
+        <span class="perm-c-mono">${esc(tile.description || labelWord)}</span>
+        <div class="perm-c-pills">
+          <button type="button" class="perm-c-chip is-active" data-action="trigger-tile" data-tile-id="${esc(tile.id)}" data-app-id="${esc(activeAppId)}">${isActive ? 'Hide' : 'Open Live'}</button>
+          <button type="button" class="perm-c-chip" data-action="widget-draw-place" data-tile-id="${esc(tile.id)}">✎ Place on Glass</button>
+          <button type="button" class="perm-c-chip" data-action="edit-slot" data-slot-index="${slotIdx}" data-tile-id="${esc(tile.id)}">Swap / Tune</button>
+        </div>
+      `;
+    } else if (kind === 'io_voice_input' || kind === 'io_output_pipe') {
+      const cta = kind === 'io_output_pipe' ? 'Stage Pipe →' : 'Open Commander →';
+      bodyHtml = `
+        <span class="perm-c-mono">${esc(tile.description || tile.subtitle || 'Universal I/O Action')}</span>
+        <div class="perm-c-pills">
+          <button type="button" class="perm-c-chip is-active" data-action="trigger-tile" data-tile-id="${esc(tile.id)}" data-app-id="${esc(activeAppId)}">${cta}</button>
+          <button type="button" class="perm-c-chip" data-action="edit-slot" data-slot-index="${slotIdx}" data-tile-id="${esc(tile.id)}">Swap / Tune</button>
+        </div>
+      `;
     } else {
       bodyHtml = `
         <span class="perm-c-mono">${esc(tile.description || tile.subtitle || 'Live contextual control')}</span>
@@ -407,12 +444,15 @@
       `;
     }
 
+    const pTag = resolvePillarTag(api, tile);
+
     return `
       <div class="perm-c-widget ${isActive ? 'is-active-widget' : ''}" data-no-drag="1" data-expanded-widget="${esc(tile.id)}">
         <div class="perm-c-widget-head">
           <button type="button" class="perm-c-widget-title-btn" data-action="trigger-tile" data-tile-id="${esc(tile.id)}" data-app-id="${esc(activeAppId)}" title="Tap to toggle ${esc(tile.label)}">
             ${api.icon(tile.icon, 16)}
             <span class="perm-c-widget-title">${esc(tile.label)}</span>
+            <span class="sol-pillar-badge" data-pillar="${esc(pTag.pillar)}">${esc(pTag.tag)}</span>
           </button>
           <span class="perm-c-widget-head-actions">
             ${headerBadge}
@@ -439,6 +479,7 @@
     const isActive = Boolean(tile.isActive);
     const sub = tile.liveSubtitle || tile.subtitle || '';
     const canExpand = isExpandable(tile);
+    const pTag = resolvePillarTag(api, tile);
     const cls = [
       'pabc-tile',
       isActive ? 'is-active' : '',
@@ -459,6 +500,7 @@
           <span class="pabc-tile-icon">${api.icon(tile.icon, 18)}</span>
           <span class="pabc-tile-actions">
             ${isActive ? '<span class="pabc-live-dot" title="Active"></span>' : ''}
+            <span class="sol-pillar-badge" data-pillar="${esc(pTag.pillar)}">${esc(pTag.tag)}</span>
             ${
               canExpand
                 ? `<button type="button" class="perm-c-expand-btn" data-action="toggle-expand" data-tile-id="${esc(tile.id)}" data-no-drag="1" title="Expand live micro-widget" aria-label="Expand ${esc(tile.label)} widget">
@@ -931,6 +973,9 @@
         const pr = btn.getAttribute('data-prompt');
         api.addDrawerNote('chatgpt_prompts', pr);
         api.showToast('Sent prompt template to ChatGPT');
+      } else if (action === 'widget-draw-place') {
+        const tileId = btn.getAttribute('data-tile-id');
+        api.openCustomizer(api.getState().activeAppId, null, { tab: 'tune', tileId, drawOnGlass: 'place' });
       } else if (action === 'widget-set-dur') {
         const tileId = btn.getAttribute('data-tile-id');
         const mins = Number(btn.getAttribute('data-min'));

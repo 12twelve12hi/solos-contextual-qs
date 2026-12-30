@@ -23,8 +23,16 @@ javac --release 11 -Xlint:-options,-deprecation \
     "$ANDROID_DIR/src/com/daylight/solos/contextual/core/ShimEventBus.java" \
     "$ANDROID_DIR/src/com/daylight/solos/contextual/core/ForegroundAppObserverService.java" \
     "$ANDROID_DIR/src/com/daylight/solos/contextual/core/ForegroundAppPoller.java" \
+    "$ANDROID_DIR/src/com/daylight/solos/contextual/shade/SolTheme.java" \
+    "$ANDROID_DIR/src/com/daylight/solos/contextual/store/ArchetypeClassifier.java" \
     "$ANDROID_DIR/src/com/daylight/solos/contextual/store/ShimRegistryStore.java" \
     "$ANDROID_DIR/src/com/daylight/solos/contextual/ai/"*.java \
+    "$ANDROID_DIR/src/com/daylight/solos/contextual/io/VoiceCommandRouter.java" \
+    "$ANDROID_DIR/src/com/daylight/solos/contextual/io/SemanticScreenReader.java" \
+    "$ANDROID_DIR/src/com/daylight/solos/contextual/io/ViewTransformEngine.java" \
+    "$ANDROID_DIR/src/com/daylight/solos/contextual/io/MicroAppletRuntime.java" \
+    "$ANDROID_DIR/src/com/daylight/solos/contextual/io/MemoryVaultStore.java" \
+    "$ANDROID_DIR/src/com/daylight/solos/contextual/io/CrossAppPipeEngine.java" \
     "$ANDROID_DIR/src/com/daylight/solos/contextual/engine/LightRingGeometry.java" \
     "$ANDROID_DIR/src/com/daylight/solos/contextual/engine/DisplayFrontlightController.java" \
     "$ANDROID_DIR/src/com/daylight/solos/contextual/ink/InkStroke.java" \

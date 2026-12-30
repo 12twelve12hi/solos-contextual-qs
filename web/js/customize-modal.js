@@ -1,17 +1,19 @@
 /**
- * Sol:OS Shared Slot Customizer & Ask Daylight AI Studio (Wave 2)
- * - Live-Glass Vellum Peek Mode (`api.setShadePeek('modal')` retracts shade; docked <=172px bottom bar, zero :hover snap-back)
- * - Multi-Turn AI Refinement (`api.refineShim` + `[ ⟲ v1 | v2 ]` + `<16ms` Hold-to-Compare + diff receipt)
- * - Auto-Generated Tactile Knobs (`liveControls`) with `🔒` Locked-Knob Preservation
- * - Tier 0–3 Capability Nutrition Labels & Tier 2/3 Dry-Run / Consent Gate
- * - Transactional Preview Session (`api.beginPreviewSession` / `api.endPreviewSession` — zero orphaned overlays!)
- * - Independent Top Fill & Bottom-Safe Arch Cutout tuning for Zoom Light Ring
+ * Sol:OS Shared Slot Customizer & Ask Daylight AI Studio (Wave 3 — Universal 4-Pillar I/O + Draw on Glass)
+ * - Live "Draw on Glass" Spatial Direct-Manipulation (`✎ Draw on Glass` + `Draw ✗ to Mask (Paper Mat)`)
+ *   inside Live-Glass Vellum Tune Bar, Ask AI tab, and Tune Params tab!
+ * - Resolves drawn `boundsPct: { x, y, w, h }` against 8-app semantic regions, immediately repositions/resizes
+ *   active View Lenses, Paper Mats, or MicroApplets, and locks `spatialBounds` against future AI refinements.
+ * - 4-Pillar Inspiration Chips (INPUT · VIEW · APPLET · PIPE · OPTIC) across all 8 apps + Data-Flow Taint Preview.
+ * - Multi-Turn AI Refinement (`api.refineShim` + `[ ⟲ v1 | v2 ]` + `<16ms` Hold-to-Compare + locked knobs `🔒`).
+ * - Strict Daylight DC1 LivePaper 60–120Hz reflective LCD, 8-bit grayscale (`--os-0`..`--os-1000`), zero EPD hacks.
  */
 (function () {
   let activeApi = null;
   let unsubStore = null;
   let keyHandler = null;
   let openState = null;
+  let activeDrawCancel = null;
 
   function esc(str) {
     return String(str ?? '')
@@ -29,18 +31,70 @@
     );
   }
 
+  function getScreenRoot() {
+    return (
+      document.getElementById('dc1-screen') ||
+      document.querySelector('.dc1-screen') ||
+      document.body
+    );
+  }
+
   function getAppMeta(api, appId) {
     const state = api.getState();
     return (state.catalog && state.catalog.apps && state.catalog.apps[appId]) || {
       id: appId,
-      name: appId,
+      name: appId ? (appId[0].toUpperCase() + appId.slice(1)) : 'App',
       aiPromptChips: []
     };
   }
 
+  // ---- 4-Pillar Vocabulary & Badge Resolver ----
+
+  function resolvePillarTag(api, tile) {
+    if (api && typeof api.getActivePillarTag === 'function' && tile) {
+      const res = api.getActivePillarTag(tile);
+      if (res && res.tag) return res;
+    }
+    const rawPillar = (tile && (tile.pillar || tile.shim?.pillar || '')).toLowerCase();
+    const t = tile && tile.shim ? tile.shim.type : '';
+    if (rawPillar === 'input' || ['voice_commander', 'ink_checklist_modal', 'spatial_lasso'].includes(t)) {
+      return { pillar: 'input', tag: 'INPUT', label: 'New Input', verb: 'Speak/Write IN' };
+    }
+    if (rawPillar === 'view' || ['view_transform', 'focus_mask'].includes(t)) {
+      return { pillar: 'view', tag: 'VIEW', label: 'View Transform', verb: 'Reshape VIEW' };
+    }
+    if (rawPillar === 'applet' || ['micro_applet', 'floating_drawer'].includes(t)) {
+      return { pillar: 'applet', tag: 'APPLET', label: 'MicroApplet', verb: 'Drop TOOL' };
+    }
+    if (rawPillar === 'pipe' || t === 'cross_app_pipe') {
+      return { pillar: 'pipe', tag: 'PIPE', label: 'Output Pipe', verb: 'Send OUT' };
+    }
+    return { pillar: 'optic', tag: 'OPTIC', label: 'Optic / HUD', verb: 'Tune OPTIC' };
+  }
+
+  function renderPillarBadgeHtml(api, tile, extraClass) {
+    const p = resolvePillarTag(api, tile);
+    return `<span class="sol-pillar-badge ${extraClass || ''}" data-pillar="${esc(p.pillar)}" title="${esc(p.label)} (${esc(p.verb)})">${esc(p.tag)}</span>`;
+  }
+
   function isTunableTile(tile) {
     if (!tile || !tile.shim) return false;
-    return ['light_ring', 'overlay_bar', 'focus_mask', 'floating_drawer', 'automation'].includes(tile.shim.type);
+    return [
+      'light_ring',
+      'overlay_bar',
+      'focus_mask',
+      'floating_drawer',
+      'automation',
+      'view_transform',
+      'micro_applet',
+      'voice_commander',
+      'cross_app_pipe'
+    ].includes(tile.shim.type);
+  }
+
+  function isSpatialTile(tile) {
+    if (!tile || !tile.shim) return false;
+    return ['view_transform', 'micro_applet', 'focus_mask', 'floating_drawer', 'overlay_bar'].includes(tile.shim.type);
   }
 
   function resolveTunableTile(api, appId, slotIndex, explicitTileId) {
@@ -60,41 +114,280 @@
     return slots.find(isTunableTile) || slots[0] || null;
   }
 
+  // ---- 4-Pillar Curated Inspiration Chips Across All 8 Apps ----
+
+  const PILLAR_CHIPS_BY_APP = {
+    zoom: [
+      { prompt: 'Show my last coaching notes with Rachel', pillar: 'view', tag: 'VIEW' },
+      { prompt: 'Coaching Agenda tracker card', pillar: 'applet', tag: 'APPLET' },
+      { prompt: 'Pipe call notes to Todoist + Memory', pillar: 'pipe', tag: 'PIPE' },
+      { prompt: 'Thicker top Light Ring', pillar: 'optic', tag: 'OPTIC' }
+    ],
+    email: [
+      { prompt: '3-bullet decision card over this thread', pillar: 'view', tag: 'VIEW' },
+      { prompt: 'Pipe meeting ask to Calendar + Todoist', pillar: 'pipe', tag: 'PIPE' },
+      { prompt: 'Voice archive newsletters', pillar: 'input', tag: 'INPUT' }
+    ],
+    spotify: [
+      { prompt: 'A–B practice section looper applet', pillar: 'applet', tag: 'APPLET' },
+      { prompt: '20m sleep fade', pillar: 'optic', tag: 'OPTIC' }
+    ],
+    kindle: [
+      { prompt: 'Pipe highlight to Anki Cloze card', pillar: 'pipe', tag: 'PIPE' },
+      { prompt: 'Chapter concept map lens', pillar: 'view', tag: 'VIEW' }
+    ],
+    calendar: [
+      { prompt: 'Voice reschedule afternoon meetings', pillar: 'input', tag: 'INPUT' },
+      { prompt: 'Free deep-work blocks view', pillar: 'view', tag: 'VIEW' }
+    ],
+    anki: [
+      { prompt: 'Hesitation-time sparkline coach', pillar: 'applet', tag: 'APPLET' },
+      { prompt: 'Hide streak anxiety (Paper Mat)', pillar: 'view', tag: 'VIEW' }
+    ],
+    todoist: [
+      { prompt: 'Stylus Ink Checklist + diagram crop', pillar: 'input', tag: 'INPUT' },
+      { prompt: 'Bulk-lasso defer overdue', pillar: 'input', tag: 'INPUT' }
+    ],
+    chatgpt: [
+      { prompt: 'Persona framing pinboard applet', pillar: 'applet', tag: 'APPLET' },
+      { prompt: 'Pipe bullets to Todoist/Vault', pillar: 'pipe', tag: 'PIPE' }
+    ],
+    word: [
+      { prompt: 'Monochrome Track Changes redline diff lens', pillar: 'view', tag: 'VIEW' },
+      { prompt: 'Voice dictate margin comment on clause', pillar: 'input', tag: 'INPUT' },
+      { prompt: 'Pipe contract obligations to Calendar + Todoist', pillar: 'pipe', tag: 'PIPE' }
+    ],
+    pdf: [
+      { prompt: 'Crop equation/diagram to Anki Cloze card', pillar: 'pipe', tag: 'PIPE' },
+      { prompt: 'Chapter concept map & formula lens', pillar: 'view', tag: 'VIEW' },
+      { prompt: 'Hide textbook margins (Paper Mat)', pillar: 'view', tag: 'VIEW' }
+    ]
+  };
+  PILLAR_CHIPS_BY_APP.pdf_textbook = PILLAR_CHIPS_BY_APP.pdf;
+
+  function inferChipPillar(prompt) {
+    const p = String(prompt || '').toLowerCase();
+    if (/(pipe|send.*to|export|cloze|memory|vault)/i.test(p)) return { pillar: 'pipe', tag: 'PIPE' };
+    if (/(looper|applet|sparkline|agenda|pinboard|tracker|coach|counter|framing)/i.test(p)) return { pillar: 'applet', tag: 'APPLET' };
+    if (/(voice|lasso|stylus|ink\s*check|reschedule|defer|archive)/i.test(p)) return { pillar: 'input', tag: 'INPUT' };
+    if (/(decision\s*card|concept\s*map|free\s*deep|blocks\s*view|notes\s*with\s*rachel|paper\s*mat|hide|briefing|lens|ruler)/i.test(p)) return { pillar: 'view', tag: 'VIEW' };
+    return { pillar: 'optic', tag: 'OPTIC' };
+  }
+
   function getInspirationChips(appMeta) {
+    const appId = (appMeta && appMeta.id) || 'zoom';
+    const curated = PILLAR_CHIPS_BY_APP[appId] || [];
+    const appSpecific = Array.isArray(appMeta && appMeta.aiPromptChips) ? appMeta.aiPromptChips : [];
     const universal = [
-      'Thick 64dp night light ring for Rachel',
-      '15m coaching timer bar',
-      'Floating scratchpad for takeaways',
-      'Dim screen edges 45%'
+      { prompt: 'Hide clutter (Paper Mat)', pillar: 'view', tag: 'VIEW' },
+      { prompt: 'Pipe notes to Todoist + Memory', pillar: 'pipe', tag: 'PIPE' }
     ];
-    const appSpecific = Array.isArray(appMeta.aiPromptChips) ? appMeta.aiPromptChips : [];
     const seen = new Set();
     const out = [];
-    for (const c of [...appSpecific, ...universal]) {
-      const key = c.toLowerCase();
+    for (const item of curated) {
+      const key = item.prompt.toLowerCase();
       if (!seen.has(key)) {
         seen.add(key);
-        out.push(c);
+        out.push(item);
       }
-      if (out.length >= 5) break;
     }
-    return out;
+    for (const raw of appSpecific) {
+      const text = typeof raw === 'string' ? raw : raw?.prompt;
+      if (!text) continue;
+      const key = text.toLowerCase();
+      if (!seen.has(key) && out.length < 5) {
+        seen.add(key);
+        const inferred = inferChipPillar(text);
+        out.push({ prompt: text, pillar: inferred.pillar, tag: inferred.tag });
+      }
+    }
+    for (const item of universal) {
+      if (out.length >= 4) break;
+      const key = item.prompt.toLowerCase();
+      if (!seen.has(key)) {
+        seen.add(key);
+        out.push(item);
+      }
+    }
+    return out.slice(0, 5);
   }
 
   function getRefinementChips(shimType) {
     if (shimType === 'light_ring') {
       return ['Thicker top', 'Softer inner edge', 'Warmer', 'Bottom control cutout', 'Pure paper-white'];
     }
+    if (shimType === 'view_transform') {
+      return ['Compact 3-bullet mode', 'Pin to top-right', 'Add Memory Vault link', 'Collapsible card'];
+    }
+    if (shimType === 'micro_applet') {
+      return ['Add rep counter', 'Compact pill mode', 'Pin to bottom-right', 'Bridge action to Todoist'];
+    }
+    if (shimType === 'cross_app_pipe') {
+      return ['Also log to Memory Vault', 'Require 2s visual staging', 'Strict local-only', 'Add Todoist sink'];
+    }
+    if (shimType === 'voice_commander') {
+      return ['Require visual staging', 'Add Undo banner', 'Also notify Rachel', 'Dry-run only'];
+    }
     if (shimType === 'overlay_bar') {
       return ['Move to bottom', 'Move to top', '+5m longer', '-5m shorter'];
     }
     if (shimType === 'focus_mask') {
-      return ['Darker veil', 'Lighter', 'Peripheral edges only', 'Bottom half'];
+      return ['Opaque Paper Mat', 'Darker veil', 'Peripheral edges only', 'Bottom half'];
     }
     if (shimType === 'floating_drawer') {
       return ['Enable stylus sketch pad', 'Rename for Rachel'];
     }
-    return ['Warmer', 'Move to bottom', 'Thicker top'];
+    return ['Compact layout', 'Move to bottom', 'Strict local-only'];
+  }
+
+  // ---- Semantic Region Resolver for Draw-on-Glass (All 8 Apps) ----
+
+  function resolveSemanticRegion(appId, boundsPct) {
+    const cx = boundsPct.x + boundsPct.w / 2;
+    const cy = boundsPct.y + boundsPct.h / 2;
+
+    if (appId === 'zoom') {
+      if (cx >= 56 && cy >= 48 && cy <= 86) return 'Self-View PiP';
+      if (cy >= 82) return 'Bottom Call Bar';
+      if (cy <= 22) return 'Top Call Header';
+      if (cx >= 56 && cy < 48) return 'Top-Right Stage';
+      if (cx <= 44 && cy < 48) return 'Top-Left Stage';
+      return 'Main Video Stage';
+    }
+    if (appId === 'email') {
+      if (cy <= 18) return 'Inbox Header';
+      if (cy <= 48) return 'Inbox Thread List';
+      if (cy >= 72) return 'Reply & Draft Zone';
+      return 'Thread Body';
+    }
+    if (appId === 'kindle') {
+      if (cy <= 15) return 'Book Header';
+      if (cy >= 85) return 'Page Footer';
+      if (cx >= 62) return 'Right Reading Margin';
+      if (cx <= 38) return 'Left Reading Margin';
+      return 'Chapter Body';
+    }
+    if (appId === 'spotify') {
+      if (cy <= 18) return 'Output Header';
+      if (cy <= 56) return 'Album Stage';
+      if (cy <= 76) return 'Scrubber Bar';
+      return 'Playback Controls';
+    }
+    if (appId === 'todoist') {
+      if (cy <= 18) return 'Today Header';
+      if (cy <= 55) return 'Priority Tasks';
+      return 'Backlog / Lower Tasks';
+    }
+    if (appId === 'calendar') {
+      if (cy <= 18) return 'Day Header';
+      if (cy >= 48 && cy <= 78) return 'Now / Evening Block';
+      return 'Day Timeline';
+    }
+    if (appId === 'chatgpt') {
+      if (cy <= 18) return 'Thread Header';
+      if (cy <= 55) return 'Prompt History';
+      return 'Assistant Response';
+    }
+    if (appId === 'anki') {
+      if (cy <= 18) return 'Deck Streak Bar';
+      if (cy <= 55) return 'Flashcard Front';
+      return 'Answer & Rating Zone';
+    }
+    if (appId === 'word') {
+      if (cy <= 18) return 'Document Ribbon';
+      if (cx >= 64) return 'Redline Margin Comments';
+      return 'Clause Body & Track Changes';
+    }
+    if (appId === 'pdf' || appId === 'pdf_textbook') {
+      if (cy <= 16) return 'PDF Page Header';
+      if (cy >= 86) return 'Page Scrubber Footer';
+      if (cx >= 66) return 'Right Study Margin';
+      return 'Textbook Figure / Body';
+    }
+
+    const vPos = cy < 36 ? 'Top' : cy > 66 ? 'Bottom' : 'Center';
+    const hPos = cx < 38 ? 'Left' : cx > 62 ? 'Right' : 'Center';
+    if (vPos === 'Center' && hPos === 'Center') return 'Center';
+    if (hPos === 'Center') return `${vPos} Band`;
+    return `${vPos}-${hPos}`;
+  }
+
+  // ---- Data-Flow Taint & Capability Preview Formatter ----
+
+  function deriveDataFlowSummary(draft, appMeta) {
+    const sol = draft && draft.solshim ? draft.solshim : null;
+    const pol = (draft && draft.dataFlowPolicy) || (sol && sol.dataFlowPolicy) || null;
+    const shim = draft && draft.tile ? draft.tile.shim : null;
+    const t = shim ? shim.type : '';
+    const cfg = (shim && shim.config) || {};
+    const appName = (appMeta && appMeta.name) || 'App';
+
+    if (pol) {
+      return {
+        reads: pol.readsLabel || (Array.isArray(pol.reads) ? pol.reads.join(', ') : pol.sourceTaint || 'Scoped screen'),
+        writes: pol.writesLabel || (Array.isArray(pol.writes) ? pol.writes.join(', ') : 'Local overlay'),
+        network: pol.networkPolicy || pol.network || 'Local-only',
+        hardExcluded: pol.hardExclusions !== false
+      };
+    }
+
+    if (t === 'cross_app_pipe') {
+      const sinks = Array.isArray(cfg.sinks) && cfg.sinks.length
+        ? cfg.sinks.join(' + ')
+        : (cfg.destination || 'Todoist + Memory Vault');
+      return {
+        reads: `${appName} active selection`,
+        writes: sinks,
+        network: 'Local-first + Allowlisted sink',
+        hardExcluded: true
+      };
+    }
+    if (t === 'view_transform') {
+      return {
+        reads: `${appName} semantic tree + Memory`,
+        writes: 'Read-only Sol:OS Lens',
+        network: 'None (on-device)',
+        hardExcluded: true
+      };
+    }
+    if (t === 'micro_applet') {
+      return {
+        reads: 'Bounded applet state (<=20 vars)',
+        writes: 'Sandboxed card · Zero eval()',
+        network: 'None (local sandbox)',
+        hardExcluded: true
+      };
+    }
+    if (t === 'voice_commander') {
+      return {
+        reads: 'Voice transcript + app list',
+        writes: `Staged ${appName} mutations (Undo)`,
+        network: 'On-device intent router',
+        hardExcluded: true
+      };
+    }
+    if (t === 'ink_checklist_modal') {
+      return {
+        reads: 'Wacom EMR ink strokes',
+        writes: 'Todoist tasks + PNG crops',
+        network: 'Allowlisted api.todoist.com',
+        hardExcluded: false
+      };
+    }
+    if (t === 'focus_mask' || t === 'light_ring' || t === 'overlay_bar') {
+      return {
+        reads: 'None (zero content access)',
+        writes: 'Visual LivePaper overlay only',
+        network: 'None',
+        hardExcluded: false
+      };
+    }
+    return {
+      reads: `${appName} context`,
+      writes: 'Local Sol:OS storage',
+      network: 'None',
+      hardExcluded: false
+    };
   }
 
   function setPeekMode(active) {
@@ -105,12 +398,86 @@
     }
   }
 
+  function cancelActiveDraw() {
+    if (typeof activeDrawCancel === 'function') {
+      try { activeDrawCancel(); } catch (_) {}
+      activeDrawCancel = null;
+    }
+    if (activeApi && typeof activeApi.cancelDrawOnGlass === 'function') {
+      try { activeApi.cancelDrawOnGlass(); } catch (_) {}
+    }
+    const leftover = document.querySelector('[data-cm-dog-fallback]');
+    if (leftover) leftover.remove();
+    if (openState && openState.drawOnGlass) {
+      openState.drawOnGlass = null;
+    }
+  }
+
   function formatKnobValue(ctrl, val) {
     if (ctrl.controlType === 'toggle') return val ? 'ON' : 'OFF';
     if (ctrl.controlType === 'segmented') return String(val).replace(/_/g, ' ');
     if (ctrl.unit === '%') return `${Math.round(Number(val) * (Number(ctrl.max) <= 1 ? 100 : 1))}%`;
     if (ctrl.unit === '×') return `${Number(val).toFixed(1)}×`;
     return `${val}${ctrl.unit || ''}`;
+  }
+
+  function toSchemaBoundsPct(boundsPct) {
+    if (!boundsPct) return null;
+    const rawW = Number(boundsPct.w ?? boundsPct.width ?? 34);
+    const rawH = Number(boundsPct.h ?? boundsPct.height ?? 24);
+    const rawX = Number(boundsPct.x ?? 0);
+    const rawY = Number(boundsPct.y ?? 0);
+    const scale = (rawW > 1 || rawH > 1 || rawX > 1 || rawY > 1) ? 0.01 : 1;
+    const clamp = (v, lo, hi) => Math.round(Math.max(lo, Math.min(hi, v)) * 1000) / 1000;
+    return {
+      x: clamp(rawX * scale, 0, 0.95),
+      y: clamp(rawY * scale, 0, 0.95),
+      w: clamp(rawW * scale, 0.05, 1),
+      h: clamp(rawH * scale, 0.04, 1)
+    };
+  }
+
+  function toSchemaSpatialPlacement(boundsPct, regionLabel, locked) {
+    const norm = toSchemaBoundsPct(boundsPct);
+    const out = {
+      layoutMode: 'floating_card',
+      lockedByUserGesture: Boolean(locked)
+    };
+    if (norm) out.boundsPct = norm;
+    const label = String(regionLabel || '').trim().slice(0, 48);
+    if (label) out.semanticRegionLabel = label;
+    return out;
+  }
+
+  function syncDraftSolShim(draft) {
+    if (!draft || !activeApi || !window.SolOSAiComposer) return;
+    const tile = draft.tile;
+    const app = getAppMeta(activeApi, openState.appId);
+    if (typeof window.SolOSAiComposer.buildLiveControls === 'function') {
+      draft.liveControls = window.SolOSAiComposer.buildLiveControls(tile.shim);
+    }
+    const meta = {
+      version: `2.${(draft.revision || 1) - 1}.0`,
+      originalPrompt: draft.originalPrompt,
+      refinementHistory: draft.refinementHistory,
+      createdAt: draft.createdAt
+    };
+    if (typeof window.SolOSAiComposer.toSolShimV2 === 'function') {
+      draft.solshim = window.SolOSAiComposer.toSolShimV2(tile, app, meta);
+    } else if (typeof window.SolOSAiComposer.toSolShimV1 === 'function') {
+      draft.solshim = window.SolOSAiComposer.toSolShimV1(tile, app, meta);
+    }
+    if (draft.solshim && tile.shim?.config?.boundsPct) {
+      const region = tile.shim.config.regionLabel || resolveSemanticRegion(openState.appId, tile.shim.config.boundsPct);
+      draft.solshim.spatialPlacement = toSchemaSpatialPlacement(
+        tile.shim.config.boundsPct,
+        region,
+        openState.lockedParams.has('spatialBounds')
+      );
+    }
+    if (draft.solshim && draft.solshim.metadata && openState.lockedParams.size > 0) {
+      draft.solshim.metadata.lockedParams = [...openState.lockedParams];
+    }
   }
 
   function applyKnobToDraft(paramPath, value) {
@@ -136,18 +503,458 @@
     // Lock human-tuned knob so subsequent AI refinements never overwrite it!
     openState.lockedParams.add(paramPath);
     draft.lockedParams = [...openState.lockedParams];
+    syncDraftSolShim(draft);
+  }
 
-    // Keep liveControls + solshim JSON synchronized
-    if (window.SolOSAiComposer) {
-      draft.liveControls = window.SolOSAiComposer.buildLiveControls(tile.shim);
-      const app = getAppMeta(activeApi, openState.appId);
-      draft.solshim = window.SolOSAiComposer.toSolShimV1(tile, app, {
-        version: `1.${(draft.revision || 1) - 1}.0`,
-        originalPrompt: draft.originalPrompt,
-        refinementHistory: draft.refinementHistory,
-        createdAt: draft.createdAt
+  // ---- Live "Draw on Glass" Direct-Manipulation Engine ----
+
+  function resolveDrawTargetTile() {
+    if (!openState || !activeApi) return null;
+    if (openState.tab === 'ai' && openState.synthesis && openState.synthesis.tile) {
+      return openState.synthesis.tile;
+    }
+    if (openState.tileId) {
+      const explicit = activeApi.getTileById(openState.tileId, openState.appId);
+      if (explicit && isSpatialTile(explicit)) return explicit;
+    }
+    const active = activeApi.getActiveShimsForApp(openState.appId);
+    const activeSpatial = active.find((s) => isSpatialTile(s.tile));
+    if (activeSpatial) return activeSpatial.tile;
+
+    const slots = activeApi.getContextualSlots(openState.appId);
+    const slotSpatial = slots.find((t) => isSpatialTile(t));
+    if (slotSpatial) return slotSpatial;
+
+    return resolveTunableTile(activeApi, openState.appId, openState.slotIndex, openState.tileId);
+  }
+
+  function cleanRegionLabel(rawLabel, appName) {
+    let s = String(rawLabel || '').trim();
+    if (!s) return '';
+    // Strip trailing "(34% × 24%)" or "(34% x 24%)" if store.js already included dims
+    s = s.replace(/\s*\(\s*\d+(?:\.\d+)?%\s*[×x]\s*\d+(?:\.\d+)?%\s*\)\s*$/i, '').trim();
+    // Strip leading "<appName> · " if store.js already prefixed app name
+    if (appName) {
+      const escapedApp = String(appName).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      s = s.replace(new RegExp(`^${escapedApp}\\s*[·:-]\\s*`, 'i'), '').trim();
+    }
+    return s;
+  }
+
+  function renderLockSvg(api, size) {
+    if (api && typeof api.icon === 'function') return api.icon('lock', size || 11);
+    return '<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>';
+  }
+
+  function applyDrawnPlacement(result, requestedMode) {
+    if (!openState || !activeApi || !result || !result.boundsPct) return;
+    const api = activeApi;
+    const appId = openState.appId;
+    const appMeta = getAppMeta(api, appId);
+    const raw = result.boundsPct;
+    const boundsPct = {
+      x: Math.max(0, Math.min(88, Math.round(Number(raw.x) || 0))),
+      y: Math.max(0, Math.min(86, Math.round(Number(raw.y) || 0))),
+      w: Math.max(12, Math.min(100, Math.round(Number(raw.w) || 34))),
+      h: Math.max(10, Math.min(100, Math.round(Number(raw.h) || 24)))
+    };
+    if (boundsPct.x + boundsPct.w > 100) boundsPct.w = Math.max(12, 100 - boundsPct.x);
+    if (boundsPct.y + boundsPct.h > 100) boundsPct.h = Math.max(10, 100 - boundsPct.y);
+
+    const regionLabel = cleanRegionLabel(result.regionLabel, appMeta.name) || resolveSemanticRegion(appId, boundsPct);
+    const isMask = requestedMode === 'mask' || result.gestureType === 'mask_x';
+
+    // Mode 1: Draw ✗ to Mask (Opaque --os-0 Paper Mat)
+    if (isMask) {
+      const matId = `paper_mat_${appId}_drawn`;
+      const matTile = {
+        id: matId,
+        label: `Paper Mat · ${regionLabel}`,
+        subtitle: `${boundsPct.w}% × ${boundsPct.h}%`,
+        description: `Opaque --os-0 Paper Mat drawn over ${appMeta.name} (${regionLabel})`,
+        icon: 'eye_off',
+        pillar: 'view',
+        toggleable: true,
+        source: 'ai',
+        shim: {
+          type: 'view_transform',
+          pillar: 'view',
+          touchPassthrough: false,
+          config: {
+            lensKind: 'paper_mat',
+            maskKind: 'paper_mat',
+            maskRegion: 'custom_rect',
+            color: '#FFFFFF',
+            opacity: 1.0,
+            headline: `Paper Mat · ${regionLabel}`,
+            boundsPct,
+            spatialBounds: boundsPct,
+            regionLabel
+          }
+        }
+      };
+
+      // Route through ViewTransformEngine (`view_transform`) when loaded, else fallback to `focus_mask`
+      if (!window.SolOSIOView) {
+        matTile.shim.type = 'focus_mask';
+      }
+
+      if (typeof api.applySpatialBounds === 'function') {
+        api.applySpatialBounds(matId, boundsPct);
+      }
+      if (typeof api.beginPreviewSession === 'function') {
+        api.beginPreviewSession(matTile, appId);
+      } else {
+        api.setShimActive(matTile, true, appId, { keepShadeOpen: true });
+      }
+
+      openState.lockedParams.add('spatialBounds');
+      openState.lockedParams.add('boundsPct');
+      openState.tileId = matId;
+      openState.lastPlacement = {
+        appName: appMeta.name,
+        regionLabel,
+        boundsPct,
+        isMask: true,
+        tileLabel: matTile.label
+      };
+      api.showToast(`Paper Mat placed over ${appMeta.name} · ${regionLabel} (${boundsPct.w}% × ${boundsPct.h}%)`);
+      return;
+    }
+
+    // Mode 2: Place / Resize Active View Lens, MicroApplet, or Overlay in Exact Drawn Rectangle
+    let targetTile = resolveDrawTargetTile();
+    if (!targetTile) {
+      // Synthesize a sensible spatial lens for this app so Draw-on-Glass ALWAYS produces a live result
+      const defaultPrompt = (PILLAR_CHIPS_BY_APP[appId] && PILLAR_CHIPS_BY_APP[appId][0]?.prompt) || 'Show context lens';
+      openState.synthesis = api.synthesizeShim(defaultPrompt, appId);
+      targetTile = openState.synthesis.tile;
+    }
+
+    if (!targetTile.shim) targetTile.shim = { type: 'view_transform', config: {} };
+    if (!targetTile.shim.config) targetTile.shim.config = {};
+    targetTile.shim.config.boundsPct = boundsPct;
+    targetTile.shim.config.spatialBounds = boundsPct;
+    targetTile.shim.config.regionLabel = regionLabel;
+    if (targetTile.shim.type === 'focus_mask') {
+      targetTile.shim.config.maskRegion = 'custom_rect';
+    }
+
+    // Persist & live-apply via Wave 3 `api.applySpatialBounds` + `updateShimConfig`
+    if (typeof api.applySpatialBounds === 'function') {
+      api.applySpatialBounds(targetTile.id, boundsPct);
+    }
+    api.updateShimConfig(targetTile.id, {
+      boundsPct,
+      spatialBounds: boundsPct,
+      regionLabel,
+      spatialPlacement: toSchemaSpatialPlacement(boundsPct, regionLabel, true)
+    });
+
+    // Ensure the placed View Lens / MicroApplet / Overlay is visible live immediately at those exact bounds!
+    const shimType = targetTile.shim.type;
+    if (shimType === 'view_transform' && window.SolOSIOView && typeof window.SolOSIOView.toggleLens === 'function') {
+      const kind = targetTile.shim.config.lensKind || 'context_briefing';
+      if (!api.isShimActive(targetTile.id)) {
+        if (typeof api.beginPreviewSession === 'function') api.beginPreviewSession(targetTile, appId);
+        else api.setShimActive(targetTile, true, appId, { keepShadeOpen: true });
+      }
+      if (typeof window.SolOSIOView.updateLensBounds === 'function') {
+        window.SolOSIOView.updateLensBounds(targetTile.id, boundsPct);
+      } else if (typeof window.SolOSIOView.createCustomLens === 'function' && !api.isShimActive(targetTile.id)) {
+        window.SolOSIOView.toggleLens(kind, appId, api, boundsPct);
+      }
+    } else if (shimType === 'micro_applet' && window.SolOSIOApplet) {
+      if (!api.isShimActive(targetTile.id)) {
+        if (typeof api.beginPreviewSession === 'function') api.beginPreviewSession(targetTile, appId);
+        else api.setShimActive(targetTile, true, appId, { keepShadeOpen: true });
+      }
+      const aid = targetTile.shim.config.appletId || targetTile.shim.config.presetId || targetTile.id;
+      if (typeof window.SolOSIOApplet.updateAppletBounds === 'function') {
+        const s = (boundsPct.w > 1 || boundsPct.h > 1 || boundsPct.x > 1 || boundsPct.y > 1) ? 0.01 : 1;
+        window.SolOSIOApplet.updateAppletBounds(aid, {
+          x: boundsPct.x * s,
+          y: boundsPct.y * s,
+          w: boundsPct.w * s,
+          h: boundsPct.h * s
+        });
+      }
+    } else {
+      if (openState.tab === 'ai' && openState.synthesis && openState.synthesis.tile.id === targetTile.id) {
+        if (typeof api.beginPreviewSession === 'function') api.beginPreviewSession(targetTile, appId);
+      } else if (!api.isShimActive(targetTile.id)) {
+        api.setShimActive(targetTile, true, appId, { keepShadeOpen: true });
+      }
+    }
+
+    // Lock `spatialBounds` against future AI refinements!
+    openState.lockedParams.add('spatialBounds');
+    openState.lockedParams.add('boundsPct');
+    if (openState.synthesis) {
+      if (openState.synthesis.tile && openState.synthesis.tile.shim) {
+        openState.synthesis.tile.shim.config = Object.assign({}, openState.synthesis.tile.shim.config, {
+          boundsPct,
+          spatialBounds: boundsPct,
+          regionLabel
+        });
+      }
+      openState.synthesis.lockedParams = [...openState.lockedParams];
+      openState.synthesis.diffSummary = `Spatial bounds locked: ${appMeta.name} · ${regionLabel} (${boundsPct.w}% × ${boundsPct.h}%)`;
+      syncDraftSolShim(openState.synthesis);
+    }
+
+    openState.tileId = targetTile.id;
+    openState.lastPlacement = {
+      appName: appMeta.name,
+      regionLabel,
+      boundsPct,
+      isMask: false,
+      tileLabel: targetTile.label
+    };
+    api.showToast(`Placed over ${appMeta.name} · ${regionLabel} (${boundsPct.w}% × ${boundsPct.h}%)`);
+  }
+
+  function mountFallbackDrawOverlay(mode, onResolved) {
+    const screen = getScreenRoot();
+    if (!screen) return () => {};
+    const existing = screen.querySelector('[data-cm-dog-fallback]');
+    if (existing) existing.remove();
+
+    const appId = openState.appId;
+    const appMeta = getAppMeta(activeApi, appId);
+    const isMaskMode = mode === 'mask';
+
+    const overlay = document.createElement('div');
+    overlay.className = 'sol-dog-overlay sol-cm-dog-fallback';
+    overlay.setAttribute('data-cm-dog-fallback', '1');
+    overlay.innerHTML = `
+      <div class="sol-dog-banner">
+        <span>${isMaskMode ? '✗ Drag or scribble over clutter to place opaque Paper Mat' : `✎ Drag rectangle on ${esc(appMeta.name)} to place & lock bounds`}</span>
+        <button type="button" class="sol-dog-cancel" data-dog-cancel="1">Cancel</button>
+      </div>
+      <svg class="sol-dog-svg-trail" aria-hidden="true">
+        <polyline class="sol-cm-dog-polyline" points="" fill="none" stroke="var(--dc-ink-max, #1A1A1A)" stroke-width="2" stroke-dasharray="4 3" stroke-linecap="round" stroke-linejoin="round"></polyline>
+      </svg>
+      <div class="sol-dog-rect ${isMaskMode ? 'is-mask' : ''}" data-dog-rect="1">
+        <div class="sol-dog-callout" data-dog-callout="1"></div>
+      </div>
+    `;
+
+    const rectEl = overlay.querySelector('[data-dog-rect]');
+    const calloutEl = overlay.querySelector('[data-dog-callout]');
+    const polyEl = overlay.querySelector('.sol-cm-dog-polyline');
+    const cancelBtn = overlay.querySelector('[data-dog-cancel]');
+
+    let dragging = false;
+    let points = [];
+    let startX = 0;
+    let startY = 0;
+
+    function cleanup() {
+      overlay.remove();
+    }
+
+    if (cancelBtn) {
+      cancelBtn.addEventListener('pointerdown', (e) => e.stopPropagation());
+      cancelBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        cleanup();
+        if (openState) {
+          openState.drawOnGlass = null;
+          render();
+        }
       });
     }
+
+    function getLocalPoint(e) {
+      const r = overlay.getBoundingClientRect();
+      return {
+        x: Math.max(0, Math.min(r.width, e.clientX - r.left)),
+        y: Math.max(0, Math.min(r.height, e.clientY - r.top)),
+        w: Math.max(1, r.width),
+        h: Math.max(1, r.height)
+      };
+    }
+
+    function computeBoxFromPoints(pts, ovW, ovH) {
+      let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+      for (const p of pts) {
+        if (p.x < minX) minX = p.x;
+        if (p.y < minY) minY = p.y;
+        if (p.x > maxX) maxX = p.x;
+        if (p.y > maxY) maxY = p.y;
+      }
+      const xPct = Math.round((minX / ovW) * 100);
+      const yPct = Math.round((minY / ovH) * 100);
+      const wPct = Math.max(14, Math.round(((maxX - minX) / ovW) * 100));
+      const hPct = Math.max(12, Math.round(((maxY - minY) / ovH) * 100));
+      return {
+        px: { left: minX, top: minY, width: Math.max(44, maxX - minX), height: Math.max(36, maxY - minY) },
+        boundsPct: { x: xPct, y: yPct, w: Math.min(100 - xPct, wPct), h: Math.min(100 - yPct, hPct) }
+      };
+    }
+
+    function detectScribbleX(pts) {
+      if (pts.length < 8) return false;
+      let dirChangesX = 0;
+      let dirChangesY = 0;
+      let lastDx = 0;
+      let lastDy = 0;
+      for (let i = 1; i < pts.length; i++) {
+        const dx = pts[i].x - pts[i - 1].x;
+        const dy = pts[i].y - pts[i - 1].y;
+        if (Math.abs(dx) > 4) {
+          if (lastDx !== 0 && Math.sign(dx) !== Math.sign(lastDx)) dirChangesX++;
+          lastDx = dx;
+        }
+        if (Math.abs(dy) > 4) {
+          if (lastDy !== 0 && Math.sign(dy) !== Math.sign(lastDy)) dirChangesY++;
+          lastDy = dy;
+        }
+      }
+      return dirChangesX >= 2 && dirChangesY >= 2;
+    }
+
+    overlay.addEventListener('pointerdown', (e) => {
+      if (e.target.closest('[data-dog-cancel]')) return;
+      e.preventDefault();
+      try { overlay.setPointerCapture(e.pointerId); } catch (_) {}
+      dragging = true;
+      const pt = getLocalPoint(e);
+      startX = pt.x;
+      startY = pt.y;
+      points = [{ x: pt.x, y: pt.y }];
+      rectEl.classList.add('is-active');
+      rectEl.style.left = `${pt.x}px`;
+      rectEl.style.top = `${pt.y}px`;
+      rectEl.style.width = '12px';
+      rectEl.style.height = '12px';
+    });
+
+    overlay.addEventListener('pointermove', (e) => {
+      if (!dragging) return;
+      const pt = getLocalPoint(e);
+      points.push({ x: pt.x, y: pt.y });
+      if (polyEl) {
+        polyEl.setAttribute('points', points.map((p) => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(' '));
+      }
+      const box = computeBoxFromPoints(points, pt.w, pt.h);
+      const isX = isMaskMode || detectScribbleX(points);
+      rectEl.classList.toggle('is-mask', isX);
+      rectEl.style.left = `${box.px.left}px`;
+      rectEl.style.top = `${box.px.top}px`;
+      rectEl.style.width = `${box.px.width}px`;
+      rectEl.style.height = `${box.px.height}px`;
+      const reg = resolveSemanticRegion(appId, box.boundsPct);
+      if (calloutEl) {
+        calloutEl.textContent = `${isX ? 'Mask ✗' : 'Place'} · ${appMeta.name} · ${reg} (${box.boundsPct.w}% × ${box.boundsPct.h}%)`;
+      }
+    });
+
+    const finish = (e) => {
+      if (!dragging) return;
+      dragging = false;
+      const pt = getLocalPoint(e);
+      if (points.length < 2) {
+        // Single tap quick-places a clean 40%×28% box centered on tap
+        points = [
+          { x: Math.max(8, startX - pt.w * 0.2), y: Math.max(8, startY - pt.h * 0.14) },
+          { x: Math.min(pt.w - 8, startX + pt.w * 0.2), y: Math.min(pt.h - 8, startY + pt.h * 0.14) }
+        ];
+      }
+      const box = computeBoxFromPoints(points, pt.w, pt.h);
+      const isX = isMaskMode || detectScribbleX(points);
+      const regionLabel = resolveSemanticRegion(appId, box.boundsPct);
+      cleanup();
+      onResolved({
+        boundsPct: box.boundsPct,
+        regionLabel,
+        gestureType: isX ? 'mask_x' : 'rect',
+        appId
+      });
+    };
+
+    overlay.addEventListener('pointerup', finish);
+    overlay.addEventListener('pointercancel', () => {
+      dragging = false;
+      cleanup();
+      if (openState) {
+        openState.drawOnGlass = null;
+        render();
+      }
+    });
+
+    screen.appendChild(overlay);
+    return cleanup;
+  }
+
+  function startDrawOnGlass(mode) {
+    if (!openState || !activeApi) return;
+    cancelActiveDraw();
+
+    const effectiveMode = mode === 'mask' ? 'mask' : 'place';
+    const targetTile = resolveDrawTargetTile();
+    const appMeta = getAppMeta(activeApi, openState.appId);
+
+    openState.drawOnGlass = { active: true, mode: effectiveMode };
+    setPeekMode(true);
+    render();
+
+    const onResolved = (result) => {
+      activeDrawCancel = null;
+      if (!openState) return;
+      openState.drawOnGlass = null;
+      if (result && result.boundsPct) {
+        applyDrawnPlacement(result, effectiveMode);
+      }
+      render();
+    };
+
+    if (typeof activeApi.beginDrawOnGlass === 'function') {
+      const handle = activeApi.beginDrawOnGlass(onResolved, {
+        mode: effectiveMode,
+        hint: effectiveMode === 'mask'
+          ? `Draw ✗ or drag over ${appMeta.name} clutter to place Paper Mat`
+          : `Drag box over ${appMeta.name} to place ${targetTile ? targetTile.label : 'Lens / Applet'}`,
+        targetTileId: targetTile ? targetTile.id : undefined,
+        onCancel: () => {
+          activeDrawCancel = null;
+          if (openState && openState.drawOnGlass) {
+            openState.drawOnGlass = null;
+            render();
+          }
+        }
+      });
+      activeDrawCancel = handle && typeof handle.cancel === 'function' ? handle.cancel : null;
+    } else {
+      activeDrawCancel = mountFallbackDrawOverlay(effectiveMode, onResolved);
+    }
+  }
+
+  // ---- Renderers ----
+
+  function renderPlacementCalloutHtml() {
+    if (!openState || !openState.lastPlacement) return '';
+    const lp = openState.lastPlacement;
+    const isLocked = openState.lockedParams.has('spatialBounds');
+    return `
+      <div class="sol-cm-placement-callout" role="status">
+        <div class="sol-cm-placement-text">
+          <strong>${lp.isMask ? 'Paper Mat' : 'Placed'} over ${esc(lp.appName)} · ${esc(lp.regionLabel)}</strong>
+          <span class="sol-cm-placement-dims">(${lp.boundsPct.w}% × ${lp.boundsPct.h}%)</span>
+        </div>
+        <div class="sol-cm-placement-actions">
+          <button
+            type="button"
+            class="sol-ai-lock-btn ${isLocked ? 'is-locked' : ''}"
+            data-cm-action="toggle-lock"
+            data-param="spatialBounds"
+            title="${isLocked ? 'Spatial bounds locked against AI refinements' : 'Tap to lock drawn bounds'}"
+          >${isLocked ? `${renderLockSvg(activeApi, 11)} Spatial Bounds Locked` : '○ Unlocked'}</button>
+          <button type="button" class="sol-cm-btn is-ghost" style="min-height:24px;padding:2px 7px;font-size:10px;" data-cm-action="draw-place">Redraw</button>
+        </div>
+      </div>
+    `;
   }
 
   function renderLiveKnobsHtml(draft, compactOnly) {
@@ -174,7 +981,7 @@
                       data-param="${esc(ctrl.paramPath)}"
                       title="${isLocked ? 'Locked against AI refinements (tap to unlock)' : 'Tap to lock this knob against AI refinements'}"
                       aria-label="Lock ${esc(ctrl.label)}"
-                    >${isLocked ? '🔒' : '○'}</button>
+                    >${isLocked ? renderLockSvg(activeApi, 11) : '○'}</button>
                   </span>
                 </div>
                 <input
@@ -195,7 +1002,7 @@
               <div class="sol-ai-knob ${isLocked ? 'is-locked' : ''}">
                 <div class="sol-ai-knob-head">
                   <span>${esc(ctrl.label)}</span>
-                  <button type="button" class="sol-ai-lock-btn ${isLocked ? 'is-locked' : ''}" data-cm-action="toggle-lock" data-param="${esc(ctrl.paramPath)}">${isLocked ? '🔒' : '○'}</button>
+                  <button type="button" class="sol-ai-lock-btn ${isLocked ? 'is-locked' : ''}" data-cm-action="toggle-lock" data-param="${esc(ctrl.paramPath)}">${isLocked ? renderLockSvg(activeApi, 11) : '○'}</button>
                 </div>
                 <div class="sol-ai-seg-group">
                   ${(ctrl.options || []).map((opt) => `
@@ -236,14 +1043,44 @@
     const isAi = openState.tab === 'ai' && draft;
     const tuneTile = !isAi ? resolveTunableTile(api, openState.appId, openState.slotIndex, openState.tileId) : null;
     const tile = isAi ? draft.tile : tuneTile;
+    const drawState = openState.drawOnGlass;
+
+    if (drawState && drawState.active) {
+      return `
+        <div class="sol-cm-vellum-bar is-drafting">
+          <div class="sol-cm-vellum-head">
+            <span class="sol-cm-vellum-title">
+              <span>${drawState.mode === 'mask' ? '✗' : '✎'}</span>
+              <span>Draw on Glass · ${esc(appMeta.name)}</span>
+              <span class="sol-cm-badge">${drawState.mode === 'mask' ? 'PAPER MAT' : 'PLACE BOX'}</span>
+            </span>
+            <div style="display:flex;align-items:center;gap:5px;">
+              <button type="button" class="sol-cm-dog-btn ${drawState.mode === 'place' ? 'is-active' : ''}" data-cm-action="draw-place">✎ Place</button>
+              <button type="button" class="sol-cm-dog-btn ${drawState.mode === 'mask' ? 'is-active' : ''}" data-cm-action="draw-mask">✗ Mask</button>
+              <button type="button" class="sol-cm-btn" data-cm-action="cancel-draw">Cancel</button>
+            </div>
+          </div>
+          <div class="sol-cm-dog-hint">
+            ${drawState.mode === 'mask'
+              ? 'Drag or scribble ✗ over any noisy region above to snap a clean opaque --os-0 Paper Mat'
+              : 'Drag a rectangle with stylus or pointer directly over the live app to place & lock spatial bounds'}
+          </div>
+        </div>
+      `;
+    }
 
     if (!tile) {
       return `
         <div class="sol-cm-vellum-bar">
           <div class="sol-cm-vellum-head">
             <span class="sol-cm-vellum-title">${api.icon('eye', 14)} Live-Glass Peek · ${esc(appMeta.name)}</span>
-            <button type="button" class="sol-cm-btn is-primary" data-cm-action="exit-peek">Expand Studio</button>
+            <div style="display:flex;align-items:center;gap:5px;">
+              <button type="button" class="sol-cm-dog-btn" data-cm-action="draw-place" title="Sketch placement rectangle over live app">✎ Draw on Glass</button>
+              <button type="button" class="sol-cm-dog-btn" data-cm-action="draw-mask" title="Draw ✗ to cover noisy region with opaque Paper Mat">✗ Mask</button>
+              <button type="button" class="sol-cm-btn is-primary" data-cm-action="exit-peek">Expand</button>
+            </div>
           </div>
+          ${renderPlacementCalloutHtml()}
         </div>
       `;
     }
@@ -257,10 +1094,13 @@
         <div class="sol-cm-vellum-head">
           <span class="sol-cm-vellum-title">
             ${api.icon(tile.icon, 15)}
-            <span>Live-Glass · ${esc(tile.label)}</span>
+            <span>${esc(tile.label)}</span>
+            ${renderPillarBadgeHtml(api, tile)}
             ${isAi ? `<span class="sol-cm-badge">v${draft.revision || 1}</span>` : ''}
           </span>
-          <div style="display:flex;align-items:center;gap:5px;">
+          <div style="display:flex;align-items:center;gap:5px;flex-wrap:wrap;justify-content:flex-end;">
+            <button type="button" class="sol-cm-dog-btn" data-cm-action="draw-place" title="Draw a rectangle on glass to reposition & resize">✎ Draw on Glass</button>
+            <button type="button" class="sol-cm-dog-btn" data-cm-action="draw-mask" title="Draw ✗ over clutter to snap an opaque --os-0 Paper Mat">✗ Mask</button>
             ${hasHistory ? `
               <button type="button" class="sol-ai-compare-btn" data-cm-hold-compare="1" title="Hold to compare v1 vs current">
                 Hold: v1
@@ -270,6 +1110,8 @@
             <button type="button" class="sol-cm-btn is-primary" data-cm-action="close">Done</button>
           </div>
         </div>
+
+        ${renderPlacementCalloutHtml()}
 
         ${isAi ? renderLiveKnobsHtml(draft, true) : (isRing ? `
           <div class="sol-cm-vellum-sliders">
@@ -318,6 +1160,7 @@
             <div style="min-width:0;flex:1;">
               <div class="sol-cm-item-name">
                 <span>${esc(tile.label)}</span>
+                ${renderPillarBadgeHtml(api, tile)}
                 <span class="sol-cm-badge">${esc(shimType)}</span>
                 ${extraBadge ? `<span class="sol-cm-badge">${esc(extraBadge)}</span>` : ''}
                 ${tile.source === 'ai' ? '<span class="sol-cm-badge">AI</span>' : ''}
@@ -341,6 +1184,7 @@
             <div style="min-width:0;flex:1;">
               <div class="sol-cm-item-name">
                 <span>Current ${esc(slotLabel)}: ${esc(currentTile.label)}</span>
+                ${renderPillarBadgeHtml(api, currentTile)}
                 ${currentTile.isActive ? '<span class="sol-cm-badge">ACTIVE</span>' : ''}
               </div>
               <div class="sol-cm-item-desc">${esc(currentTile.liveSubtitle || currentTile.subtitle || '')}</div>
@@ -362,7 +1206,7 @@
         <div class="sol-cm-list">
           ${alternates.length
             ? alternates.map((t) => renderCard(t, null)).join('')
-            : '<div class="sol-cm-item-desc">All alternate shims are already placed. Try Ask Daylight AI to forge a custom shim!</div>'}
+            : '<div class="sol-cm-item-desc">All alternate shims are already placed. Try Ask Daylight AI to forge a custom 4-pillar tool!</div>'}
         </div>
       </div>
 
@@ -389,15 +1233,19 @@
     const requiresConsent = Boolean(capSum && capSum.requiresConsent);
     const canPin = !requiresConsent || consentChecked;
     const history = (synthesis && Array.isArray(synthesis.history)) ? synthesis.history : [];
+    const schemaVer = (synthesis && synthesis.solshim && synthesis.solshim.schemaVersion) || 'solshim/2.0';
+    const dataFlow = synthesis ? deriveDataFlowSummary(synthesis, appMeta) : null;
 
     return `
       <div class="sol-cm-prompt-box">
         <div class="sol-cm-section-head" style="margin-bottom:0;">
           <span class="sol-cm-section-title">
-            ${isRefining ? `Refine v${synthesis.revision || 1} for ${esc(appMeta.name)}` : `Describe a custom shim for ${esc(appMeta.name)}`}
+            ${isRefining ? `Refine v${synthesis.revision || 1} for ${esc(appMeta.name)}` : `Transform ${esc(appMeta.name)} across 4 Pillars`}
           </span>
-          <div style="display:flex;align-items:center;gap:5px;">
-            <span class="sol-cm-badge">solshim/1.0</span>
+          <div style="display:flex;align-items:center;gap:5px;flex-wrap:wrap;">
+            <span class="sol-cm-badge">${esc(schemaVer)}</span>
+            <button type="button" class="sol-cm-dog-btn" data-cm-action="draw-place" title="Retract studio and draw exact placement box on live app">✎ Draw on Glass</button>
+            <button type="button" class="sol-cm-dog-btn" data-cm-action="draw-mask" title="Draw ✗ over clutter to place opaque --os-0 Paper Mat">✗ Mask</button>
             ${isRefining ? `<button type="button" class="sol-cm-btn is-ghost" style="min-height:26px;padding:2px 8px;" data-cm-action="reset-ai-draft">+ New</button>` : ''}
           </div>
         </div>
@@ -405,29 +1253,45 @@
           class="sol-cm-textarea"
           id="sol-cm-ai-input"
           placeholder="${isRefining
-            ? 'Tell AI what to adjust: e.g. "Make the top border thicker and softer", "Warmer", "Move to bottom"...'
-            : 'e.g. Thick 64dp pure-white night light ring for Rachel, or 15m coaching timer bar...'}"
+            ? 'Tell AI what to adjust: e.g. "Make it more compact", "Also log to Memory Vault", "Thicker top"...'
+            : 'Describe a new Input, View Lens, MicroApplet, or Output Pipe (or tap ✎ Draw on Glass to place spatially)...'}"
         >${esc(prompt)}</textarea>
         <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
           <span style="font-size:10.5px;color:var(--cm-sub);">
-            ${isRefining ? 'Locked knobs (🔒) stay fixed across refinements' : 'Offline deterministic composer · SolShimVerifier active'}
+            ${isRefining ? 'Locked knobs &amp; drawn spatial bounds stay fixed across refinements' : 'Input · View · Applet · Pipe · SolShimVerifier active'}
           </span>
-          <button type="button" class="sol-cm-btn is-primary" data-cm-action="${isRefining ? 'refine' : 'synthesize'}">
-            ${api.icon('sparkles', 14)} ${isRefining ? `Refine → v${(synthesis.revision || 1) + 1}` : 'Synthesize .solshim'}
-          </button>
+          <div style="display:flex;align-items:center;gap:6px;">
+            ${typeof api.openMemoryVault === 'function' ? `
+              <button type="button" class="sol-cm-btn is-ghost" style="min-height:28px;padding:3px 9px;" data-cm-action="open-memory-vault">
+                ${api.icon('layers', 12)} Memory Vault
+              </button>
+            ` : ''}
+            <button type="button" class="sol-cm-btn is-primary" data-cm-action="${isRefining ? 'refine' : 'synthesize'}">
+              ${api.icon('sparkles', 14)} ${isRefining ? `Refine → v${(synthesis.revision || 1) + 1}` : 'Synthesize .solshim'}
+            </button>
+          </div>
         </div>
       </div>
 
+      ${renderPlacementCalloutHtml()}
+
       <div>
         <div class="sol-cm-section-head">
-          <span class="sol-cm-section-title">${isRefining ? '1-Tap Refinement Deltas' : 'Tappable Inspiration'}</span>
+          <span class="sol-cm-section-title">${isRefining ? '1-Tap Refinement Deltas' : '4-Pillar Inspiration'}</span>
         </div>
         <div class="sol-cm-chips">
-          ${chips.map((chip) => `
-            <button type="button" class="sol-cm-chip" data-cm-action="${isRefining ? 'pick-refine-chip' : 'pick-chip'}" data-prompt="${esc(chip)}">
-              ${esc(chip)}
-            </button>
-          `).join('')}
+          ${isRefining
+            ? chips.map((chip) => `
+                <button type="button" class="sol-cm-chip" data-cm-action="pick-refine-chip" data-prompt="${esc(chip)}">
+                  ${esc(chip)}
+                </button>
+              `).join('')
+            : chips.map((chip) => `
+                <button type="button" class="sol-cm-chip is-pillar-chip" data-cm-action="pick-chip" data-prompt="${esc(chip.prompt)}">
+                  <span class="sol-chip-pillar" data-pillar="${esc(chip.pillar)}">${esc(chip.tag)}</span>
+                  <span>${esc(chip.prompt)}</span>
+                </button>
+              `).join('')}
         </div>
       </div>
 
@@ -441,6 +1305,7 @@
               <div style="min-width:0;">
                 <div class="sol-cm-item-name">
                   <span>${esc(synthesis.tile.label)}</span>
+                  ${renderPillarBadgeHtml(api, synthesis.tile)}
                   <span class="sol-cm-badge">${esc((synthesis.tile.shim?.type || 'shim').replace(/_/g, ' '))}</span>
                 </div>
                 <div class="sol-cm-item-desc">${esc(synthesis.summary)}</div>
@@ -463,11 +1328,16 @@
                   >${rev.revision === 1 ? '⟲ v1' : `v${rev.revision}`}</button>
                 `).join('')}
               </div>
-              ${history.length > 1 ? `
-                <button type="button" class="sol-ai-compare-btn" data-cm-hold-compare="1" title="Press & hold to compare v1 live (<16ms)">
-                  Hold: Compare v1
+              <div style="display:flex;align-items:center;gap:5px;">
+                <button type="button" class="sol-cm-dog-btn" data-cm-action="draw-place" title="Place this shim directly on the live app glass">
+                  ✎ Place on Glass
                 </button>
-              ` : ''}
+                ${history.length > 1 ? `
+                  <button type="button" class="sol-ai-compare-btn" data-cm-hold-compare="1" title="Press & hold to compare v1 live (<16ms)">
+                    Hold: Compare v1
+                  </button>
+                ` : ''}
+              </div>
             </div>
           ` : ''}
 
@@ -475,6 +1345,16 @@
 
           <!-- Auto-Generated Tactile Knobs (liveControls) -->
           ${renderLiveKnobsHtml(synthesis, false)}
+
+          <!-- Data-Flow Taint & Privacy Nutrition Strip -->
+          ${dataFlow ? `
+            <div class="sol-taint-strip" aria-label="Data-Flow Taint Preview">
+              <span class="sol-taint-pill">Reads: ${esc(dataFlow.reads)}</span>
+              <span class="sol-taint-pill">Writes: ${esc(dataFlow.writes)}</span>
+              <span class="sol-taint-pill">Net: ${esc(dataFlow.network)}</span>
+              ${dataFlow.hardExcluded ? '<span class="sol-taint-pill is-strict">Banking/Auth Locked</span>' : ''}
+            </div>
+          ` : ''}
 
           <!-- Tier 0–3 Capability Nutrition Label -->
           ${capSum ? `
@@ -493,7 +1373,7 @@
               ${requiresConsent ? `
                 <label class="sol-ai-consent-row">
                   <input type="checkbox" data-cm-consent="1" ${consentChecked ? 'checked' : ''} />
-                  <span>Approve Tier ${capSum.maxTier} capability for ${esc(appMeta.name)} (Dry-Run preview verified)</span>
+                  <span>Approve Tier ${capSum.maxTier} capability for ${esc(appMeta.name)} (Dry-Run &amp; Taint policy verified)</span>
                 </label>
               ` : ''}
             </div>
@@ -677,7 +1557,7 @@
             <span>Mask Opacity</span>
             <span class="sol-cm-tune-val" data-cm-readout="opacity">${opacityPct}%</span>
           </div>
-          <input type="range" class="sol-de-range" min="15" max="98" step="1" value="${opacityPct}" data-cm-tune="opacity" data-tile-id="${esc(tile.id)}" />
+          <input type="range" class="sol-de-range" min="15" max="100" step="1" value="${opacityPct}" data-cm-tune="opacity" data-tile-id="${esc(tile.id)}" />
         </div>
         ${cfg.maskKind === 'reading_ruler' ? `
           <div class="sol-cm-tune-row">
@@ -689,10 +1569,26 @@
           </div>
         ` : ''}
       `;
+    } else if (shimType === 'view_transform' || shimType === 'micro_applet') {
+      const bp = cfg.boundsPct;
+      controlsHtml = `
+        <div class="sol-cm-toggle-row">
+          <div class="sol-cm-toggle-text">
+            <span class="sol-cm-toggle-title">Spatial Placement ("Draw on Glass")</span>
+            <span class="sol-cm-toggle-sub">
+              ${bp ? `Locked to ${esc(cfg.regionLabel || resolveSemanticRegion(appId, bp))} (${bp.w}% × ${bp.h}%)` : `Drag a rectangle over ${esc(appMeta.name)} to place & resize`}
+            </span>
+          </div>
+          <div style="display:flex;gap:5px;">
+            <button type="button" class="sol-cm-dog-btn" data-cm-action="draw-place">✎ Draw Box</button>
+            <button type="button" class="sol-cm-dog-btn" data-cm-action="draw-mask">✗ Mask</button>
+          </div>
+        </div>
+      `;
     } else {
       controlsHtml = `
         <div class="sol-cm-item-desc">
-          Preset execution shim (${esc(shimType.replace(/_/g, ' '))}). Toggle it live below or adjust app-exit restoration.
+          Universal I/O shim (${esc(shimType.replace(/_/g, ' '))}). Toggle it live below, draw spatial bounds on glass, or adjust app-exit restoration.
         </div>
       `;
     }
@@ -709,6 +1605,8 @@
         </div>
       ` : ''}
 
+      ${renderPlacementCalloutHtml()}
+
       <div class="sol-cm-tune-card">
         <div class="sol-cm-spec-head">
           <div class="sol-cm-spec-meta">
@@ -718,6 +1616,7 @@
             <div style="min-width:0;">
               <div class="sol-cm-item-name">
                 <span>${esc(tile.label)}</span>
+                ${renderPillarBadgeHtml(api, tile)}
                 <span class="sol-cm-badge">${isActive ? 'LIVE ON' : 'STANDBY'}</span>
               </div>
               <div class="sol-cm-item-desc">${esc(tile.liveSubtitle || tile.subtitle || '')}</div>
@@ -727,6 +1626,17 @@
         </div>
 
         ${controlsHtml}
+
+        <div class="sol-cm-toggle-row">
+          <div class="sol-cm-toggle-text">
+            <span class="sol-cm-toggle-title">Spatial Direct Manipulation</span>
+            <span class="sol-cm-toggle-sub">Sketch placement bounds or ✗ Paper Mat directly over ${esc(appMeta.name)}</span>
+          </div>
+          <div style="display:flex;gap:5px;">
+            <button type="button" class="sol-cm-dog-btn" data-cm-action="draw-place">✎ Draw</button>
+            <button type="button" class="sol-cm-dog-btn" data-cm-action="draw-mask">✗ Mask</button>
+          </div>
+        </div>
 
         <div class="sol-cm-toggle-row">
           <div class="sol-cm-toggle-text">
@@ -748,7 +1658,7 @@
     const appMeta = getAppMeta(api, openState.appId);
     const slotText = typeof openState.slotIndex === 'number'
       ? `Slot #${openState.slotIndex + 1}`
-      : 'Contextual Studio';
+      : 'Universal I/O Studio';
 
     const isFixed = mount === document.body;
 
@@ -784,10 +1694,13 @@
         <div class="sol-cm-sheet">
           <div class="sol-cm-head">
             <div class="sol-cm-title-wrap">
-              <div class="sol-cm-eyebrow">Sol:OS Shim Studio · ${esc(appMeta.name)} · ${esc(slotText)}</div>
+              <div class="sol-cm-eyebrow">Sol:OS 4-Pillar Studio · ${esc(appMeta.name)} · ${esc(slotText)}</div>
               <h3 class="sol-cm-title">Customize &amp; Ask Daylight AI</h3>
             </div>
             <div class="sol-cm-head-actions">
+              <button type="button" class="sol-cm-dog-btn" data-cm-action="draw-place" title="Draw placement box directly over live app">
+                ✎ Draw
+              </button>
               <button type="button" class="sol-cm-peek-btn" data-cm-action="enter-peek" title="Retract shade &amp; dock as Live-Glass Vellum Bar">
                 ${api.icon('eye', 13)} Live Peek
               </button>
@@ -802,10 +1715,10 @@
               ${api.icon('swap', 13)} Swap Shortcut
             </button>
             <button type="button" role="tab" aria-selected="${openState.tab === 'ai'}" class="sol-cm-tab ${openState.tab === 'ai' ? 'is-active' : ''}" data-cm-tab="ai">
-              ${api.icon('sparkles', 13)} Ask AI
+              ${api.icon('sparkles', 13)} Ask AI (4 Pillars)
             </button>
             <button type="button" role="tab" aria-selected="${openState.tab === 'tune'}" class="sol-cm-tab ${openState.tab === 'tune' ? 'is-active' : ''}" data-cm-tab="tune">
-              ${api.icon('sliders', 13)} Tune Params
+              ${api.icon('sliders', 13)} Tune &amp; Place
             </button>
           </div>
 
@@ -815,7 +1728,7 @@
 
           <div class="sol-cm-footer">
             <span style="font-size:10.5px;color:var(--cm-sub);font-family:var(--font-mono,monospace);">
-              LivePaper 120Hz · Scrub sliders for Live-Glass Peek
+              LivePaper 120Hz · Knobs + ✎ Draw on Glass
             </span>
             <button type="button" class="sol-cm-btn" data-cm-action="close">Done</button>
           </div>
@@ -849,6 +1762,7 @@
 
       const tabBtn = e.target.closest('[data-cm-tab]');
       if (tabBtn) {
+        cancelActiveDraw();
         openState.tab = tabBtn.getAttribute('data-cm-tab');
         setPeekMode(false);
         render();
@@ -866,8 +1780,24 @@
         setPeekMode(true);
         render();
       } else if (action === 'exit-peek') {
+        cancelActiveDraw();
         setPeekMode(false);
         render();
+      } else if (action === 'draw-place') {
+        startDrawOnGlass('place');
+      } else if (action === 'draw-mask') {
+        startDrawOnGlass('mask');
+      } else if (action === 'cancel-draw') {
+        cancelActiveDraw();
+        render();
+      } else if (action === 'open-memory-vault') {
+        if (typeof api.openMemoryVault === 'function') {
+          close({ keepPreview: true });
+          api.openMemoryVault();
+        } else if (window.SolOSIOOutput && typeof window.SolOSIOOutput.openMemoryVaultModal === 'function') {
+          close({ keepPreview: true });
+          window.SolOSIOOutput.openMemoryVaultModal(api);
+        }
       } else if (action === 'swap-in') {
         const tid = actEl.getAttribute('data-tile-id');
         const slot = Number(actEl.getAttribute('data-slot') || 0);
@@ -893,6 +1823,7 @@
         openState.prompt = '';
         openState.lockedParams = new Set();
         openState.consentChecked = false;
+        openState.lastPlacement = null;
         render();
       } else if (action === 'pick-chip') {
         if (typeof api.endPreviewSession === 'function') api.endPreviewSession();
@@ -900,15 +1831,17 @@
         openState.prompt = '';
         openState.lockedParams = new Set();
         openState.consentChecked = false;
+        openState.lastPlacement = null;
         openState.synthesis = api.synthesizeShim(p, openState.appId);
         render();
       } else if (action === 'synthesize') {
         if (typeof api.endPreviewSession === 'function') api.endPreviewSession();
         const input = host.querySelector('#sol-cm-ai-input');
-        const p = (input ? input.value : openState.prompt).trim() || 'Thick 64dp night light ring for Rachel';
+        const p = (input ? input.value : openState.prompt).trim() || 'Show my last coaching notes with Rachel';
         openState.prompt = '';
         openState.lockedParams = new Set();
         openState.consentChecked = false;
+        openState.lastPlacement = null;
         openState.synthesis = api.synthesizeShim(p, openState.appId);
         render();
       } else if (action === 'pick-refine-chip' || action === 'refine') {
@@ -918,7 +1851,20 @@
           : (input ? input.value : openState.prompt).trim();
         if (!delta || !openState.synthesis) return;
         const wasLive = api.isShimActive(openState.synthesis.tile.id);
+        const lockedBounds = openState.lockedParams.has('spatialBounds')
+          ? openState.synthesis.tile?.shim?.config?.boundsPct
+          : null;
+        const lockedRegion = openState.lockedParams.has('spatialBounds')
+          ? openState.synthesis.tile?.shim?.config?.regionLabel
+          : null;
         openState.synthesis = api.refineShim(openState.synthesis, delta, openState.lockedParams);
+        // Guarantee locked drawn spatialBounds survive any refinement!
+        if (lockedBounds && openState.synthesis?.tile?.shim?.config) {
+          openState.synthesis.tile.shim.config.boundsPct = lockedBounds;
+          openState.synthesis.tile.shim.config.spatialBounds = lockedBounds;
+          if (lockedRegion) openState.synthesis.tile.shim.config.regionLabel = lockedRegion;
+          syncDraftSolShim(openState.synthesis);
+        }
         openState.prompt = '';
         if (wasLive && typeof api.beginPreviewSession === 'function') {
           api.beginPreviewSession(openState.synthesis.tile, openState.appId);
@@ -943,9 +1889,17 @@
         }
       } else if (action === 'toggle-lock') {
         const param = actEl.getAttribute('data-param');
-        if (openState.lockedParams.has(param)) openState.lockedParams.delete(param);
-        else openState.lockedParams.add(param);
-        if (openState.synthesis) openState.synthesis.lockedParams = [...openState.lockedParams];
+        if (openState.lockedParams.has(param)) {
+          openState.lockedParams.delete(param);
+          if (param === 'spatialBounds') openState.lockedParams.delete('boundsPct');
+        } else {
+          openState.lockedParams.add(param);
+          if (param === 'spatialBounds') openState.lockedParams.add('boundsPct');
+        }
+        if (openState.synthesis) {
+          openState.synthesis.lockedParams = [...openState.lockedParams];
+          syncDraftSolShim(openState.synthesis);
+        }
         render();
       } else if (action === 'set-knob') {
         const param = actEl.getAttribute('data-param');
@@ -1084,7 +2038,7 @@
         if (wrap) {
           wrap.classList.add('is-locked');
           const lockBtn = wrap.querySelector('.sol-ai-lock-btn');
-          if (lockBtn) { lockBtn.classList.add('is-locked'); lockBtn.textContent = '🔒'; }
+          if (lockBtn) { lockBtn.classList.add('is-locked'); lockBtn.innerHTML = renderLockSvg(activeApi, 11); }
         }
       });
     });
@@ -1139,6 +2093,7 @@
   }
 
   function open(appId, slotIndex, options, api) {
+    cancelActiveDraw();
     activeApi = api || (window.SolOSProto && window.SolOSProto.getApi && window.SolOSProto.getApi());
     if (!activeApi) return;
 
@@ -1158,7 +2113,9 @@
       consentChecked: false,
       showJson: false,
       targetSlot: validSlot !== null ? validSlot : 5,
-      peeking: Boolean(opts.peek)
+      peeking: Boolean(opts.peek || opts.drawOnGlass),
+      drawOnGlass: null,
+      lastPlacement: null
     };
 
     if (openState.peeking && typeof activeApi.setShadePeek === 'function') {
@@ -1169,7 +2126,12 @@
       keyHandler = (e) => {
         if (e.key === 'Escape' && openState) {
           e.preventDefault();
-          close();
+          if (openState.drawOnGlass && openState.drawOnGlass.active) {
+            cancelActiveDraw();
+            render();
+          } else {
+            close();
+          }
         }
       };
       window.addEventListener('keydown', keyHandler);
@@ -1184,9 +2146,14 @@
     });
 
     render();
+
+    if (opts.drawOnGlass) {
+      startDrawOnGlass(opts.drawOnGlass === 'mask' ? 'mask' : 'place');
+    }
   }
 
   function close(opts) {
+    cancelActiveDraw();
     const keepPreview = Boolean(opts && opts.keepPreview);
     openState = null;
     if (activeApi) {
@@ -1214,7 +2181,7 @@
     return Boolean(openState);
   }
 
-  const modalApi = { open, close, isOpen };
+  const modalApi = { open, close, isOpen, resolveSemanticRegion, PILLAR_CHIPS_BY_APP };
   window.SolOSCustomizeModal = modalApi;
 
   if (window.SolOSProto && typeof window.SolOSProto.registerCustomizer === 'function') {

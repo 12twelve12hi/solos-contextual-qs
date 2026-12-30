@@ -1,0 +1,2248 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://solos.daylightcomputer.com/schemas/solshim-v2.schema.json",
+  "title": "Sol:OS Universal Third-Party App I/O & Transformation IR (.solshim v2.0)",
+  "description": "Portable, declarative, zero-trust capability- and taint-sandboxed Universal Third-Party App I/O & Transformation Intermediate Representation (IR) for Daylight Computer DC1 (LivePaper Reflective/Transflective LCD, 60-120Hz, 8-bit grayscale, 1184x1584 active logical viewport, Wacom EMR stylus). Extends .solshim/1.0 cleanly across four equal first-class pillars: (1) New Input (inputs[]), (2) New View / Transform (views[]), (3) New Functionality (bounded deterministic microApplet), and (4) New Output & Cross-App Pipes (outputPipes[] + memoryBindings), unified by Draw-on-Glass spatialPlacement, explicit dataFlowPolicy taint boundaries, and multi-turn liveControls + lockedParams[].",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion",
+    "metadata",
+    "target",
+    "lifecycle",
+    "capabilities",
+    "appearance",
+    "dataFlowPolicy",
+    "teardown"
+  ],
+  "anyOf": [
+    { "required": ["inputs"] },
+    { "required": ["views"] },
+    { "required": ["microApplet"] },
+    { "required": ["outputPipes"] },
+    { "required": ["ui"] },
+    { "required": ["surfaces"] }
+  ],
+  "properties": {
+    "schemaVersion": {
+      "const": "solshim/2.0",
+      "description": "Universal App I/O & Transformation IR format version identifier."
+    },
+    "metadata": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "name", "shortLabel", "subtitle", "icon", "pillar", "version", "provenance"],
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_.-]{2,63}$",
+          "description": "Globally unique stable shim identifier (e.g., 'email.view.decision_card_3bullet')."
+        },
+        "name": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 64
+        },
+        "shortLabel": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 18,
+          "description": "Concise 1-2 word label rendered on Contextual Quick Settings tile."
+        },
+        "subtitle": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 32
+        },
+        "description": {
+          "type": "string",
+          "maxLength": 320
+        },
+        "icon": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_]{1,31}$",
+          "description": "Monochrome vector icon key in Sol:OS icon registry."
+        },
+        "pillar": {
+          "$ref": "#/$defs/PillarKind",
+          "description": "Primary Universal App I/O Pillar classification ('input', 'view', 'applet', 'pipe', 'optic', or 'composite')."
+        },
+        "pillars": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 5,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "enum": ["input", "view", "applet", "pipe", "optic"]
+          },
+          "description": "Optional list of all pillars active in a multi-pillar composite shim."
+        },
+        "stationeryKind": {
+          "type": "string",
+          "enum": [
+            "lamp",
+            "paper_mat",
+            "vellum_slip",
+            "bridge",
+            "macro",
+            "input_modality",
+            "view_lens",
+            "micro_applet",
+            "output_pipe"
+          ],
+          "description": "User-facing Sol:OS Living Vellum & Universal I/O taxonomy."
+        },
+        "version": {
+          "type": "string",
+          "pattern": "^\\d+\\.\\d+\\.\\d+$"
+        },
+        "provenance": {
+          "type": "string",
+          "enum": ["preset", "alternate", "ai_synthesized", "ai", "community_signed"]
+        },
+        "featured": {
+          "type": "boolean",
+          "default": false
+        },
+        "tags": {
+          "type": "array",
+          "items": { "type": "string", "maxLength": 24 },
+          "maxItems": 10,
+          "uniqueItems": true
+        },
+        "lockedParams": {
+          "type": "array",
+          "maxItems": 20,
+          "uniqueItems": true,
+          "items": { "type": "string", "maxLength": 80 },
+          "description": "Human-adjusted paramPaths or Draw-on-Glass spatial bounds pinned as immutable constraints across subsequent AI refinement AST diffs (e.g., 'spatialPlacement.boundsPct', 'views[0].maxBullets', 'microApplet.state.tempo')."
+        },
+        "templateVariables": {
+          "type": "array",
+          "maxItems": 8,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["key", "label", "paramPath"],
+            "properties": {
+              "key": { "type": "string", "pattern": "^[a-z][a-z0-9_]{1,31}$" },
+              "label": { "type": "string", "maxLength": 40 },
+              "paramPath": { "type": "string", "maxLength": 80 },
+              "placeholder": { "type": "string", "maxLength": 80 }
+            }
+          }
+        },
+        "author": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "kind": { "type": "string", "enum": ["system", "user_ai", "community"] },
+            "synthesizerModel": { "type": "string", "maxLength": 64 },
+            "originalPrompt": { "type": "string", "maxLength": 600 },
+            "refinementHistory": {
+              "type": "array",
+              "maxItems": 24,
+              "items": {
+                "oneOf": [
+                  { "type": "string", "maxLength": 240 },
+                  {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": ["version", "prompt"],
+                    "properties": {
+                      "version": { "type": "string", "pattern": "^\\d+\\.\\d+\\.\\d+$" },
+                      "prompt": { "type": "string", "maxLength": 240 },
+                      "diffSummary": { "type": "string", "maxLength": 180 },
+                      "channel": {
+                        "type": "string",
+                        "enum": ["prompt", "knob", "stylus_mark", "draw_on_glass", "example_teach", "voice_refine"]
+                      }
+                    }
+                  }
+                ]
+              }
+            },
+            "createdAt": { "type": "string", "format": "date-time" },
+            "updatedAt": { "type": "string", "format": "date-time" }
+          }
+        }
+      }
+    },
+    "target": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["matchMode"],
+      "description": "Defines which foreground Android app(s) bind this v2 transformation shim.",
+      "properties": {
+        "matchMode": {
+          "type": "string",
+          "enum": ["exact", "regex", "category", "archetype", "any"]
+        },
+        "appId": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_-]{1,31}$"
+        },
+        "packages": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[a-zA-Z][a-zA-Z0-9_]*(\\.[a-zA-Z][a-zA-Z0-9_]*)+$"
+          },
+          "minItems": 1,
+          "maxItems": 16,
+          "uniqueItems": true
+        },
+        "packageRegex": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 160
+        },
+        "categories": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": [
+              "video_conferencing",
+              "tasks",
+              "calendar",
+              "email",
+              "audio",
+              "reading",
+              "ai_assistant",
+              "spaced_repetition",
+              "browser",
+              "notes",
+              "messaging",
+              "document_editor",
+              "pdf_reader",
+              "developer_tools"
+            ]
+          },
+          "minItems": 1,
+          "uniqueItems": true
+        },
+        "archetypes": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 6,
+          "uniqueItems": true,
+          "description": "Package-independent behavioral app archetypes (synced with spec/app-archetypes.json) so any unseen Play Store / Aurora / F-Droid app (Word, Xodo, ReadEra, Adobe, Librera, Obsidian, Slack, etc.) binds automatically without hardcoded package allowlists.",
+          "items": {
+            "type": "string",
+            "enum": [
+              "pdf_textbook_reader",
+              "word_doc_editor",
+              "video_meeting",
+              "inbox_messaging",
+              "task_calendar_planner",
+              "media_audio_practice",
+              "flashcard_spaced_rep",
+              "web_longform_browser",
+              "ai_chat_workbench",
+              "code_issue_tracker"
+            ]
+          }
+        },
+        "archetypeSignals": {
+          "type": "object",
+          "additionalProperties": false,
+          "description": "Optional runtime signals used by ArchetypeClassifier to match unseen installed apps dynamically.",
+          "properties": {
+            "mimeTypes": {
+              "type": "array",
+              "maxItems": 8,
+              "uniqueItems": true,
+              "items": { "type": "string", "maxLength": 96 }
+            },
+            "requiresMediaSession": { "type": "boolean" },
+            "requiresCameraOrMic": { "type": "boolean" },
+            "viewTreeHints": {
+              "type": "array",
+              "maxItems": 8,
+              "items": { "type": "string", "maxLength": 64 }
+            }
+          }
+        },
+        "excludeActivities": {
+          "type": "array",
+          "items": { "type": "string", "maxLength": 128 },
+          "maxItems": 16
+        },
+        "excludeSensitiveCategories": {
+          "type": "boolean",
+          "const": true,
+          "default": true,
+          "description": "Hard OS invariant: never attach semantic readers, overlays, or pipes to banking, password managers, 2FA/auth, or medical lockouts."
+        }
+      },
+      "allOf": [
+        {
+          "if": { "properties": { "matchMode": { "const": "exact" } } },
+          "then": { "required": ["packages"] }
+        },
+        {
+          "if": { "properties": { "matchMode": { "const": "regex" } } },
+          "then": { "required": ["packageRegex"] }
+        },
+        {
+          "if": { "properties": { "matchMode": { "const": "category" } } },
+          "then": { "required": ["categories"] }
+        },
+        {
+          "if": { "properties": { "matchMode": { "const": "archetype" } } },
+          "then": { "required": ["archetypes"] }
+        }
+      ]
+    },
+    "lifecycle": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["toggleable", "scope", "triggers"],
+      "properties": {
+        "toggleable": { "type": "boolean" },
+        "defaultActive": { "type": "boolean", "default": false },
+        "scope": {
+          "type": "string",
+          "enum": ["app_session", "global_pinned", "one_shot", "screen_on"]
+        },
+        "ephemeralSession": { "type": "boolean", "default": false },
+        "slotPlacement": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "page": { "type": "integer", "enum": [1, 2] },
+            "preferredSlotIndex": { "type": "integer", "minimum": 0, "maximum": 5 }
+          }
+        },
+        "triggers": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 4,
+          "items": { "$ref": "#/$defs/Trigger" }
+        },
+        "keepAliveOnShadeOpen": { "type": "boolean", "default": true }
+      }
+    },
+    "capabilities": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 16,
+      "description": "Explicit least-privilege OS capabilities verified statically by SolShimVerifier before preview, execution, or pin.",
+      "items": { "$ref": "#/$defs/CapabilityDeclaration" }
+    },
+    "appearance": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["displayProfile", "tokens", "forbidEpdWorkarounds"],
+      "description": "Enforces Daylight DC1 LivePaper Reflective LCD 8-bit grayscale tokens and fluid 60-120Hz motion.",
+      "properties": {
+        "displayProfile": { "const": "dc1_livepaper_grayscale" },
+        "forbidEpdWorkarounds": { "const": true },
+        "tokens": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["surface", "ink", "border"],
+          "properties": {
+            "surface": { "$ref": "#/$defs/SolOsGrayscaleColor" },
+            "ink": { "$ref": "#/$defs/SolOsGrayscaleColor" },
+            "secondaryInk": { "$ref": "#/$defs/SolOsGrayscaleColor" },
+            "border": { "$ref": "#/$defs/SolOsGrayscaleColor" },
+            "accentFill": { "$ref": "#/$defs/SolOsGrayscaleColor" }
+          }
+        },
+        "contrastMinRatio": {
+          "type": "number",
+          "minimum": 4.5,
+          "maximum": 21.0,
+          "default": 7.0
+        },
+        "honorDarkModeInversion": { "type": "boolean", "default": true },
+        "motion": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "targetRefreshHz": { "type": "integer", "enum": [60, 90, 120], "default": 60 },
+            "enterDurationMs": { "type": "integer", "minimum": 0, "maximum": 420, "default": 140 },
+            "opticalRampMs": { "type": "integer", "minimum": 0, "maximum": 600, "default": 300 },
+            "easing": { "type": "string", "enum": ["solos_soft", "linear", "spring_snappy"], "default": "solos_soft" }
+          }
+        }
+      }
+    },
+    "spatialPlacement": {
+      "$ref": "#/$defs/SpatialPlacement",
+      "description": "Default Draw-on-Glass normalized spatial placement (boundsPct + optional Display-0 A11y semantic anchor) shared across active views, applets, or input modals."
+    },
+    "dataFlowPolicy": {
+      "$ref": "#/$defs/DataFlowPolicy",
+      "description": "Zero-trust information-flow taint lattice, hard banking/auth/FLAG_SECURE exclusion envelope, visual staging requirements, and human-readable nutrition label."
+    },
+    "inputs": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 4,
+      "description": "PILLAR 1 — Universal New Input modalities injected into any 3rd-party app (voice_commander, spatial_lasso, ink_checklist_modal, macro_sequence, micro_form).",
+      "items": { "$ref": "#/$defs/InputModality" }
+    },
+    "views": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 4,
+      "description": "PILLAR 2 — Universal New View / Semantic Read-Transform Lenses and optical/subtractive layers (decision_card, context_briefing, concept_map, free_blocks, paper_mat, light_ring, focus_mask, overlay_bar).",
+      "items": { "$ref": "#/$defs/ViewTransform" }
+    },
+    "microApplet": {
+      "$ref": "#/$defs/MicroAppletSpec",
+      "description": "PILLAR 3 — Universal New Functionality: bounded, deterministic declarative state-machine card (zero eval, max 20 state vars, max 32 widgets, strict Sol:OS grayscale tokens, explicit sandboxBudget)."
+    },
+    "outputPipes": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 4,
+      "description": "PILLAR 4 — Universal New Output & Cross-App Data Pipes (sourceAdapter -> entityExtractor -> consentPolicy -> sinks[] + memoryVaultBindings).",
+      "items": { "$ref": "#/$defs/OutputPipeSpec" }
+    },
+    "memoryBindings": {
+      "$ref": "#/$defs/MemoryVaultBindings",
+      "description": "Scoped Personal OS Memory Vault read/write bindings linking this shim with local-first entities (person, project, book, note, commitment)."
+    },
+    "liveControls": {
+      "$ref": "#/$defs/LiveControlsList",
+      "description": "Top-level multi-turn iteration vernier knobs exposed on the AI Studio Preview Card & Live-Glass Vellum Sculpt Strip; human tweaks auto-pin into metadata.lockedParams[]."
+    },
+    "ui": {
+      "$ref": "#/$defs/UiPrimitive",
+      "description": "Backwards-compatible v1.0 single declarative UI primitive."
+    },
+    "surfaces": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 4,
+      "description": "Backwards-compatible v1.0 composable multi-surface stack.",
+      "items": { "$ref": "#/$defs/UiPrimitive" }
+    },
+    "compositionPlanes": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "input": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "mode": {
+              "type": "string",
+              "enum": [
+                "touch_passthrough",
+                "modal_focus",
+                "non_modal_pill",
+                "barrel_clutch_ink",
+                "docked_margin_split",
+                "voice_push_to_talk",
+                "spatial_lasso_capture"
+              ]
+            },
+            "preserveKeyboardSubFrameMs": { "const": true }
+          }
+        },
+        "hardware": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "frontlightLease": { "type": "boolean", "default": false },
+            "warmthLease": { "type": "boolean", "default": false },
+            "audioFade": { "type": "boolean", "default": false },
+            "vipNotificationFilter": { "type": "boolean", "default": false },
+            "foregroundMicIndicator": { "type": "boolean", "default": false }
+          }
+        },
+        "bridges": {
+          "type": "array",
+          "maxItems": 6,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "enum": [
+              "system_oauth_vault",
+              "android_share_intent",
+              "clipboard_ttl",
+              "slip_roll_outbox",
+              "ocr_spatial_tether",
+              "media_session",
+              "memory_vault_local",
+              "cross_app_pipe_broker",
+              "semantic_screen_reader"
+            ]
+          }
+        }
+      }
+    },
+    "selfHealing": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "selectors": {
+          "type": "array",
+          "maxItems": 16,
+          "items": { "$ref": "#/$defs/SemanticSelector" }
+        },
+        "onReadSelectorMiss": {
+          "type": "string",
+          "enum": ["fallback_to_clipboard", "prompt_user_rebind", "graceful_toast"],
+          "default": "fallback_to_clipboard"
+        },
+        "onWriteSelectorMiss": {
+          "const": "prompt_user_rebind",
+          "description": "Hard safety invariant: never silently guess-click a moved third-party write control."
+        }
+      }
+    },
+    "teardown": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "restoreDisplayBrightness",
+        "restoreAmberWarmth",
+        "dismissOverlaysOnExit",
+        "onProcessDeathRestore",
+        "onAppBackgroundAction"
+      ],
+      "properties": {
+        "restoreDisplayBrightness": { "type": "boolean" },
+        "restoreAmberWarmth": { "type": "boolean" },
+        "restoreSystemSettings": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": ["quiet", "dark", "rotation", "airplane", "media_volume", "notification_filter"]
+          },
+          "uniqueItems": true,
+          "default": []
+        },
+        "dismissOverlaysOnExit": { "type": "boolean", "default": true },
+        "onProcessDeathRestore": { "const": true },
+        "onAppBackgroundAction": {
+          "type": "string",
+          "enum": ["restore_and_pause", "pause_visual_keep_state", "keep_active", "teardown"]
+        },
+        "maxActiveDurationMinutes": { "type": "integer", "minimum": 1, "maximum": 480 },
+        "cleanupSteps": {
+          "type": "array",
+          "maxItems": 8,
+          "items": { "$ref": "#/$defs/MacroStep" }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "PillarKind": {
+      "type": "string",
+      "enum": ["input", "view", "applet", "pipe", "optic", "composite"]
+    },
+    "SolOsGrayscaleColor": {
+      "type": "string",
+      "description": "Strictly limited to calibrated Daylight Sol:OS LivePaper 8-bit neutral tokens, brand grays, or transparent. Zero RGB color leaks.",
+      "enum": [
+        "--os-0",
+        "--os-50",
+        "--os-100",
+        "--os-150",
+        "--os-200",
+        "--os-300",
+        "--os-400",
+        "--os-800",
+        "--os-900",
+        "--os-1000",
+        "#FFFFFF",
+        "#F7F7F7",
+        "#DCD5C9",
+        "rgba(0,0,0,0.08)",
+        "#F5F5F5",
+        "#CCCCCC",
+        "#858585",
+        "#535353",
+        "#343434",
+        "#1A1A1A",
+        "#000000",
+        "#CECECE",
+        "#9D9D9E",
+        "#6C6C6D",
+        "transparent"
+      ]
+    },
+    "Trigger": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kind"],
+      "properties": {
+        "kind": {
+          "type": "string",
+          "enum": [
+            "manual_qs_tap",
+            "stylus_barrel_clutch",
+            "keyboard_chord",
+            "voice_push_to_talk",
+            "on_app_foreground",
+            "on_ambient_dark",
+            "on_schedule"
+          ]
+        },
+        "chord": { "type": "string", "maxLength": 32 },
+        "debounceMs": { "type": "integer", "minimum": 0, "maximum": 10000 },
+        "maxLuxThreshold": { "type": "number", "minimum": 0, "maximum": 500 },
+        "hysteresisLux": { "type": "number", "minimum": 1, "maximum": 100 },
+        "afterLocalTime": { "type": "string", "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$" },
+        "beforeLocalTime": { "type": "string", "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$" },
+        "daysOfWeek": {
+          "type": "array",
+          "items": { "type": "string", "enum": ["mon", "tue", "wed", "thu", "fri", "sat", "sun"] },
+          "uniqueItems": true
+        },
+        "autoPromptConfirm": { "type": "boolean", "default": false }
+      }
+    },
+    "CapabilityId": {
+      "type": "string",
+      "enum": [
+        "overlay.draw",
+        "display.brightness_override",
+        "display.frontlight_warmth",
+        "stylus.emr_capture",
+        "ocr.ink_extract",
+        "accessibility.node_read",
+        "accessibility.action_dispatch",
+        "media.session_control",
+        "notification.filter",
+        "clipboard.bridge",
+        "intent.launch",
+        "network.allowlisted_api",
+        "storage.local_kv",
+        "voice.speech_capture",
+        "screen.semantic_read",
+        "document.region_extract",
+        "display.chroma_remap",
+        "memory.vault_read",
+        "memory.vault_write",
+        "pipe.cross_app_dispatch",
+        "applet.sandbox_host"
+      ]
+    },
+    "CapabilityDeclaration": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["capability", "tier", "rationale"],
+      "properties": {
+        "capability": { "$ref": "#/$defs/CapabilityId" },
+        "tier": {
+          "type": "integer",
+          "enum": [0, 1, 2, 3],
+          "description": "0=Pure visual/bounded applet/local KV/EMR inside modal, 1=DC1 frontlight/media/local OCR/foreground mic/memory read, 2=Bridges/cross-app pipes/memory write/semantic read/allowlisted API (1-time confirm + Visual Staging), 3=A11y raw node read/write action (explicit per-app consent)."
+        },
+        "optional": { "type": "boolean", "default": false },
+        "rationale": { "type": "string", "minLength": 4, "maxLength": 180 },
+        "scopeConstraints": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "allowedPackages": {
+              "type": "array",
+              "items": { "type": "string", "maxLength": 128 },
+              "maxItems": 8
+            },
+            "allowedIntentSchemes": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "enum": ["https", "mailto", "todoist", "anki", "googlecalendar", "spotify", "zoomus"]
+              },
+              "maxItems": 8
+            },
+            "allowedIntentActions": {
+              "type": "array",
+              "items": { "type": "string", "maxLength": 96 },
+              "maxItems": 8
+            },
+            "allowedDomains": {
+              "type": "array",
+              "items": { "type": "string", "maxLength": 128 },
+              "maxItems": 4
+            },
+            "oauthVaultProvider": {
+              "type": "string",
+              "enum": ["todoist", "anki_connect", "notion", "google_calendar"]
+            },
+            "ocrMode": {
+              "type": "string",
+              "enum": ["on_device_only", "hybrid_with_consent", "cloud_vision_opt_in"],
+              "default": "on_device_only"
+            },
+            "redactPasswordFields": { "type": "boolean", "default": true },
+            "maxBrightnessCap": { "type": "number", "minimum": 0.05, "maximum": 1.0 },
+            "minAmberRate": { "type": "integer", "minimum": 256, "maximum": 511 },
+            "maxAmberRate": { "type": "integer", "minimum": 256, "maximum": 511 },
+            "kvNamespace": { "type": "string", "pattern": "^[a-z][a-z0-9_.-]{1,47}$" },
+            "allowedMemoryEntityTypes": {
+              "type": "array",
+              "items": { "$ref": "#/$defs/MemoryEntityType" },
+              "maxItems": 8,
+              "uniqueItems": true
+            },
+            "allowedPipeSinks": {
+              "type": "array",
+              "items": { "$ref": "#/$defs/SinkKind" },
+              "maxItems": 6,
+              "uniqueItems": true
+            },
+            "requireForegroundMicIndicator": { "type": "boolean", "default": true },
+            "maxSnapshotChars": { "type": "integer", "minimum": 256, "maximum": 16000 }
+          }
+        }
+      }
+    },
+    "SemanticSelector": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["key", "semanticRole"],
+      "properties": {
+        "key": { "type": "string", "pattern": "^[a-z][a-z0-9_]{1,31}$" },
+        "semanticRole": {
+          "type": "string",
+          "enum": [
+            "selected_text",
+            "primary_text_body",
+            "email_thread_body",
+            "calendar_agenda_grid",
+            "task_list_item",
+            "toolbar_button",
+            "search_input",
+            "list_item",
+            "dialog_action",
+            "media_title",
+            "media_scrubber",
+            "sender_header",
+            "participant_header",
+            "chat_response_body",
+            "flashcard_front"
+          ]
+        },
+        "accessKind": {
+          "type": "string",
+          "enum": ["read", "write_action"],
+          "default": "read"
+        },
+        "classNameHint": { "type": "string", "maxLength": 96 },
+        "contentDescRegex": { "type": "string", "maxLength": 120 },
+        "textRegex": { "type": "string", "maxLength": 120 },
+        "viewIdSuffix": { "type": "string", "maxLength": 64 }
+      }
+    },
+    "LiveControl": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["paramPath", "label", "controlType"],
+      "properties": {
+        "paramPath": { "type": "string", "maxLength": 80 },
+        "label": { "type": "string", "maxLength": 24 },
+        "controlType": { "type": "string", "enum": ["slider", "toggle", "segmented"] },
+        "min": { "type": "number" },
+        "max": { "type": "number" },
+        "step": { "type": "number", "exclusiveMinimum": 0 },
+        "unit": { "type": "string", "maxLength": 8 },
+        "options": {
+          "type": "array",
+          "items": { "type": "string", "maxLength": 28 },
+          "maxItems": 4
+        },
+        "unlockedOnImport": { "type": "boolean", "default": true }
+      }
+    },
+    "LiveControlsList": {
+      "type": "array",
+      "maxItems": 4,
+      "items": { "$ref": "#/$defs/LiveControl" }
+    },
+    "BoundsDp": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "x": { "type": "number", "minimum": 0, "maximum": 1600 },
+        "y": { "type": "number", "minimum": 0, "maximum": 1600 },
+        "width": { "type": "number", "minimum": 16, "maximum": 1600 },
+        "height": { "type": "number", "minimum": 16, "maximum": 1600 },
+        "xDp": { "type": "number", "minimum": 0, "maximum": 1600 },
+        "yDp": { "type": "number", "minimum": 0, "maximum": 1600 },
+        "widthDp": { "type": "number", "minimum": 16, "maximum": 1600 },
+        "heightDp": { "type": "number", "minimum": 16, "maximum": 1600 },
+        "left": { "type": "number", "minimum": 0, "maximum": 1600 },
+        "top": { "type": "number", "minimum": 0, "maximum": 1600 },
+        "right": { "type": "number", "minimum": 0, "maximum": 1600 },
+        "bottom": { "type": "number", "minimum": 0, "maximum": 1600 },
+        "chromeAnchor": {
+          "type": "string",
+          "enum": ["top_toolbar", "bottom_nav_bar", "bottom_right_pip", "left_sidebar", "right_sidebar", "feed_below_fold"]
+        }
+      }
+    },
+    "BoundsPct": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Draw-on-Glass normalized viewport rectangle (0.0..1.0) independent of DC1 200dpi/270dpi density and 1184x1584 <-> 1584x1184 rotation. Accepts canonical {x, y, w, h} or {x, y, width, height}.",
+      "required": ["x", "y"],
+      "properties": {
+        "x": { "type": "number", "minimum": 0.0, "maximum": 0.95 },
+        "y": { "type": "number", "minimum": 0.0, "maximum": 0.95 },
+        "w": { "type": "number", "minimum": 0.05, "maximum": 1.0 },
+        "h": { "type": "number", "minimum": 0.04, "maximum": 1.0 },
+        "width": { "type": "number", "minimum": 0.05, "maximum": 1.0 },
+        "height": { "type": "number", "minimum": 0.04, "maximum": 1.0 }
+      },
+      "oneOf": [
+        { "required": ["w", "h"], "not": { "anyOf": [{ "required": ["width"] }, { "required": ["height"] }] } },
+        { "required": ["width", "height"], "not": { "anyOf": [{ "required": ["w"] }, { "required": ["h"] }] } }
+      ]
+    },
+    "SpatialPlacement": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["layoutMode"],
+      "description": "Draw-on-Glass normalized spatial placement + optional Display-0 Accessibility semantic anchor.",
+      "properties": {
+        "layoutMode": {
+          "type": "string",
+          "enum": [
+            "floating_card",
+            "full_bleed_overlay",
+            "docked_margin_right",
+            "docked_margin_bottom",
+            "pill_minimizable",
+            "modal_sheet"
+          ]
+        },
+        "boundsPct": { "$ref": "#/$defs/BoundsPct" },
+        "boundsDp": { "$ref": "#/$defs/BoundsDp" },
+        "a11yAnchor": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["selector", "relation"],
+          "properties": {
+            "selector": { "$ref": "#/$defs/SemanticSelector" },
+            "relation": {
+              "type": "string",
+              "enum": ["over", "above", "below", "left_of", "right_of", "docked_margin_right", "docked_margin_bottom"]
+            },
+            "fallbackToBoundsPct": { "type": "boolean", "default": true }
+          }
+        },
+        "semanticRegionLabel": { "type": "string", "maxLength": 48 },
+        "draggable": { "type": "boolean", "default": true },
+        "minimizable": { "type": "boolean", "default": true },
+        "snapToEdges": { "type": "boolean", "default": true },
+        "avoidSystemBars": { "type": "boolean", "default": true },
+        "orientationAdaptive": { "type": "boolean", "default": true },
+        "lockedByUserGesture": {
+          "type": "boolean",
+          "default": false,
+          "description": "Set true once placed via Draw-on-Glass so future AI refinement prompts never overwrite user spatial geometry."
+        }
+      }
+    },
+    "TaintLevel": {
+      "type": "string",
+      "enum": ["PUBLIC", "APP_CONTEXT", "SENSITIVE_PERSONAL", "HIGH_SENSITIVITY", "RESTRICTED_EXCLUDED"],
+      "description": "5-level monotonic information-flow confidentiality lattice (T0=PUBLIC, T1=APP_CONTEXT, T2=SENSITIVE_PERSONAL, T3=HIGH_SENSITIVITY, T4=RESTRICTED_EXCLUDED) aligned with SOLOS-UIO-06 and enforced by SolShimVerifier and CrossAppPipeEngine."
+    },
+    "DataSourceTaint": {
+      "type": "string",
+      "enum": [
+        "screen_a11y_text",
+        "document_region_crop",
+        "voice_transcript",
+        "stylus_ink_ocr",
+        "memory_vault_entry",
+        "media_metadata",
+        "clipboard_text",
+        "notification_summary"
+      ]
+    },
+    "SinkKind": {
+      "type": "string",
+      "enum": [
+        "in_app_overlay_only",
+        "in_app_draft_reply",
+        "memory_vault",
+        "anki_intent",
+        "todoist_api_v1",
+        "calendar_contract_intent",
+        "markdown_vault",
+        "android_share_intent",
+        "clipboard_ttl"
+      ]
+    },
+    "DataFlowPolicy": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "taintLevel",
+        "allowExternalExfiltration",
+        "excludeBankingAndAuth",
+        "forbidFlagSecureCapture",
+        "forbidLockscreenRead",
+        "stripPasswordAndOtpFields",
+        "requireVisualStagingForExternalWrites",
+        "taintRules",
+        "nutritionLabel"
+      ],
+      "description": "Zero-trust OS information-flow policy preventing untrusted exfiltration and protecting sensitive apps/surfaces.",
+      "properties": {
+        "taintLevel": { "$ref": "#/$defs/TaintLevel" },
+        "allowExternalExfiltration": {
+          "const": false,
+          "description": "Hard invariant: arbitrary/unlisted external HTTP exfiltration or telemetry is permanently forbidden."
+        },
+        "excludeBankingAndAuth": {
+          "const": true,
+          "description": "Hard OS invariant: banking, finance, password managers, 2FA/authenticators, and medical lockouts are excluded at the platform boundary."
+        },
+        "forbidFlagSecureCapture": {
+          "const": true,
+          "description": "Hard OS invariant: never read or capture Display windows marked WindowManager.LayoutParams.FLAG_SECURE."
+        },
+        "forbidLockscreenRead": {
+          "const": true,
+          "description": "Hard OS invariant: redact personal views, memory briefings, and pipes whenever Keyguard is locked."
+        },
+        "stripPasswordAndOtpFields": {
+          "const": true,
+          "description": "SemanticScreenReader drops isPassword() nodes and 6-8 digit OTP/card patterns before constructing ScreenSnapshot."
+        },
+        "trustOrigin": {
+          "type": "string",
+          "enum": ["TRUSTED_USER", "UNTRUSTED_EXTERNAL"],
+          "default": "UNTRUSTED_EXTERNAL",
+          "description": "Integrity axis of the dual-axis taint lattice (separates user-authored voice/ink from untrusted third-party screen text to defeat indirect prompt injection)."
+        },
+        "lockControlPlaneSlots": {
+          "type": "boolean",
+          "const": true,
+          "default": true,
+          "description": "Hard anti-prompt-injection invariant: URIs, sink target packages, recipients, and selectors are statically pinned in the Control Plane and can NEVER be overwritten by untrusted Data-Plane screen text."
+        },
+        "astDerivedNutritionLabel": {
+          "type": "boolean",
+          "default": true,
+          "description": "SolShimVerifier verifies/computes nutritionLabel directly from the declarative AST rather than trusting free-form AI prose."
+        },
+        "excludedPackageCategories": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": ["banking_finance", "password_manager", "authenticator_2fa", "health_medical", "drm_protected", "system_keyguard"]
+          },
+          "uniqueItems": true,
+          "default": ["banking_finance", "password_manager", "authenticator_2fa", "health_medical", "system_keyguard"]
+        },
+        "requireVisualStagingForExternalWrites": { "type": "boolean", "default": true },
+        "requireExplicitConsentForCrossAppPipe": { "type": "boolean", "default": true },
+        "taintRules": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 8,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["source", "taintLevel", "allowedSinks", "requireUserConfirm"],
+            "properties": {
+              "source": { "$ref": "#/$defs/DataSourceTaint" },
+              "taintLevel": { "$ref": "#/$defs/TaintLevel" },
+              "allowedSinks": {
+                "type": "array",
+                "minItems": 1,
+                "maxItems": 6,
+                "uniqueItems": true,
+                "items": { "$ref": "#/$defs/SinkKind" }
+              },
+              "forbiddenSinks": {
+                "type": "array",
+                "maxItems": 6,
+                "uniqueItems": true,
+                "items": {
+                  "type": "string",
+                  "enum": ["unlisted_http", "untrusted_intent", "background_silent_upload", "third_party_analytics", "raw_clipboard_broadcast"]
+                }
+              },
+              "maxPayloadBytes": { "type": "integer", "minimum": 128, "maximum": 65536 },
+              "requireUserConfirm": { "type": "boolean" }
+            }
+          }
+        },
+        "nutritionLabel": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["reads", "writes", "network"],
+          "description": "Human-readable Capability & Data-Flow Nutrition Label displayed before enabling or pinning.",
+          "properties": {
+            "reads": { "type": "string", "minLength": 2, "maxLength": 140 },
+            "writes": { "type": "string", "minLength": 2, "maxLength": 140 },
+            "network": { "type": "string", "minLength": 2, "maxLength": 140 },
+            "undoable": { "type": "boolean", "default": true },
+            "undoScope": {
+              "type": "string",
+              "enum": ["local_record_only", "remote_reversible", "not_applicable"],
+              "description": "Explicitly distinguishes local-only audit/vault undo from verified remote API rollback."
+            }
+          }
+        },
+        "auditLogRetentionDays": { "type": "integer", "minimum": 1, "maximum": 90, "default": 30 },
+        "allowOneTapUndo": { "type": "boolean", "default": true }
+      }
+    },
+    "MemoryEntityType": {
+      "type": "string",
+      "enum": ["person", "project", "book", "note", "commitment", "task", "flashcard", "document"]
+    },
+    "MemoryVaultBindings": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["vaultVersion", "storageMode", "forbidCloudSyncWithoutOptIn"],
+      "properties": {
+        "vaultVersion": { "type": "string", "enum": ["memory_vault/1.0", "2.0.0"] },
+        "storageMode": {
+          "type": "string",
+          "enum": ["local_first_encrypted", "local_private_nobackup"],
+          "description": "'local_first_encrypted' requires AndroidKeyStore AES-256-GCM at rest (Tier B/C); 'local_private_nobackup' honestly declares Tier-A app-private getNoBackupFilesDir() storage."
+        },
+        "forbidCloudSyncWithoutOptIn": { "const": true },
+        "reads": {
+          "type": "array",
+          "maxItems": 4,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["entityTypes", "matchBy"],
+            "properties": {
+              "entityTypes": {
+                "type": "array",
+                "minItems": 1,
+                "maxItems": 8,
+                "uniqueItems": true,
+                "items": { "$ref": "#/$defs/MemoryEntityType" }
+              },
+              "matchBy": {
+                "type": "string",
+                "enum": ["active_participant", "active_package", "document_uri", "keyword", "recent"]
+              },
+              "maxResults": { "type": "integer", "minimum": 1, "maximum": 12, "default": 5 }
+            }
+          }
+        },
+        "writes": {
+          "type": "array",
+          "maxItems": 4,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["entityType", "mergeStrategy", "requireConsent", "undoable"],
+            "properties": {
+              "entityType": { "$ref": "#/$defs/MemoryEntityType" },
+              "mergeStrategy": {
+                "type": "string",
+                "enum": ["append_note", "upsert_entity", "add_commitment", "append_highlight", "anchor_document_page"]
+              },
+              "requireConsent": { "type": "boolean", "default": true },
+              "undoable": { "const": true }
+            }
+          }
+        }
+      }
+    },
+    "InputModality": {
+      "oneOf": [
+        { "$ref": "#/$defs/InputVoiceCommander" },
+        { "$ref": "#/$defs/InputSpatialLasso" },
+        { "$ref": "#/$defs/InputInkChecklistModal" },
+        { "$ref": "#/$defs/InputMacroSequence" },
+        { "$ref": "#/$defs/InputMicroForm" }
+      ]
+    },
+    "InputVoiceCommander": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "modality",
+        "title",
+        "speechBackend",
+        "requireVisualStaging",
+        "allowOneTapUndo",
+        "allowedMutationOps"
+      ],
+      "properties": {
+        "modality": { "const": "voice_commander" },
+        "title": { "type": "string", "minLength": 1, "maxLength": 48 },
+        "placeholder": { "type": "string", "maxLength": 140 },
+        "speechBackend": {
+          "type": "string",
+          "enum": ["on_device_speech", "android_speech_recognizer", "web_speech_or_simulated"]
+        },
+        "requireVisualStaging": {
+          "const": true,
+          "description": "Every parsed voice action plan must render a 2-second Visual Staging Plan before Apply."
+        },
+        "allowOneTapUndo": { "const": true },
+        "confidenceThreshold": { "type": "number", "minimum": 0.5, "maximum": 1.0, "default": 0.72 },
+        "maxStepsPerPlan": { "type": "integer", "minimum": 1, "maximum": 8, "default": 6 },
+        "allowedMutationOps": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 10,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "enum": [
+              "reschedule_event",
+              "create_event",
+              "create_task",
+              "defer_task",
+              "archive_email",
+              "draft_reply",
+              "send_ping",
+              "queue_playlist",
+              "set_timer",
+              "append_note",
+              "run_pipe"
+            ]
+          }
+        },
+        "exampleCommands": {
+          "type": "array",
+          "maxItems": 6,
+          "items": { "type": "string", "maxLength": 160 }
+        },
+        "spatialPlacement": { "$ref": "#/$defs/SpatialPlacement" },
+        "liveControls": { "$ref": "#/$defs/LiveControlsList" }
+      }
+    },
+    "InputSpatialLasso": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["modality", "title", "selectionGesture", "maxSelectedItems", "batchActions"],
+      "properties": {
+        "modality": { "const": "spatial_lasso" },
+        "title": { "type": "string", "minLength": 1, "maxLength": 48 },
+        "selectionGesture": { "type": "string", "enum": ["stylus_lasso", "drag_rect", "tap_multi"] },
+        "targetItemSelector": { "$ref": "#/$defs/SemanticSelector" },
+        "maxSelectedItems": { "type": "integer", "minimum": 1, "maximum": 50, "default": 20 },
+        "requireVisualStaging": { "type": "boolean", "default": true },
+        "batchActions": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 6,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["id", "label", "undoable", "steps"],
+            "properties": {
+              "id": { "type": "string", "pattern": "^[a-z][a-z0-9_]{1,31}$" },
+              "label": { "type": "string", "minLength": 1, "maxLength": 28 },
+              "icon": { "type": "string", "maxLength": 24 },
+              "confirmRequired": { "type": "boolean", "default": true },
+              "undoable": { "type": "boolean", "default": true },
+              "steps": {
+                "type": "array",
+                "minItems": 1,
+                "maxItems": 6,
+                "items": { "$ref": "#/$defs/MacroStep" }
+              }
+            }
+          }
+        },
+        "spatialPlacement": { "$ref": "#/$defs/SpatialPlacement" },
+        "liveControls": { "$ref": "#/$defs/LiveControlsList" }
+      }
+    },
+    "InputInkChecklistModal": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["modality", "title", "paperStyle", "stylus", "pipeline", "dispatch"],
+      "properties": {
+        "modality": { "const": "ink_checklist_modal" },
+        "touchPassthrough": { "const": false, "default": false },
+        "title": { "type": "string", "minLength": 1, "maxLength": 48 },
+        "placement": { "type": "string", "enum": ["centered_modal", "docked_margin_right", "bottom_sheet"], "default": "centered_modal" },
+        "paperStyle": { "$ref": "#/$defs/InkPaperStyle" },
+        "stylus": { "$ref": "#/$defs/InkStylusConfig" },
+        "pipeline": { "$ref": "#/$defs/InkPipelineConfig" },
+        "dispatch": { "$ref": "#/$defs/InkDispatchConfig" },
+        "spatialPlacement": { "$ref": "#/$defs/SpatialPlacement" },
+        "liveControls": { "$ref": "#/$defs/LiveControlsList" }
+      }
+    },
+    "InputMacroSequence": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["modality", "title", "summaryBadge", "steps"],
+      "properties": {
+        "modality": { "const": "macro_sequence" },
+        "title": { "type": "string", "minLength": 1, "maxLength": 48 },
+        "summaryBadge": { "type": "string", "minLength": 1, "maxLength": 24 },
+        "triggerChord": { "type": "string", "maxLength": 32 },
+        "timeoutMs": { "type": "integer", "minimum": 500, "maximum": 30000, "default": 8000 },
+        "rollbackOnDisable": { "type": "boolean", "default": true },
+        "requireVisualStaging": { "type": "boolean", "default": true },
+        "steps": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 16,
+          "items": { "$ref": "#/$defs/MacroStep" }
+        },
+        "liveControls": { "$ref": "#/$defs/LiveControlsList" }
+      }
+    },
+    "InputMicroForm": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["modality", "title", "fields", "persistKey", "submitAction"],
+      "properties": {
+        "modality": { "const": "micro_form" },
+        "title": { "type": "string", "minLength": 1, "maxLength": 48 },
+        "presets": { "type": "array", "items": { "type": "string", "maxLength": 96 }, "maxItems": 8 },
+        "fields": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 8,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["key", "label", "fieldType"],
+            "properties": {
+              "key": { "type": "string", "pattern": "^[a-z][a-z0-9_]{1,31}$" },
+              "label": { "type": "string", "maxLength": 32 },
+              "fieldType": { "type": "string", "enum": ["text", "multiline", "chips", "toggle", "number", "time_slot"] },
+              "defaultValue": { "type": ["string", "number", "boolean"] },
+              "options": { "type": "array", "items": { "type": "string", "maxLength": 32 }, "maxItems": 8 }
+            }
+          }
+        },
+        "persistKey": { "type": "string", "pattern": "^[a-z][a-z0-9_.-]{1,47}$" },
+        "allowStylusInk": { "type": "boolean", "default": false },
+        "onOpenSteps": { "type": "array", "maxItems": 6, "items": { "$ref": "#/$defs/MacroStep" } },
+        "submitAction": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["label", "steps"],
+          "properties": {
+            "label": { "type": "string", "maxLength": 24 },
+            "dismissAfterSubmit": { "type": "boolean", "default": true },
+            "steps": { "type": "array", "minItems": 1, "maxItems": 8, "items": { "$ref": "#/$defs/MacroStep" } }
+          }
+        },
+        "spatialPlacement": { "$ref": "#/$defs/SpatialPlacement" },
+        "liveControls": { "$ref": "#/$defs/LiveControlsList" }
+      }
+    },
+    "ViewTransform": {
+      "oneOf": [
+        { "$ref": "#/$defs/ViewDecisionCard" },
+        { "$ref": "#/$defs/ViewContextBriefing" },
+        { "$ref": "#/$defs/ViewConceptMap" },
+        { "$ref": "#/$defs/ViewFreeBlocks" },
+        { "$ref": "#/$defs/ViewRedlineDiffLens" },
+        { "$ref": "#/$defs/ViewPaperMat" },
+        { "$ref": "#/$defs/ViewLightRing" },
+        { "$ref": "#/$defs/ViewFocusMask" },
+        { "$ref": "#/$defs/ViewOverlayBar" }
+      ]
+    },
+    "ViewRedlineDiffLens": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["viewKind", "title", "semanticMode", "insertionStyle", "deletionStyle"],
+      "description": "Semantic Color-to-Grayscale Diff & Annotation Lens for 8-bit LivePaper: converts color-coded Word Track Changes (red/blue/green), Git PR diffs, or multi-color textbook highlights into crisp monochrome typography, underlines, strikethroughs, hatching, and left-margin author/clause callouts. Accepts canonical 'redline_diff_lens' and archetype alias 'redline_diff'.",
+      "properties": {
+        "viewKind": {
+          "type": "string",
+          "enum": ["redline_diff_lens", "redline_diff"]
+        },
+        "title": { "type": "string", "minLength": 1, "maxLength": 48 },
+        "semanticMode": {
+          "type": "string",
+          "enum": ["word_track_changes", "pdf_highlight_legend", "code_diff_hunks", "priority_badges"]
+        },
+        "insertionStyle": {
+          "type": "string",
+          "enum": ["double_underline_bold", "solid_pill_os900", "bracketed_mono"]
+        },
+        "deletionStyle": {
+          "type": "string",
+          "enum": ["strikethrough_os400", "hatched_box_os150", "collapsed_chip"]
+        },
+        "showAuthorMarginPills": { "type": "boolean", "default": true },
+        "extractObligationsToPipe": { "type": "string", "pattern": "^[a-z][a-z0-9_.-]{2,63}$" },
+        "allowVoiceMarginComment": { "type": "boolean", "default": true },
+        "touchPassthroughOutside": { "const": true, "default": true },
+        "spatialPlacement": { "$ref": "#/$defs/SpatialPlacement" },
+        "liveControls": { "$ref": "#/$defs/LiveControlsList" }
+      }
+    },
+    "ViewDecisionCard": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["viewKind", "title", "maxBullets", "extractDecisionAsk", "suggestDraftReplies"],
+      "properties": {
+        "viewKind": { "const": "decision_card" },
+        "title": { "type": "string", "minLength": 1, "maxLength": 48 },
+        "sourceSelector": { "$ref": "#/$defs/SemanticSelector" },
+        "maxBullets": { "type": "integer", "minimum": 1, "maximum": 5, "default": 3 },
+        "extractDecisionAsk": { "type": "boolean", "default": true },
+        "suggestDraftReplies": { "type": "boolean", "default": true },
+        "maxDraftReplies": { "type": "integer", "minimum": 1, "maximum": 3, "default": 2 },
+        "tonePreset": { "type": "string", "enum": ["concise", "warm", "direct", "executive"], "default": "concise" },
+        "inlineActions": {
+          "type": "array",
+          "maxItems": 4,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "enum": ["accept_draft_reply", "edit_draft_reply", "pipe_to_todoist", "pipe_to_calendar", "archive_thread", "append_memory"]
+          }
+        },
+        "touchPassthroughOutside": { "const": true, "default": true },
+        "spatialPlacement": { "$ref": "#/$defs/SpatialPlacement" },
+        "liveControls": { "$ref": "#/$defs/LiveControlsList" }
+      }
+    },
+    "ViewContextBriefing": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["viewKind", "title", "entityMatchStrategy", "memoryEntityTypes"],
+      "properties": {
+        "viewKind": { "const": "context_briefing" },
+        "title": { "type": "string", "minLength": 1, "maxLength": 48 },
+        "entityMatchStrategy": {
+          "type": "string",
+          "enum": ["participant_name", "calendar_attendee", "sender_header", "active_title"]
+        },
+        "memoryEntityTypes": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 5,
+          "uniqueItems": true,
+          "items": { "$ref": "#/$defs/MemoryEntityType" }
+        },
+        "maxHistoryItems": { "type": "integer", "minimum": 1, "maximum": 8, "default": 4 },
+        "showOpenCommitments": { "type": "boolean", "default": true },
+        "allowQuickMemoryAppend": { "type": "boolean", "default": true },
+        "touchPassthroughOutside": { "const": true, "default": true },
+        "spatialPlacement": { "$ref": "#/$defs/SpatialPlacement" },
+        "liveControls": { "$ref": "#/$defs/LiveControlsList" }
+      }
+    },
+    "ViewConceptMap": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["viewKind", "title", "sourceKind", "maxNodes", "layoutAlgorithm"],
+      "properties": {
+        "viewKind": { "const": "concept_map" },
+        "title": { "type": "string", "minLength": 1, "maxLength": 48 },
+        "sourceKind": { "type": "string", "enum": ["active_page_text", "selected_passage", "chat_response"] },
+        "maxNodes": { "type": "integer", "minimum": 3, "maximum": 12, "default": 7 },
+        "maxEdges": { "type": "integer", "minimum": 2, "maximum": 20, "default": 10 },
+        "layoutAlgorithm": { "type": "string", "enum": ["hierarchical_mono", "radial_mono", "claim_tree"] },
+        "showKeyClaims": { "type": "boolean", "default": true },
+        "claimPipeTarget": { "type": "string", "pattern": "^[a-z][a-z0-9_.-]{2,63}$" },
+        "touchPassthroughOutside": { "const": true, "default": true },
+        "spatialPlacement": { "$ref": "#/$defs/SpatialPlacement" },
+        "liveControls": { "$ref": "#/$defs/LiveControlsList" }
+      }
+    },
+    "ViewFreeBlocks": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["viewKind", "title", "workdayStartLocal", "workdayEndLocal", "minBlockMinutes"],
+      "properties": {
+        "viewKind": { "const": "free_blocks" },
+        "title": { "type": "string", "minLength": 1, "maxLength": 48 },
+        "workdayStartLocal": { "type": "string", "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$" },
+        "workdayEndLocal": { "type": "string", "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$" },
+        "minBlockMinutes": { "type": "integer", "minimum": 15, "maximum": 240, "default": 60 },
+        "maxBlocksShown": { "type": "integer", "minimum": 1, "maximum": 8, "default": 4 },
+        "defaultReserveLabel": { "type": "string", "maxLength": 48, "default": "Deep Work Focus" },
+        "allowOneTapReserve": { "type": "boolean", "default": true },
+        "hideBusyGridNoise": { "type": "boolean", "default": true },
+        "touchPassthroughOutside": { "const": true, "default": true },
+        "spatialPlacement": { "$ref": "#/$defs/SpatialPlacement" },
+        "liveControls": { "$ref": "#/$defs/LiveControlsList" }
+      }
+    },
+    "ViewPaperMat": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["viewKind", "fillToken", "opacity", "touchPassthrough"],
+      "properties": {
+        "viewKind": { "const": "paper_mat" },
+        "maskRegion": {
+          "type": "string",
+          "enum": [
+            "custom_rect",
+            "bottom_right_pip",
+            "top_toolbar",
+            "top_ribbon",
+            "bottom_nav_bar",
+            "left_sidebar",
+            "right_sidebar",
+            "sidebar_and_badges",
+            "feed_below_fold",
+            "lower_backlog",
+            "recommendations_feed",
+            "bottom_half",
+            "top_and_bottom_chrome",
+            "top_bottom_chrome"
+          ]
+        },
+        "fillToken": { "$ref": "#/$defs/SolOsGrayscaleColor" },
+        "opacity": { "type": "number", "minimum": 0.4, "maximum": 1.0, "default": 0.98 },
+        "headline": { "type": "string", "maxLength": 64 },
+        "allowLiftPeek": { "type": "boolean", "default": true },
+        "touchPassthrough": { "type": "boolean" },
+        "spatialPlacement": { "$ref": "#/$defs/SpatialPlacement" },
+        "liveControls": { "$ref": "#/$defs/LiveControlsList" }
+      }
+    },
+    "ViewLightRing": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["viewKind", "touchPassthrough", "thicknessDp", "fillToken", "opacity"],
+      "properties": {
+        "viewKind": { "const": "light_ring" },
+        "touchPassthrough": { "const": true },
+        "thicknessDp": { "type": "number", "minimum": 12, "maximum": 120 },
+        "minThicknessDp": { "type": "number", "minimum": 8, "maximum": 64, "default": 16 },
+        "maxThicknessDp": { "type": "number", "minimum": 32, "maximum": 144, "default": 96 },
+        "edgeMultipliers": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "top": { "type": "number", "minimum": 0, "maximum": 2.5, "default": 1.0 },
+            "bottom": { "type": "number", "minimum": 0, "maximum": 2.5, "default": 1.0 },
+            "left": { "type": "number", "minimum": 0, "maximum": 2.5, "default": 1.0 },
+            "right": { "type": "number", "minimum": 0, "maximum": 2.5, "default": 1.0 }
+          }
+        },
+        "archCutoutDp": { "type": "number", "minimum": 0, "maximum": 144, "default": 0 },
+        "innerCornerRadiusDp": { "type": "number", "minimum": 0, "maximum": 64, "default": 24 },
+        "innerFeatherDp": { "type": "number", "minimum": 0, "maximum": 48, "default": 0 },
+        "fillToken": { "type": "string", "enum": ["--os-0", "#FFFFFF", "--os-50", "#F7F7F7"] },
+        "innerStrokeToken": { "$ref": "#/$defs/SolOsGrayscaleColor" },
+        "opacity": { "type": "number", "minimum": 0.2, "maximum": 1.0 },
+        "opticalRampMs": { "type": "integer", "minimum": 0, "maximum": 600, "default": 300 },
+        "frontlight": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "boostBrightness": { "type": "boolean", "default": true },
+            "targetBrightness": { "type": "number", "minimum": 0.1, "maximum": 1.0, "default": 1.0 },
+            "preferPaperWhiteFrontlight": { "type": "boolean", "default": true },
+            "amberRateTarget": { "type": "integer", "minimum": 256, "maximum": 511, "default": 256 }
+          }
+        },
+        "liveControls": { "$ref": "#/$defs/LiveControlsList" }
+      }
+    },
+    "ViewFocusMask": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["viewKind", "maskKind", "maskRegion", "fillToken", "opacity", "touchPassthrough"],
+      "properties": {
+        "viewKind": { "const": "focus_mask" },
+        "maskKind": {
+          "type": "string",
+          "enum": ["paper_mat", "privacy_curtain", "reading_ruler", "distraction_blinder", "hide_self_view", "hide_sidebar", "answer_mask", "answer_reveal_mask", "dim_veil", "peripheral_dim", "vip_curtain"]
+        },
+        "maskRegion": {
+          "type": "string",
+          "enum": [
+            "full",
+            "top_half",
+            "bottom_half",
+            "bottom_third",
+            "center_band",
+            "bottom_right_pip",
+            "peripheral_vignette",
+            "peripheral_edges",
+            "top_and_bottom_chrome",
+            "top_bottom_chrome",
+            "top_toolbar",
+            "top_ribbon",
+            "bottom_nav_bar",
+            "sidebar_and_badges",
+            "feed_below_fold",
+            "lower_backlog",
+            "recommendations_feed",
+            "custom_rect"
+          ]
+        },
+        "boundsDp": { "$ref": "#/$defs/BoundsDp" },
+        "fillToken": { "$ref": "#/$defs/SolOsGrayscaleColor" },
+        "opacity": { "type": "number", "minimum": 0.05, "maximum": 1.0 },
+        "windowHeightDp": { "type": "integer", "minimum": 40, "maximum": 480 },
+        "headline": { "type": "string", "maxLength": 64 },
+        "subtext": { "type": "string", "maxLength": 120 },
+        "vipAllowlist": { "type": "array", "items": { "type": "string", "maxLength": 96 }, "maxItems": 24 },
+        "draggable": { "type": "boolean", "default": false },
+        "touchPassthrough": { "type": "boolean" },
+        "tapToDismiss": { "type": "boolean", "default": false },
+        "companionSteps": { "type": "array", "maxItems": 6, "items": { "$ref": "#/$defs/MacroStep" } },
+        "spatialPlacement": { "$ref": "#/$defs/SpatialPlacement" },
+        "liveControls": { "$ref": "#/$defs/LiveControlsList" }
+      }
+    },
+    "ViewOverlayBar": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["viewKind", "position", "mode", "labelPrefix"],
+      "properties": {
+        "viewKind": { "const": "overlay_bar" },
+        "position": { "type": "string", "enum": ["top_pill", "bottom_pill", "top_strip", "bottom_strip", "bottom_bar", "floating_corner"] },
+        "mode": { "type": "string", "enum": ["call_timer", "pomodoro", "reading_pacer", "meeting_countdown", "card_pace", "sleep_fade", "sleep_timer", "daily_goal", "podcast_controls", "stopwatch_or_sprint", "custom_hud"] },
+        "labelPrefix": { "type": "string", "minLength": 1, "maxLength": 36 },
+        "durationMinutes": { "type": "integer", "minimum": 1, "maximum": 240 },
+        "warnRemainingMinutes": { "type": "integer", "minimum": 0, "maximum": 60 },
+        "showControls": { "type": "boolean", "default": true },
+        "draggable": { "type": "boolean", "default": true },
+        "touchPassthroughOutside": { "const": true },
+        "onCompleteSteps": { "type": "array", "maxItems": 8, "items": { "$ref": "#/$defs/MacroStep" } },
+        "spatialPlacement": { "$ref": "#/$defs/SpatialPlacement" },
+        "liveControls": { "$ref": "#/$defs/LiveControlsList" }
+      }
+    },
+    "MicroAppletSandboxBudget": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "forbidEval",
+        "forbidBytecodeAndWebView",
+        "forbidFullScreenTouchHijack",
+        "forbidDirectNetwork",
+        "humanTriggeredWritesOnly",
+        "maxStateVars",
+        "maxWidgets",
+        "maxReducerDurationMs",
+        "maxCardWidthDp",
+        "maxCardHeightDp"
+      ],
+      "description": "Strict deterministic resource and security envelope verified statically by SolShimVerifier before mounting any MicroApplet.",
+      "properties": {
+        "forbidEval": { "const": true },
+        "forbidBytecodeAndWebView": { "const": true },
+        "forbidFullScreenTouchHijack": { "const": true },
+        "forbidDirectNetwork": { "const": true },
+        "humanTriggeredWritesOnly": { "const": true },
+        "maxStateVars": { "type": "integer", "minimum": 1, "maximum": 20, "default": 20 },
+        "maxWidgets": { "type": "integer", "minimum": 1, "maximum": 32, "default": 32 },
+        "maxReducerDurationMs": { "type": "integer", "minimum": 5, "maximum": 100, "default": 100 },
+        "maxCardWidthDp": { "type": "integer", "minimum": 120, "maximum": 420, "default": 340 },
+        "maxCardHeightDp": { "type": "integer", "minimum": 80, "maximum": 360, "default": 280 },
+        "maxStateBytes": { "type": "integer", "minimum": 256, "maximum": 4096, "default": 4096 },
+        "maxViewportAreaPct": { "type": "number", "minimum": 0.05, "maximum": 0.35, "default": 0.30 },
+        "forbidExternalBridgesInTimers": { "const": true, "default": true },
+        "maxTimerIntervalMs": { "type": "integer", "minimum": 250, "maximum": 60000 }
+      }
+    },
+    "MicroAppletStateValue": {
+      "oneOf": [
+        { "type": "string", "maxLength": 240 },
+        { "type": "number" },
+        { "type": "boolean" },
+        {
+          "type": "array",
+          "maxItems": 32,
+          "items": {
+            "oneOf": [
+              { "type": "string", "maxLength": 120 },
+              { "type": "number" },
+              { "type": "boolean" }
+            ]
+          }
+        }
+      ]
+    },
+    "MicroAppletReducerOp": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["op"],
+      "properties": {
+        "op": {
+          "type": "string",
+          "enum": ["set", "increment", "decrement", "toggle", "clamp", "append_history", "reset", "emit_bridge"]
+        },
+        "targetVar": { "type": "string", "pattern": "^[a-z][a-zA-Z0-9_]{0,31}$" },
+        "fromVar": { "type": "string", "pattern": "^[a-z][a-zA-Z0-9_]{0,31}$" },
+        "value": { "$ref": "#/$defs/MicroAppletStateValue" },
+        "delta": { "type": "number" },
+        "min": { "type": "number" },
+        "max": { "type": "number" },
+        "maxHistory": { "type": "integer", "minimum": 2, "maximum": 32 },
+        "bridgeIntent": { "$ref": "#/$defs/MicroAppletBridgeIntent" },
+        "bridgePayloadTemplate": {
+          "type": "object",
+          "additionalProperties": { "type": ["string", "number", "boolean"] }
+        }
+      }
+    },
+    "MicroAppletBridgeIntent": {
+      "type": "string",
+      "enum": [
+        "media.seek",
+        "media.set_tempo",
+        "media.play_pause",
+        "anki.synthesize_mnemonic",
+        "anki.next_card",
+        "pipe.capture_todoist",
+        "pipe.append_memory",
+        "chat.inject_prompt",
+        "host.toast",
+        "host.clipboard",
+        "media_seek_ab",
+        "media_set_tempo",
+        "media_play_pause",
+        "pipe_to_todoist",
+        "pipe_to_anki",
+        "append_memory_vault",
+        "inject_chat_prompt",
+        "toast"
+      ]
+    },
+    "MicroAppletAction": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "reducers"],
+      "properties": {
+        "id": { "type": "string", "pattern": "^[a-z][a-z0-9_]{1,31}$" },
+        "label": { "type": "string", "maxLength": 28 },
+        "reducers": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 8,
+          "items": { "$ref": "#/$defs/MicroAppletReducerOp" }
+        }
+      }
+    },
+    "MicroAppletComputed": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "op", "inputs"],
+      "properties": {
+        "id": { "type": "string", "pattern": "^[a-z][a-zA-Z0-9_]{1,31}$" },
+        "op": {
+          "type": "string",
+          "enum": ["format_template", "format_mmss", "avg", "max", "min", "count", "gt", "lt", "diff", "ratio_pct"]
+        },
+        "inputs": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 4,
+          "items": { "type": "string", "maxLength": 32 }
+        },
+        "template": { "type": "string", "maxLength": 120 },
+        "threshold": { "type": "number" }
+      }
+    },
+    "MicroAppletWidget": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "type"],
+      "properties": {
+        "id": { "type": "string", "pattern": "^[a-z][a-z0-9_]{1,31}$" },
+        "type": {
+          "type": "string",
+          "enum": [
+            "metric",
+            "sparkline",
+            "stepper",
+            "slider",
+            "checklist",
+            "segment_bar",
+            "button_row",
+            "waveform_ab",
+            "text",
+            "progress_bar",
+            "divider"
+          ]
+        },
+        "label": { "type": "string", "maxLength": 48 },
+        "bindVar": { "type": "string", "maxLength": 32 },
+        "bindComputed": { "type": "string", "maxLength": 32 },
+        "aVar": { "type": "string", "maxLength": 32 },
+        "bVar": { "type": "string", "maxLength": 32 },
+        "posVar": { "type": "string", "maxLength": 32 },
+        "colorToken": { "$ref": "#/$defs/SolOsGrayscaleColor" },
+        "min": { "type": "number" },
+        "max": { "type": "number" },
+        "step": { "type": "number", "exclusiveMinimum": 0 },
+        "unit": { "type": "string", "maxLength": 12 },
+        "thresholdWarn": { "type": "number" },
+        "options": {
+          "type": "array",
+          "maxItems": 6,
+          "items": {
+            "oneOf": [
+              { "type": "string", "maxLength": 24 },
+              { "type": "number" }
+            ]
+          }
+        },
+        "actionId": { "type": "string", "pattern": "^[a-z][a-z0-9_]{1,31}$" },
+        "buttons": {
+          "type": "array",
+          "maxItems": 4,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["label", "actionId"],
+            "properties": {
+              "label": { "type": "string", "minLength": 1, "maxLength": 24 },
+              "actionId": { "type": "string", "pattern": "^[a-z][a-z0-9_]{1,31}$" },
+              "activeWhenVar": { "type": "string", "maxLength": 32 },
+              "emphasis": { "type": "string", "enum": ["primary", "secondary"], "default": "secondary" }
+            }
+          }
+        }
+      }
+    },
+    "MicroAppletSpec": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "appletId",
+        "title",
+        "runtimeGate",
+        "sandboxBudget",
+        "touchPassthroughOutside",
+        "state",
+        "actions",
+        "widgets"
+      ],
+      "description": "Bounded deterministic declarative state-machine card locked to Sol:OS grayscale physics. Zero eval(), max 20 state vars, max 32 widgets.",
+      "properties": {
+        "appletId": { "type": "string", "pattern": "^[a-z][a-z0-9_.-]{2,63}$" },
+        "title": { "type": "string", "minLength": 1, "maxLength": 48 },
+        "subtitle": { "type": "string", "maxLength": 64 },
+        "runtimeGate": { "const": "v2_bounded_card" },
+        "touchPassthroughOutside": { "const": true },
+        "sandboxBudget": { "$ref": "#/$defs/MicroAppletSandboxBudget" },
+        "spatialPlacement": { "$ref": "#/$defs/SpatialPlacement" },
+        "state": {
+          "type": "object",
+          "maxProperties": 20,
+          "propertyNames": { "pattern": "^[a-z][a-zA-Z0-9_]{0,31}$" },
+          "additionalProperties": { "$ref": "#/$defs/MicroAppletStateValue" }
+        },
+        "computed": {
+          "type": "array",
+          "maxItems": 12,
+          "items": { "$ref": "#/$defs/MicroAppletComputed" }
+        },
+        "actions": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 32,
+          "items": { "$ref": "#/$defs/MicroAppletAction" }
+        },
+        "timers": {
+          "type": "array",
+          "maxItems": 2,
+          "description": "UI-only state tick timers (strictly >= 250ms, forbidden from invoking external bridges).",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["id", "intervalMs", "enabledWhenVar", "actionId"],
+            "properties": {
+              "id": { "type": "string", "pattern": "^[a-z][a-z0-9_]{1,31}$" },
+              "intervalMs": { "type": "integer", "minimum": 250, "maximum": 60000 },
+              "enabledWhenVar": { "type": "string", "pattern": "^[a-z][a-zA-Z0-9_]{0,31}$" },
+              "actionId": { "type": "string", "pattern": "^[a-z][a-z0-9_]{1,31}$" }
+            }
+          }
+        },
+        "widgets": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 32,
+          "items": { "$ref": "#/$defs/MicroAppletWidget" }
+        },
+        "allowedBridges": {
+          "type": "array",
+          "maxItems": 6,
+          "uniqueItems": true,
+          "items": { "$ref": "#/$defs/MicroAppletBridgeIntent" }
+        },
+        "liveControls": { "$ref": "#/$defs/LiveControlsList" }
+      }
+    },
+    "OutputPipeSpec": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["pipeId", "name", "sourceAdapter", "entityExtractor", "consentPolicy", "sinks"],
+      "description": "Declarative Cross-App Data Pipe: sourceAdapter -> entityExtractor -> consentPolicy -> sinks[] + optional memoryVaultBindings.",
+      "properties": {
+        "pipeId": { "type": "string", "pattern": "^[a-z][a-z0-9_.-]{2,63}$" },
+        "name": { "type": "string", "minLength": 2, "maxLength": 64 },
+        "sourceAdapter": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["kind", "taintLabel"],
+          "properties": {
+            "kind": {
+              "type": "string",
+              "enum": [
+                "semantic_screen_reader",
+                "a11y_selection",
+                "document_region_crop",
+                "clipboard_fallback",
+                "ink_ocr_bundle",
+                "micro_applet_event",
+                "voice_transcript",
+                "media_session",
+                "notification_event"
+              ]
+            },
+            "documentAnchor": {
+              "type": "object",
+              "additionalProperties": false,
+              "description": "Optional page/clause/pixel-crop anchor for opaque SurfaceView/Canvas PDF textbooks and Word documents.",
+              "properties": {
+                "capturePixelCropPng": { "type": "boolean", "default": true },
+                "cropFormat": { "type": "string", "enum": ["png_grayscale_8bit"], "default": "png_grayscale_8bit" },
+                "includeDocumentUri": { "type": "boolean", "default": true },
+                "includePageOrClauseRef": { "type": "boolean", "default": true }
+              }
+            },
+            "sourcePackages": {
+              "type": "array",
+              "maxItems": 8,
+              "uniqueItems": true,
+              "items": { "type": "string", "pattern": "^[a-zA-Z][a-zA-Z0-9_]*(\\.[a-zA-Z][a-zA-Z0-9_]*)+$" }
+            },
+            "selectors": {
+              "type": "array",
+              "maxItems": 6,
+              "items": { "$ref": "#/$defs/SemanticSelector" }
+            },
+            "fallbackToClipboard": { "type": "boolean", "default": true },
+            "taintLabel": { "$ref": "#/$defs/DataSourceTaint" }
+          }
+        },
+        "entityExtractor": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["mode", "entitySchema", "fields"],
+          "properties": {
+            "mode": {
+              "type": "string",
+              "enum": ["deterministic_regex", "on_device_llm", "hybrid_with_consent", "template_map"]
+            },
+            "entitySchema": {
+              "type": "string",
+              "enum": [
+                "cloze_flashcard",
+                "image_occlusion_card",
+                "todoist_task_batch",
+                "calendar_event_block",
+                "contract_obligation_batch",
+                "person_memory_note",
+                "markdown_clip",
+                "structured_bullets"
+              ]
+            },
+            "redactPiiBeforeCloud": { "type": "boolean", "default": true },
+            "fields": {
+              "type": "array",
+              "minItems": 1,
+              "maxItems": 12,
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["key", "label", "required", "editableInStaging"],
+                "properties": {
+                  "key": { "type": "string", "pattern": "^[a-z][a-z0-9_]{1,31}$" },
+                  "label": { "type": "string", "maxLength": 36 },
+                  "required": { "type": "boolean" },
+                  "editableInStaging": { "type": "boolean", "default": true },
+                  "defaultTemplate": { "type": "string", "maxLength": 160 }
+                }
+              }
+            }
+          }
+        },
+        "consentPolicy": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["mode", "allowFieldEditBeforeSend", "requireUndoHandle", "recordInPipeHistory"],
+          "properties": {
+            "mode": {
+              "type": "string",
+              "enum": ["visual_staging_preview", "explicit_confirm_dialog", "trusted_with_undo_toast"]
+            },
+            "stagingTimeoutHintMs": { "type": "integer", "minimum": 1000, "maximum": 10000 },
+            "allowFieldEditBeforeSend": { "type": "boolean", "default": true },
+            "requireUndoHandle": { "const": true },
+            "recordInPipeHistory": { "const": true }
+          }
+        },
+        "sinks": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 4,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["sinkId", "kind", "payloadMapping", "fallbackKind", "rollbackStrategy"],
+            "properties": {
+              "sinkId": { "type": "string", "pattern": "^[a-z][a-z0-9_.-]{1,47}$" },
+              "kind": { "$ref": "#/$defs/SinkKind" },
+              "targetPackage": {
+                "type": "string",
+                "pattern": "^[a-zA-Z][a-zA-Z0-9_]*(\\.[a-zA-Z][a-zA-Z0-9_]*)+$"
+              },
+              "intentAction": { "type": "string", "maxLength": 96 },
+              "oauthVaultProvider": {
+                "type": "string",
+                "enum": ["todoist", "anki_connect", "notion", "google_calendar"]
+              },
+              "payloadMapping": {
+                "type": "object",
+                "additionalProperties": { "type": "string", "maxLength": 240 }
+              },
+              "fallbackKind": {
+                "type": "string",
+                "enum": ["local_outbox_and_share", "clipboard_ttl", "memory_vault_only"]
+              },
+              "rollbackStrategy": {
+                "type": "string",
+                "enum": ["delete_created_record", "archive_local_entry", "revert_memory_revision", "not_applicable_external_intent"]
+              }
+            }
+          }
+        },
+        "memoryVaultBindings": { "$ref": "#/$defs/MemoryVaultBindings" },
+        "liveControls": { "$ref": "#/$defs/LiveControlsList" }
+      }
+    },
+    "InkPaperStyle": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["ruling", "lineSpacingDp"],
+      "properties": {
+        "ruling": { "type": "string", "enum": ["ruled_checklist", "lined_checklist", "dot_grid", "blank"] },
+        "lineSpacingDp": { "type": "integer", "minimum": 24, "maximum": 64, "default": 44 },
+        "showCheckboxMargin": { "type": "boolean", "default": true },
+        "surfaceToken": { "$ref": "#/$defs/SolOsGrayscaleColor" },
+        "ruleLineToken": { "$ref": "#/$defs/SolOsGrayscaleColor" },
+        "inkToken": { "$ref": "#/$defs/SolOsGrayscaleColor" }
+      }
+    },
+    "InkStylusConfig": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["palmRejection", "pressureSensitive", "eraserToolSupport"],
+      "properties": {
+        "palmRejection": { "type": "boolean", "default": true },
+        "pressureSensitive": { "type": "boolean", "default": true },
+        "eraserToolSupport": { "type": "boolean", "default": true },
+        "barrelClutchErase": { "type": "boolean", "default": true },
+        "minStrokeWidthDp": { "type": "number", "minimum": 0.5, "maximum": 4.0, "default": 1.2 },
+        "maxStrokeWidthDp": { "type": "number", "minimum": 1.5, "maximum": 12.0, "default": 4.5 },
+        "allowTouchFallback": { "type": "boolean", "default": true },
+        "slipRollPersist": { "type": "boolean", "default": true }
+      }
+    },
+    "InkPipelineConfig": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["classifyStrokes", "ocrBackend", "spatialDiagramAttachment"],
+      "properties": {
+        "classifyStrokes": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["textVsDiagram", "allowManualLassoOverride"],
+          "properties": {
+            "textVsDiagram": { "type": "boolean", "default": true },
+            "detectCheckboxGlyphs": { "type": "boolean", "default": true },
+            "protectCollinearTextRows": { "type": "boolean", "default": true },
+            "allowManualLassoOverride": { "type": "boolean", "default": true }
+          }
+        },
+        "ocrBackend": { "type": "string", "enum": ["local_heuristic_fallback", "on_device_mlkit", "gemini_vision_hybrid"] },
+        "visualStagingDefault": { "type": "boolean", "default": true },
+        "spatialDiagramAttachment": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["enabled", "distanceMetric", "cropFormat", "cropPaddingDp"],
+          "properties": {
+            "enabled": { "type": "boolean", "default": true },
+            "distanceMetric": { "type": "string", "enum": ["bbox_euclidean_weighted_y", "bbox_min_euclidean", "vertical_band_nearest"] },
+            "cropFormat": { "type": "string", "enum": ["png_grayscale_8bit"] },
+            "cropPaddingDp": { "type": "integer", "minimum": 4, "maximum": 48, "default": 16 },
+            "maxAttachmentWidthPx": { "type": "integer", "minimum": 256, "maximum": 1600, "default": 960 }
+          }
+        }
+      }
+    },
+    "InkDispatchConfig": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["targetAdapter", "fallbackMode", "persistOutboxKey"],
+      "properties": {
+        "targetAdapter": { "type": "string", "enum": ["todoist_api_v1", "todoist_rest_v2", "android_share_intent", "local_notes_kv"] },
+        "authSource": { "type": "string", "enum": ["system_oauth_vault", "local_keystore_token", "none"], "default": "system_oauth_vault" },
+        "uploadAttachmentsAsComments": { "type": "boolean", "default": true },
+        "fallbackMode": { "type": "string", "enum": ["local_outbox_and_share", "clipboard_markdown"] },
+        "persistOutboxKey": { "type": "string", "pattern": "^[a-z][a-z0-9_.-]{1,47}$" }
+      }
+    },
+    "MacroStep": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["op", "params"],
+      "properties": {
+        "op": {
+          "type": "string",
+          "enum": [
+            "set_system_setting",
+            "set_display",
+            "activate_ui",
+            "activate_shim",
+            "deactivate_ui",
+            "read_a11y_node",
+            "read_semantic_screen",
+            "dispatch_a11y_action",
+            "clipboard_copy",
+            "clipboard_read",
+            "media_control",
+            "volume_fade",
+            "notification_filter",
+            "launch_intent",
+            "store_kv_append",
+            "memory_vault_query",
+            "memory_vault_append",
+            "run_output_pipe",
+            "transform_template",
+            "delay_ms",
+            "toast"
+          ]
+        },
+        "outputVar": { "type": "string", "pattern": "^[a-z][a-z0-9_]{1,31}$" },
+        "params": { "type": "object" }
+      }
+    },
+    "UiPrimitive": {
+      "description": "Backwards-compatible v1.0 declarative UI primitive union.",
+      "oneOf": [
+        { "$ref": "#/$defs/UiLightRing" },
+        { "$ref": "#/$defs/UiOverlayBar" },
+        { "$ref": "#/$defs/UiFloatingDrawer" },
+        { "$ref": "#/$defs/UiFocusMask" },
+        { "$ref": "#/$defs/UiInkChecklistModal" },
+        { "$ref": "#/$defs/UiQuickAction" },
+        { "$ref": "#/$defs/UiActionMacro" }
+      ]
+    },
+    "UiLightRing": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["primitive", "touchPassthrough", "thicknessDp", "fillToken", "opacity"],
+      "properties": {
+        "primitive": { "const": "light_ring" },
+        "touchPassthrough": { "const": true },
+        "thicknessDp": { "type": "number", "minimum": 12, "maximum": 120 },
+        "minThicknessDp": { "type": "number", "minimum": 8, "maximum": 64, "default": 16 },
+        "maxThicknessDp": { "type": "number", "minimum": 32, "maximum": 144, "default": 96 },
+        "edgeMultipliers": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "top": { "type": "number", "minimum": 0, "maximum": 2.5, "default": 1.0 },
+            "bottom": { "type": "number", "minimum": 0, "maximum": 2.5, "default": 1.0 },
+            "left": { "type": "number", "minimum": 0, "maximum": 2.5, "default": 1.0 },
+            "right": { "type": "number", "minimum": 0, "maximum": 2.5, "default": 1.0 }
+          }
+        },
+        "archCutoutDp": { "type": "number", "minimum": 0, "maximum": 144, "default": 0 },
+        "innerCornerRadiusDp": { "type": "number", "minimum": 0, "maximum": 64, "default": 24 },
+        "innerFeatherDp": { "type": "number", "minimum": 0, "maximum": 48, "default": 0 },
+        "fillToken": { "type": "string", "enum": ["--os-0", "#FFFFFF", "--os-50", "#F7F7F7"] },
+        "innerStrokeToken": { "$ref": "#/$defs/SolOsGrayscaleColor" },
+        "opacity": { "type": "number", "minimum": 0.2, "maximum": 1.0 },
+        "opticalRampMs": { "type": "integer", "minimum": 0, "maximum": 600, "default": 300 },
+        "frontlight": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "boostBrightness": { "type": "boolean", "default": true },
+            "targetBrightness": { "type": "number", "minimum": 0.1, "maximum": 1.0, "default": 1.0 },
+            "preferPaperWhiteFrontlight": { "type": "boolean", "default": true },
+            "amberRateTarget": { "type": "integer", "minimum": 256, "maximum": 511, "default": 256 }
+          }
+        },
+        "liveControls": { "$ref": "#/$defs/LiveControlsList" }
+      }
+    },
+    "UiOverlayBar": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["primitive", "position", "mode", "labelPrefix"],
+      "properties": {
+        "primitive": { "const": "overlay_bar" },
+        "position": { "type": "string", "enum": ["top_pill", "bottom_pill", "top_strip", "bottom_strip", "bottom_bar", "floating_corner"] },
+        "mode": { "type": "string", "enum": ["call_timer", "pomodoro", "reading_pacer", "meeting_countdown", "card_pace", "sleep_fade", "sleep_timer", "daily_goal", "podcast_controls", "stopwatch_or_sprint", "custom_hud"] },
+        "labelPrefix": { "type": "string", "minLength": 1, "maxLength": 36 },
+        "durationMinutes": { "type": "integer", "minimum": 1, "maximum": 240 },
+        "warnRemainingMinutes": { "type": "integer", "minimum": 0, "maximum": 60 },
+        "showControls": { "type": "boolean", "default": true },
+        "draggable": { "type": "boolean", "default": true },
+        "touchPassthroughOutside": { "const": true },
+        "onCompleteSteps": { "type": "array", "maxItems": 8, "items": { "$ref": "#/$defs/MacroStep" } },
+        "liveControls": { "$ref": "#/$defs/LiveControlsList" }
+      }
+    },
+    "UiFloatingDrawer": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["primitive", "drawerKind", "title", "persistKey"],
+      "properties": {
+        "primitive": { "const": "floating_drawer" },
+        "drawerKind": {
+          "type": "string",
+          "enum": [
+            "meeting_notes",
+            "quick_task",
+            "quick_reply",
+            "inbox_reply_snippets",
+            "quote_clipper",
+            "queue_dock",
+            "prompt_library",
+            "prompt_templates",
+            "agenda_peek",
+            "anki_cloze_builder",
+            "card_scratchpad",
+            "ink_recall_scratchpad",
+            "page_margin_notes",
+            "practice_log",
+            "article_margin_notes",
+            "ai_sketchpad",
+            "code_review_notes",
+            "scratchpad"
+          ]
+        },
+        "anchor": { "type": "string", "enum": ["bottom", "right", "left", "docked_margin_right"], "default": "bottom" },
+        "title": { "type": "string", "minLength": 1, "maxLength": 48 },
+        "placeholder": { "type": "string", "maxLength": 120 },
+        "presets": { "type": "array", "items": { "type": "string", "maxLength": 96 }, "maxItems": 8 },
+        "persistKey": { "type": "string", "pattern": "^[a-z][a-z0-9_.-]{1,47}$" },
+        "allowStylusInk": { "type": "boolean", "default": false },
+        "onOpenSteps": { "type": "array", "maxItems": 6, "items": { "$ref": "#/$defs/MacroStep" } },
+        "liveControls": { "$ref": "#/$defs/LiveControlsList" }
+      }
+    },
+    "UiFocusMask": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["primitive", "maskKind", "maskRegion", "fillToken", "opacity", "touchPassthrough"],
+      "properties": {
+        "primitive": { "const": "focus_mask" },
+        "maskKind": {
+          "type": "string",
+          "enum": ["paper_mat", "privacy_curtain", "reading_ruler", "distraction_blinder", "hide_self_view", "hide_sidebar", "answer_mask", "answer_reveal_mask", "dim_veil", "peripheral_dim", "vip_curtain"]
+        },
+        "maskRegion": {
+          "type": "string",
+          "enum": [
+            "full",
+            "top_half",
+            "bottom_half",
+            "bottom_third",
+            "center_band",
+            "bottom_right_pip",
+            "peripheral_vignette",
+            "peripheral_edges",
+            "top_and_bottom_chrome",
+            "top_bottom_chrome",
+            "top_toolbar",
+            "top_ribbon",
+            "bottom_nav_bar",
+            "sidebar_and_badges",
+            "feed_below_fold",
+            "lower_backlog",
+            "recommendations_feed",
+            "custom_rect"
+          ]
+        },
+        "boundsDp": { "$ref": "#/$defs/BoundsDp" },
+        "fillToken": { "$ref": "#/$defs/SolOsGrayscaleColor" },
+        "opacity": { "type": "number", "minimum": 0.05, "maximum": 1.0 },
+        "headline": { "type": "string", "maxLength": 64 },
+        "subtext": { "type": "string", "maxLength": 120 },
+        "draggable": { "type": "boolean", "default": false },
+        "touchPassthrough": { "type": "boolean" },
+        "tapToDismiss": { "type": "boolean", "default": false },
+        "liveControls": { "$ref": "#/$defs/LiveControlsList" }
+      }
+    },
+    "UiInkChecklistModal": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["primitive", "title", "paperStyle", "stylus", "pipeline", "dispatch"],
+      "properties": {
+        "primitive": { "const": "ink_checklist_modal" },
+        "touchPassthrough": { "const": false, "default": false },
+        "title": { "type": "string", "minLength": 1, "maxLength": 48 },
+        "placement": { "type": "string", "enum": ["centered_modal", "docked_margin_right", "bottom_sheet"], "default": "centered_modal" },
+        "paperStyle": { "$ref": "#/$defs/InkPaperStyle" },
+        "stylus": { "$ref": "#/$defs/InkStylusConfig" },
+        "pipeline": { "$ref": "#/$defs/InkPipelineConfig" },
+        "dispatch": { "$ref": "#/$defs/InkDispatchConfig" },
+        "liveControls": { "$ref": "#/$defs/LiveControlsList" }
+      }
+    },
+    "UiQuickAction": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["primitive", "actionKind"],
+      "properties": {
+        "primitive": { "const": "quick_action" },
+        "actionKind": {
+          "type": "string",
+          "enum": [
+            "android_intent",
+            "voice_capture",
+            "media_action",
+            "media_control",
+            "media_seek_delta",
+            "audio_route",
+            "timestamp_bookmark",
+            "clipboard_capture"
+          ]
+        },
+        "intentAction": { "type": "string", "maxLength": 96 },
+        "intentUri": { "type": "string", "maxLength": 256 },
+        "packageName": { "type": "string", "maxLength": 128 },
+        "mediaAction": { "type": "string", "maxLength": 32 },
+        "persistKey": { "type": "string", "maxLength": 48 },
+        "feedbackToast": { "type": "string", "maxLength": 120 },
+        "liveControls": { "$ref": "#/$defs/LiveControlsList" }
+      }
+    },
+    "UiActionMacro": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["primitive", "summaryBadge", "steps"],
+      "properties": {
+        "primitive": { "type": "string", "enum": ["action_macro", "automation"] },
+        "summaryBadge": { "type": "string", "minLength": 1, "maxLength": 24 },
+        "timeoutMs": { "type": "integer", "minimum": 500, "maximum": 30000, "default": 8000 },
+        "rollbackOnDisable": { "type": "boolean", "default": true },
+        "steps": { "type": "array", "minItems": 1, "maxItems": 16, "items": { "$ref": "#/$defs/MacroStep" } },
+        "liveControls": { "$ref": "#/$defs/LiveControlsList" }
+      }
+    }
+  }
+}

@@ -14,6 +14,7 @@
   <link rel="stylesheet" href="./styles/perm-abc.css" />
   <link rel="stylesheet" href="./styles/perm-de.css" />
   <link rel="stylesheet" href="./styles/ink-checklist.css" />
+  <link rel="stylesheet" href="./styles/io-pillars.css" />
 </head>
 <body class="night-ambience">
   <div class="proto-shell">
@@ -22,8 +23,8 @@
       <div class="proto-brand">
         <div class="proto-brand-mark">DC1</div>
         <div>
-          <div class="proto-brand-title">Sol:OS Contextual Quick Settings</div>
-          <div class="proto-brand-sub">LivePaper 120Hz · 8-Bit Grayscale · 1184×1584</div>
+          <div class="proto-brand-title">Sol:OS Universal App I/O &amp; Contextual QS</div>
+          <div class="proto-brand-sub">LivePaper 120Hz · 8-Bit Grayscale · Input · View · Applet · Pipe</div>
         </div>
       </div>
 
@@ -39,22 +40,36 @@
       </div>
     </header>
 
-    <!-- Active App Switcher + Permutation Tagline + Hero Test Shortcuts -->
-    <section class="proto-subbar" aria-label="Active Foreground App & Hero Tests">
+    <!-- Active App Switcher + 1-Click Flagship 4-Pillar Showcase Strip -->
+    <section class="proto-subbar" aria-label="Active Foreground App & Flagship Showcase">
       <div class="proto-group">
         <span class="proto-label">Active App</span>
         <div class="proto-group" id="proto-app-switcher"></div>
       </div>
 
-      <div class="proto-group">
-        <button class="proto-hero-cta" id="hero-test-zoom-ring" type="button" title="Hero Test #1: Watch 14 lux dark call ramp smoothly into Zoom Light Ring">
-          ✦ Test #1: Zoom Light Ring
+      <div class="proto-showcase-group" aria-label="Flagship DC1 & Universal I/O Pillars">
+        <button class="proto-hero-cta" id="hero-test-zoom-ring" type="button" title="DC1 Optical Hero: 14 lux dark call ramping smoothly into Zoom Light Ring">
+          ✦ #1 Zoom Ring
         </button>
-        <button class="proto-hero-cta" id="hero-test-todoist-ink" type="button" title="Hero Test #2: Todoist Wacom Stylus Ink Checklist → OCR + Diagram Attach">
-          ✦ Test #2: Todoist Ink
+        <button class="proto-hero-cta" id="hero-test-todoist-ink" type="button" title="DC1 Stylus Hero: Todoist Wacom Stylus Ink Checklist → OCR + Diagram Attach">
+          ✦ #2 Todoist Ink
         </button>
-        <button class="proto-hero-cta" id="hero-test-ai-forge" type="button" title="Hero Test #3: Multi-Turn AI Shim Forge + Live Knobs">
-          ✦ Test #3: AI Forge
+        <span class="proto-hero-divider" aria-hidden="true"></span>
+        <button class="proto-hero-cta is-pillar" id="hero-pillar-input" type="button" title="Pillar 1 (INPUT): Voice-to-Action Commander on Calendar/Todoist with Staged Plan + Undo">
+          ✦ Input: Voice
+        </button>
+        <button class="proto-hero-cta is-pillar" id="hero-pillar-view" type="button" title="Pillar 2 (VIEW): Email 3-Bullet Decision Card Lens &amp; Zoom Rachel Context Briefing">
+          ✦ View: Lens
+        </button>
+        <button class="proto-hero-cta is-pillar" id="hero-pillar-applet" type="button" title="Pillar 3 (APPLET): Bounded Spotify A–B Practice Looper / Anki Hesitation Sparkline">
+          ✦ Applet: Looper
+        </button>
+        <button class="proto-hero-cta is-pillar" id="hero-pillar-pipe" type="button" title="Pillar 4 (PIPE): Live Kindle → Anki Cloze Cross-App Output Pipe + Personal Memory Vault">
+          ✦ Pipe: Kindle→Anki
+        </button>
+        <span class="proto-hero-divider" aria-hidden="true"></span>
+        <button class="proto-hero-cta" id="hero-test-ai-forge" type="button" title="Ask Daylight AI 4-Pillar Studio + Draw-on-Glass Spatial Placement">
+          ✦ AI Forge
         </button>
         <button class="proto-hero-cta" id="hero-reset-demo" type="button" title="Reset prototype state to fresh defaults">
           ↺ Reset
@@ -83,7 +98,7 @@
           <!-- Active Simulated Foreground App -->
           <div class="dc1-app-viewport" id="dc1-app-viewport"></div>
 
-          <!-- Executable ShimRuntime Overlay Layer (Light Ring, HUD Bars, Masks, Floating Drawers) -->
+          <!-- Executable ShimRuntime Overlay Layer (Light Ring, HUD Bars, Masks, View Lenses, Bounded MicroApplets) -->
           <div class="dc1-shim-layer" id="dc1-shim-layer"></div>
 
           <!-- Pull-Down Contextual Quick Settings Shade -->
@@ -95,7 +110,7 @@
             </div>
           </aside>
 
-          <!-- Shared Modal Mount (Customize/Swap/AI Studio & Todoist Ink Checklist) -->
+          <!-- Shared Modal Mount (Customize/AI Studio, Ink Checklist, Voice Commander, Pipe Staging, Memory Vault) -->
           <div class="dc1-modal-mount" id="dc1-modal-mount"></div>
 
           <!-- Optical LivePaper Frontlight / Amber Warmth Layer -->
@@ -116,6 +131,12 @@
   <script src="./js/store.js"></script>
   <script src="./js/shim-runtime.js"></script>
   <script src="./js/app-simulator.js"></script>
+
+  <!-- Universal 3rd-Party App I/O Pillar Engines (Input · View · MicroApplet · Output Pipe) -->
+  <script src="./js/io/io-output-engine.js"></script>
+  <script src="./js/io/io-input-engine.js"></script>
+  <script src="./js/io/io-view-engine.js"></script>
+  <script src="./js/io/io-applet-engine.js"></script>
 
   <!-- Shared Modals (Customize/AI Studio + Todoist Stylus Ink Checklist) -->
   <script src="./js/customize-modal.js"></script>

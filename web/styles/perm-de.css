@@ -1389,14 +1389,17 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  gap: 4px;
   min-width: 24px;
   height: 24px;
-  padding: 0 5px;
+  padding: 0 7px;
   border-radius: 6px;
   border: 1px solid var(--os-200, #CCCCCC);
   background: var(--os-50, #F7F7F7);
   color: var(--os-400, #535353);
+  font-family: var(--font-mono, "ABC ROM Mono", ui-monospace, monospace);
   font-size: 10px;
+  font-weight: 600;
   cursor: pointer;
 }
 
@@ -1624,6 +1627,131 @@
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 8px;
+}
+
+/* Wave 3: Draw-on-Glass Spatial Placement & 4-Pillar Studio Controls */
+.sol-cm-dog-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-height: 28px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  border: 1.5px dashed var(--os-900, #1A1A1A);
+  background: var(--os-0, #FFFFFF);
+  color: var(--os-900, #1A1A1A);
+  font-family: var(--font-mono, "ABC ROM Mono", ui-monospace, monospace);
+  font-size: 10px;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background 130ms var(--cm-ease, cubic-bezier(0.22, 0.61, 0.36, 1)),
+              color 130ms var(--cm-ease, cubic-bezier(0.22, 0.61, 0.36, 1)),
+              border-style 130ms ease;
+}
+
+.sol-cm-dog-btn:hover,
+.sol-cm-dog-btn.is-active {
+  border-style: solid;
+  background: var(--os-900, #1A1A1A);
+  color: var(--os-0, #FFFFFF);
+}
+
+.sol-cm-vellum-bar.is-drafting {
+  border-top: 2px dashed var(--os-900, #1A1A1A);
+}
+
+.sol-cm-dog-hint {
+  font-family: var(--font-mono, "ABC ROM Mono", ui-monospace, monospace);
+  font-size: 10px;
+  color: var(--os-400, #535353);
+  line-height: 1.32;
+}
+
+.sol-cm-placement-callout {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 6px 9px;
+  border-radius: 9px;
+  border: 1.5px solid var(--os-900, #1A1A1A);
+  background: var(--os-50, #F7F7F7);
+  color: var(--os-900, #1A1A1A);
+  font-size: 11px;
+}
+
+.sol-cm-placement-text {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.sol-cm-placement-dims {
+  font-family: var(--font-mono, "ABC ROM Mono", ui-monospace, monospace);
+  font-size: 10px;
+  color: var(--os-400, #535353);
+}
+
+.sol-cm-placement-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+/* 4-Pillar Inspiration Chip Micro-Tag (Customize Modal & Perm E Forge) */
+.sol-cm-chip.is-pillar-chip,
+.sol-pe-chip.is-pillar-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.sol-chip-pillar {
+  font-family: var(--font-mono, "ABC ROM Mono", ui-monospace, monospace);
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  padding: 1px 5px;
+  border-radius: 4px;
+  border: 1px solid var(--os-400, #535353);
+  background: var(--os-0, #FFFFFF);
+  color: var(--os-900, #1A1A1A);
+  line-height: 1.15;
+}
+
+.sol-chip-pillar[data-pillar="pipe"] {
+  border: 1.5px dashed var(--os-900, #1A1A1A);
+  background: var(--os-0, #FFFFFF);
+  color: var(--os-1000, #000000);
+}
+
+.sol-chip-pillar[data-pillar="optic"] {
+  border-style: dashed;
+  color: var(--os-400, #535353);
+}
+
+.sol-cm-chip:hover .sol-chip-pillar,
+.sol-pe-chip:hover .sol-chip-pillar {
+  background: var(--os-0, #FFFFFF);
+  color: var(--os-1000, #000000);
+  border-color: var(--os-0, #FFFFFF);
+}
+
+/* Calm Tile Pillar Badges inside Permutations D & E (WCAG AA >= 4.5:1 on both resting & dark active tiles) */
+.sol-de-tile .sol-pillar-badge {
+  font-size: 9.5px;
+  padding: 1px 5px;
+  border-radius: 4px;
+}
+
+.sol-de-tile.is-active .sol-pillar-badge {
+  background: var(--os-0, #FFFFFF);
+  color: var(--os-1000, #000000);
+  border-color: var(--os-0, #FFFFFF);
 }
 
 .sol-cm-head {

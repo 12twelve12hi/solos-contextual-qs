@@ -1,11 +1,49 @@
 /**
- * Sol:OS Offline-First AI Shim Composer, Multi-Turn Refiner, SolShimCodec (solshim/1.0) & SolShimVerifier
- * Compiles & iteratively refines natural-language prompts into schema-valid .solshim v1 artifacts
- * with Tier 0–3 Capability Nutrition Labels, auto-generated liveControls, and locked-knob preservation.
+ * Sol:OS Offline-First AI Shim Composer, Multi-Turn Refiner, SolShimCodec (solshim/1.0 + solshim/2.0) & SolShimVerifier
+ * Compiles & iteratively refines natural-language prompts across ALL 4 Universal Third-Party App I/O Pillars:
+ *   1. New Input        (`voice_commander`, `spatial_lasso`, `ink_checklist_modal`)
+ *   2. New View/Lens    (`view_transform`, `focus_mask`, `overlay_bar`)
+ *   3. New Functionality(`micro_applet` — bounded deterministic declarative sandbox, zero eval)
+ *   4. New Output/Pipe  (`cross_app_pipe` + Personal OS Memory Vault)
+ *   + Optical/Hardware  (`light_ring`, `automation`, `floating_drawer`, `quick_action`)
+ * Emits schema-valid `solshim/2.0` (and backward-compatible `solshim/1.0`) with Tier 0–3 Capability & Data-Flow Taint labels.
  */
 (function () {
   const ALLOWED_URI_SCHEMES = new Set([
     'https', 'todoist', 'zoomus', 'spotify', 'mailto', 'googlecalendar', 'anki'
+  ]);
+
+  const HARD_EXCLUDED_PACKAGES = [
+    'com.android.settings',
+    'com.android.permissioncontroller',
+    'com.google.android.permissioncontroller',
+    'com.android.packageinstaller',
+    'com.google.android.gms.auth',
+    'com.android.systemui.keyguard',
+    'com.google.android.apps.walletnfcrel',
+    'com.chase.sig.android',
+    'com.infonow.bofa',
+    'com.schwab.mobile',
+    'com.fidelity.android',
+    'com.vanguard',
+    'com.konylabs.capitalone',
+    'com.citi.citimobile',
+    'com.onepassword.android',
+    'com.bitwarden.vault',
+    'proton.android.pass',
+    'com.yubico.yubioath',
+    'com.beemdevelopment.aegis',
+    'com.google.android.apps.authenticator2',
+    'com.authy.authy',
+    'epic.mychart.android',
+    'com.google.android.apps.healthdata',
+    'com.google.android.healthconnect',
+    'com.betterhelp',
+    'com.talkspace'
+  ];
+
+  const ALLOWED_PIPE_SINKS = new Set([
+    'anki', 'todoist', 'calendar', 'memory_vault', 'markdown_vault', 'email_draft', 'clipboard'
   ]);
 
   const SOLOS_GRAYSCALE_TOKENS = new Set([
@@ -17,10 +55,18 @@
   ]);
 
   const TIER_META = {
-    0: { tier: 0, label: 'Tier 0 · Visual Overlay', badge: 'Auto-approved · Read-only visual' },
-    1: { tier: 1, label: 'Tier 1 · Hardware Frontlight', badge: 'Device ergonomics · Auto-restores on exit' },
-    2: { tier: 2, label: 'Tier 2 · Clipboard / Intent', badge: 'Cross-app bridge · Preview before pin' },
-    3: { tier: 3, label: 'Tier 3 · Accessibility / Write', badge: 'Explicit consent · Dry-run staging' }
+    0: { tier: 0, label: 'Tier 0 · Visual / Bounded Read', badge: 'Auto-approved · Zero exfiltration' },
+    1: { tier: 1, label: 'Tier 1 · Device / Bounded Applet', badge: 'Sandboxed · Auto-restores on exit' },
+    2: { tier: 2, label: 'Tier 2 · Semantic Read / Pipe', badge: 'Local-first taint checked · Visual stage' },
+    3: { tier: 3, label: 'Tier 3 · Cross-App Mutation', badge: 'Explicit consent · 2s staging + Undo' }
+  };
+
+  const PILLAR_META = {
+    input: { pillar: 'input', tag: 'INPUT', label: 'New Input', verb: 'Speak / Write IN' },
+    view: { pillar: 'view', tag: 'VIEW', label: 'View Transform', verb: 'Reshape VIEW' },
+    applet: { pillar: 'applet', tag: 'APPLET', label: 'MicroApplet', verb: 'Drop TOOL' },
+    pipe: { pillar: 'pipe', tag: 'PIPE', label: 'Cross-App Pipe', verb: 'Send OUT' },
+    optic: { pillar: 'optic', tag: 'OPTIC', label: 'Optical / Hardware', verb: 'Adapt DC1' }
   };
 
   function clamp(n, min, max) {
@@ -44,7 +90,6 @@
     const upper = String(hex).trim().toUpperCase();
     if (SOLOS_GRAYSCALE_TOKENS.has(upper)) return upper;
     if (SOLOS_GRAYSCALE_TOKENS.has(hex)) return hex;
-    // Coerce any non-calibrated hex (e.g., #FFFBF0) to nearest calibrated Sol:OS gray
     const m = upper.match(/^#([0-9A-F]{6})$/);
     if (!m) return '#FFFFFF';
     const r = parseInt(m[1].slice(0, 2), 16);
@@ -61,13 +106,378 @@
     return '#000000';
   }
 
+  function getPillarForShim(shimOrTile) {
+    if (!shimOrTile) return PILLAR_META.optic;
+    const explicit = shimOrTile.pillar || (shimOrTile.shim && shimOrTile.shim.pillar);
+    if (explicit && PILLAR_META[explicit]) return PILLAR_META[explicit];
+    const shim = shimOrTile.shim || shimOrTile;
+    const t = shim.type || '';
+    const cfg = shim.config || {};
+    if (t === 'voice_commander' || t === 'spatial_lasso' || t === 'ink_checklist_modal') {
+      return PILLAR_META.input;
+    }
+    if (t === 'quick_action' && cfg.actionKind === 'voice_capture') {
+      return PILLAR_META.input;
+    }
+    if (t === 'view_transform' || t === 'focus_mask' || t === 'overlay_bar') {
+      return PILLAR_META.view;
+    }
+    if (t === 'micro_applet' || t === 'floating_drawer') {
+      return PILLAR_META.applet;
+    }
+    if (t === 'cross_app_pipe') {
+      return PILLAR_META.pipe;
+    }
+    return PILLAR_META.optic;
+  }
+
+  const BLOCKED_PACKAGE_SEGMENT_RE = /(^|[._-])(bank|mbank|ebank|mybank|usbank|citibank|firstbank|netbank|neobank|banking|chase|wellsfargo|bofa|citi|citimobile|amex|schwab|fidelity|vanguard|capitalone|paypal|venmo|cashapp|coinbase|robinhood|password|onepassword|1password|bitwarden|lastpass|dashlane|proton\.android\.pass|yubico|aegis|authenticator|authy|duosecurity|wallet|keychain|passkey|samsungpass|2fa|totp|mychart|healthconnect|betterhelp|talkspace|permissioncontroller|packageinstaller|keyguard)([._-]|$)|banking|bankofamerica|wellsfargomobile|proton\.android\.pass|gms\.auth/i;
+
+  function isPackageHardExcluded(pkg) {
+    if (!pkg) return false;
+    const str = String(pkg).trim();
+    if (!str) return false;
+    const lower = str.toLowerCase();
+    if (HARD_EXCLUDED_PACKAGES.some((p) => lower === p || lower.startsWith(p + '.'))) return true;
+    return BLOCKED_PACKAGE_SEGMENT_RE.test(lower);
+  }
+  const isHardExcludedPackage = isPackageHardExcluded;
+
+  function mapSinkToV2Kind(raw) {
+    const s = String(raw || '').toLowerCase();
+    if (s === 'anki' || s === 'anki_intent') return 'anki_intent';
+    if (s === 'todoist' || s === 'todoist_api_v1') return 'todoist_api_v1';
+    if (s === 'calendar' || s === 'calendar_contract_intent') return 'calendar_contract_intent';
+    if (s === 'memory_vault') return 'memory_vault';
+    if (s === 'markdown_vault') return 'markdown_vault';
+    if (s === 'email_draft' || s === 'in_app_draft_reply') return 'in_app_draft_reply';
+    if (s === 'clipboard' || s === 'clipboard_ttl') return 'clipboard_ttl';
+    return 'in_app_overlay_only';
+  }
+
+  function toV2BoundsPct(bounds) {
+    if (!bounds || typeof bounds !== 'object') return null;
+    const rawX = Number(bounds.x);
+    const rawY = Number(bounds.y);
+    const rawW = Number(bounds.w ?? bounds.width);
+    const rawH = Number(bounds.h ?? bounds.height);
+    if ([rawX, rawY, rawW, rawH].some((v) => !Number.isFinite(v))) return null;
+    const scale = (rawW > 1 || rawH > 1 || rawX > 1 || rawY > 1) ? 0.01 : 1;
+    const w = Number(clamp(rawW * scale, 0.05, 1.0).toFixed(3));
+    const h = Number(clamp(rawH * scale, 0.04, 1.0).toFixed(3));
+    const x = Number(clamp(rawX * scale, 0.0, Math.min(0.95, 1.0 - w)).toFixed(3));
+    const y = Number(clamp(rawY * scale, 0.0, Math.min(0.95, 1.0 - h)).toFixed(3));
+    return { x, y, w, h };
+  }
+
+  function buildDataFlowPolicy(shim, app) {
+    const t = shim.type;
+    const cfg = shim.config || {};
+    const appName = (app && app.name) || 'Active App';
+    const appId = (app && app.id) || 'zoom';
+
+    if (t === 'ink_checklist_modal') {
+      const offlineOnly = cfg.ocrMode === 'on_device_only' || cfg.ocrMode === 'local_heuristic_fallback';
+      return {
+        taintLevel: 'SENSITIVE_PERSONAL',
+        allowExternalExfiltration: false,
+        excludeBankingAndAuth: true,
+        forbidFlagSecureCapture: true,
+        forbidLockscreenRead: true,
+        stripPasswordAndOtpFields: true,
+        trustOrigin: 'TRUSTED_USER',
+        lockControlPlaneSlots: true,
+        astDerivedNutritionLabel: true,
+        requireVisualStagingForExternalWrites: true,
+        allowOneTapUndo: false,
+        taintRules: [{
+          source: 'stylus_ink_ocr',
+          taintLevel: 'SENSITIVE_PERSONAL',
+          allowedSinks: ['todoist_api_v1', 'memory_vault'],
+          forbiddenSinks: ['unlisted_http', 'background_silent_upload', 'third_party_analytics'],
+          requireUserConfirm: true
+        }],
+        nutritionLabel: {
+          reads: 'Wacom EMR handwriting & sketched diagrams',
+          writes: 'Todoist tasks + PNG crops (local outbox if offline; remote write not auto-reversed)',
+          network: offlineOnly ? 'Todoist API v1 only (on-device OCR)' : 'Optional Gemini Vision OCR + Todoist API v1 (allowlisted)',
+          undoable: false,
+          undoScope: 'local_record_only'
+        }
+      };
+    }
+
+    if (t === 'cross_app_pipe') {
+      const rawSinks = Array.isArray(cfg.sinks) && cfg.sinks.length
+        ? cfg.sinks
+        : (Array.isArray(cfg.targetSinks) && cfg.targetSinks.length ? cfg.targetSinks : null);
+      const baseSinks = rawSinks || [cfg.targetSink || 'anki', ...(cfg.saveToMemory !== false ? ['memory_vault'] : [])];
+      const sinks = cfg.saveToMemory === false
+        ? baseSinks.filter((s) => s !== 'memory_vault')
+        : baseSinks;
+      const finalSinks = sinks.length ? sinks : [cfg.targetSink || 'anki'];
+      const v2Sinks = [...new Set(finalSinks.map(mapSinkToV2Kind))];
+      const hasRemoteSink = v2Sinks.includes('todoist_api_v1');
+      const taintLevel = ['email', 'zoom', 'calendar', 'word'].includes(appId) ? 'SENSITIVE_PERSONAL' : 'APP_CONTEXT';
+      const sourceKind = appId === 'pdf_textbook' || appId === 'word' ? 'document_region_crop' : 'screen_a11y_text';
+      return {
+        taintLevel,
+        allowExternalExfiltration: false,
+        excludeBankingAndAuth: true,
+        forbidFlagSecureCapture: true,
+        forbidLockscreenRead: true,
+        stripPasswordAndOtpFields: true,
+        trustOrigin: 'UNTRUSTED_EXTERNAL',
+        lockControlPlaneSlots: true,
+        astDerivedNutritionLabel: true,
+        requireVisualStagingForExternalWrites: true,
+        requireExplicitConsentForCrossAppPipe: true,
+        allowOneTapUndo: !hasRemoteSink,
+        taintRules: [{
+          source: sourceKind,
+          taintLevel,
+          allowedSinks: v2Sinks,
+          forbiddenSinks: ['unlisted_http', 'background_silent_upload', 'third_party_analytics'],
+          requireUserConfirm: true
+        }],
+        nutritionLabel: {
+          reads: `${appName} active selection / viewport`.slice(0, 120),
+          writes: `${finalSinks.join(' + ')} (${hasRemoteSink ? 'local undo only for remote API' : 'reversible locally'})`.slice(0, 120),
+          network: hasRemoteSink ? 'Allowlisted Todoist API v1 (when online)' : 'None (local OS pipe + allowlisted vault)',
+          undoable: !hasRemoteSink,
+          undoScope: hasRemoteSink ? 'local_record_only' : 'remote_reversible'
+        }
+      };
+    }
+
+    if (t === 'view_transform') {
+      const readsStr = cfg.lensKind === 'context_briefing'
+        ? `${appName} header + Local Memory Vault`
+        : `${appName} visible viewport (scoped A11y)`;
+      const writesStr = cfg.lensKind === 'free_blocks'
+        ? 'Calendar focus block (on user confirm)'
+        : cfg.lensKind === 'decision_card'
+          ? 'Email draft reply (on user confirm)'
+          : 'Monochrome overlay only (read-only)';
+      const taintLevel = ['email', 'zoom', 'calendar', 'word'].includes(appId) ? 'SENSITIVE_PERSONAL' : 'APP_CONTEXT';
+      const allowedSinks = cfg.lensKind === 'decision_card'
+        ? ['in_app_overlay_only', 'in_app_draft_reply', 'todoist_api_v1']
+        : cfg.lensKind === 'free_blocks'
+          ? ['in_app_overlay_only', 'calendar_contract_intent']
+          : ['in_app_overlay_only', 'memory_vault'];
+      return {
+        taintLevel,
+        allowExternalExfiltration: false,
+        excludeBankingAndAuth: true,
+        forbidFlagSecureCapture: true,
+        forbidLockscreenRead: true,
+        stripPasswordAndOtpFields: true,
+        trustOrigin: 'UNTRUSTED_EXTERNAL',
+        lockControlPlaneSlots: true,
+        astDerivedNutritionLabel: true,
+        requireVisualStagingForExternalWrites: true,
+        allowOneTapUndo: true,
+        taintRules: [{
+          source: cfg.lensKind === 'context_briefing' ? 'memory_vault_entry' : 'screen_a11y_text',
+          taintLevel,
+          allowedSinks,
+          forbiddenSinks: ['unlisted_http', 'background_silent_upload', 'third_party_analytics'],
+          requireUserConfirm: false
+        }],
+        nutritionLabel: {
+          reads: readsStr.slice(0, 120),
+          writes: writesStr.slice(0, 120),
+          network: 'None (100% on-device)',
+          undoable: true
+        }
+      };
+    }
+
+    if (t === 'voice_commander' || t === 'spatial_lasso') {
+      const targetSink = appId === 'calendar' ? 'calendar_contract_intent'
+        : appId === 'todoist' ? 'todoist_api_v1'
+          : appId === 'email' ? 'in_app_draft_reply'
+            : 'memory_vault';
+      return {
+        taintLevel: 'SENSITIVE_PERSONAL',
+        allowExternalExfiltration: false,
+        excludeBankingAndAuth: true,
+        forbidFlagSecureCapture: true,
+        forbidLockscreenRead: true,
+        stripPasswordAndOtpFields: true,
+        trustOrigin: 'TRUSTED_USER',
+        lockControlPlaneSlots: true,
+        astDerivedNutritionLabel: true,
+        requireVisualStagingForExternalWrites: true,
+        allowOneTapUndo: true,
+        taintRules: [{
+          source: t === 'spatial_lasso' ? 'screen_a11y_text' : 'voice_transcript',
+          taintLevel: 'SENSITIVE_PERSONAL',
+          allowedSinks: [...new Set([targetSink, 'memory_vault'])],
+          forbiddenSinks: ['unlisted_http', 'background_silent_upload'],
+          requireUserConfirm: true
+        }],
+        nutritionLabel: {
+          reads: `On-device ${t === 'spatial_lasso' ? 'stylus lasso' : 'voice'} + ${appName} list`.slice(0, 120),
+          writes: `${appName} staged batch mutations (1-tap Undo)`.slice(0, 120),
+          network: 'None (local parser + staged commit)',
+          undoable: true
+        }
+      };
+    }
+
+    if (t === 'micro_applet') {
+      return {
+        taintLevel: 'APP_CONTEXT',
+        allowExternalExfiltration: false,
+        excludeBankingAndAuth: true,
+        forbidFlagSecureCapture: true,
+        forbidLockscreenRead: true,
+        stripPasswordAndOtpFields: true,
+        trustOrigin: 'TRUSTED_USER',
+        lockControlPlaneSlots: true,
+        astDerivedNutritionLabel: true,
+        requireVisualStagingForExternalWrites: true,
+        allowOneTapUndo: true,
+        taintRules: [{
+          source: 'media_metadata',
+          taintLevel: 'APP_CONTEXT',
+          allowedSinks: ['in_app_overlay_only', 'memory_vault', 'todoist_api_v1'],
+          forbiddenSinks: ['unlisted_http', 'background_silent_upload', 'third_party_analytics'],
+          requireUserConfirm: false
+        }],
+        nutritionLabel: {
+          reads: `${appName} active playback / card state`.slice(0, 120),
+          writes: 'Bounded Applet local state (<=20 vars, zero eval)',
+          network: 'None (sandboxed)',
+          undoable: true
+        }
+      };
+    }
+
+    return {
+      taintLevel: 'PUBLIC',
+      allowExternalExfiltration: false,
+      excludeBankingAndAuth: true,
+      forbidFlagSecureCapture: true,
+      forbidLockscreenRead: true,
+      stripPasswordAndOtpFields: true,
+      trustOrigin: 'TRUSTED_USER',
+      lockControlPlaneSlots: true,
+      astDerivedNutritionLabel: true,
+      requireVisualStagingForExternalWrites: false,
+      allowOneTapUndo: true,
+      taintRules: [{
+        source: 'screen_a11y_text',
+        taintLevel: 'PUBLIC',
+        allowedSinks: ['in_app_overlay_only'],
+        forbiddenSinks: ['unlisted_http', 'third_party_analytics'],
+        requireUserConfirm: false
+      }],
+      nutritionLabel: {
+        reads: 'Foreground package ID only',
+        writes: 'Monochrome Sol:OS overlay only',
+        network: 'None',
+        undoable: true
+      }
+    };
+  }
+
   function buildCapabilities(shim, app) {
     const t = shim.type;
     const cfg = shim.config || {};
     const caps = [];
     const pkgList = app && app.packageName ? [app.packageName] : undefined;
 
-    if (t === 'light_ring') {
+    if (t === 'voice_commander' || t === 'spatial_lasso') {
+      const isLasso = t === 'spatial_lasso' || cfg.modality === 'spatial_lasso' || cfg.inputMode === 'spatial_lasso';
+      caps.push({
+        capability: isLasso ? 'stylus.emr_capture' : 'voice.speech_capture',
+        tier: isLasso ? 0 : 1,
+        tierLabel: TIER_META[isLasso ? 0 : 1].label,
+        rationale: isLasso
+          ? 'Lets you circle multiple visible items on screen for one-tap batch triage.'
+          : 'Parses natural-language voice commands into a staged, previewable mutation plan.',
+        scopeConstraints: isLasso ? undefined : { requireForegroundMicIndicator: true }
+      });
+      caps.push({
+        capability: 'accessibility.action_dispatch',
+        tier: 3,
+        tierLabel: TIER_META[3].label,
+        rationale: 'Applies confirmed batch edits to the foreground app with 2-second Visual Staging and 1-tap Undo.',
+        scopeConstraints: pkgList ? { allowedPackages: pkgList, redactPasswordFields: true } : { redactPasswordFields: true }
+      });
+    } else if (t === 'view_transform') {
+      caps.push({
+        capability: 'screen.semantic_read',
+        tier: 2,
+        tierLabel: TIER_META[2].label,
+        rationale: 'Reads scoped semantic text from the foreground app (hard-blocked on banking/auth/FLAG_SECURE).',
+        scopeConstraints: pkgList ? { allowedPackages: pkgList, redactPasswordFields: true } : { redactPasswordFields: true }
+      });
+      caps.push({
+        capability: 'overlay.draw',
+        tier: 0,
+        tierLabel: TIER_META[0].label,
+        rationale: 'Composites a strict-monochrome Sol:OS View Lens with custom Draw-on-Glass bounds.'
+      });
+      if (cfg.lensKind === 'context_briefing') {
+        caps.push({
+          capability: 'memory.vault_read',
+          tier: 1,
+          tierLabel: TIER_META[1].label,
+          rationale: 'Retrieves local-first personal notes for the active contact/meeting from Sol:OS Memory Vault.'
+        });
+      } else if (cfg.lensKind === 'redline_diff' || cfg.lensKind === 'redline_diff_lens') {
+        caps.push({
+          capability: 'display.chroma_remap',
+          tier: 1,
+          tierLabel: TIER_META[1].label,
+          rationale: 'Maps color-coded Track Changes / diffs into crisp 8-bit monochrome typography and hatching.'
+        });
+      }
+    } else if (t === 'micro_applet') {
+      caps.push({
+        capability: 'applet.sandbox_host',
+        tier: 0,
+        tierLabel: TIER_META[0].label,
+        rationale: 'Runs a deterministic declarative state machine (zero eval, <=20 vars, <=32 UI nodes, <=100ms budget).'
+      });
+      caps.push({
+        capability: 'overlay.draw',
+        tier: 0,
+        tierLabel: TIER_META[0].label,
+        rationale: 'Renders a draggable, minimizable Sol:OS monochrome card without full-screen touch hijacking.'
+      });
+    } else if (t === 'cross_app_pipe') {
+      const rawSinks = Array.isArray(cfg.sinks) && cfg.sinks.length
+        ? cfg.sinks
+        : (Array.isArray(cfg.targetSinks) && cfg.targetSinks.length ? cfg.targetSinks : [cfg.targetSink || 'anki', 'memory_vault']);
+      const v2Sinks = [...new Set(rawSinks.map(mapSinkToV2Kind))];
+      caps.push({
+        capability: 'screen.semantic_read',
+        tier: 2,
+        tierLabel: TIER_META[2].label,
+        rationale: 'Extracts structured entities (quotes, action items, times) from the active app.',
+        scopeConstraints: pkgList ? { allowedPackages: pkgList, redactPasswordFields: true } : { redactPasswordFields: true }
+      });
+      caps.push({
+        capability: 'pipe.cross_app_dispatch',
+        tier: 2,
+        tierLabel: TIER_META[2].label,
+        rationale: 'Routes staged entities to approved destination apps & Personal Memory Vault with 1-tap Undo.',
+        scopeConstraints: { allowedPipeSinks: v2Sinks }
+      });
+      if (cfg.saveToMemory !== false) {
+        caps.push({
+          capability: 'memory.vault_write',
+          tier: 2,
+          tierLabel: TIER_META[2].label,
+          optional: true,
+          rationale: 'Records structured entity notes into local-first encrypted Personal OS Memory Vault.'
+        });
+      }
+    } else if (t === 'light_ring') {
       caps.push({
         capability: 'overlay.draw',
         tier: 0,
@@ -205,13 +615,45 @@
       list: caps,
       maxTier,
       maxTierMeta: TIER_META[maxTier] || TIER_META[0],
-      requiresConsent: maxTier >= 2
+      requiresConsent: maxTier >= 2,
+      dataFlowPolicy: buildDataFlowPolicy(shim, app)
     };
   }
 
   function buildLiveControls(shim) {
     const t = shim.type;
     const cfg = shim.config || {};
+    if (t === 'voice_commander' || t === 'spatial_lasso') {
+      return [
+        { paramPath: 'inputMode', label: 'Modality', controlType: 'segmented', options: ['voice_commander', 'spatial_lasso'], value: cfg.inputMode || (t === 'spatial_lasso' ? 'spatial_lasso' : 'voice_commander') },
+        { paramPath: 'enableUndo', label: '1-Tap Undo', controlType: 'toggle', value: cfg.enableUndo !== false }
+      ];
+    }
+    if (t === 'view_transform') {
+      const controls = [
+        { paramPath: 'density', label: 'Detail Level', controlType: 'segmented', options: ['compact', 'balanced', 'detailed'], value: cfg.density || 'balanced' },
+        { paramPath: 'dockPosition', label: 'Placement', controlType: 'segmented', options: ['top_card', 'bottom_card', 'custom_bounds'], value: cfg.boundsPct ? 'custom_bounds' : (cfg.dockPosition || 'top_card') }
+      ];
+      if (cfg.lensKind === 'decision_card') {
+        controls.push({ paramPath: 'bulletCount', label: 'Bullets', controlType: 'slider', min: 2, max: 5, step: 1, unit: '', value: cfg.bulletCount ?? 3 });
+      } else if (cfg.lensKind === 'paper_mat') {
+        controls.push({ paramPath: 'opacity', label: 'Mat Opacity', controlType: 'slider', min: 0.4, max: 1.0, step: 0.05, unit: '%', value: cfg.opacity ?? 1.0 });
+      }
+      return controls;
+    }
+    if (t === 'micro_applet') {
+      return [
+        { paramPath: 'compactMode', label: 'Compact Card', controlType: 'toggle', value: Boolean(cfg.compactMode) },
+        { paramPath: 'dockPosition', label: 'Card Dock', controlType: 'segmented', options: ['bottom_card', 'top_card', 'custom_bounds'], value: cfg.boundsPct ? 'custom_bounds' : (cfg.dockPosition || 'bottom_card') },
+        { paramPath: 'keepAcrossApps', label: 'Keep Across Apps', controlType: 'toggle', value: Boolean(cfg.keepAcrossApps) }
+      ];
+    }
+    if (t === 'cross_app_pipe') {
+      return [
+        { paramPath: 'targetSink', label: 'Destination', controlType: 'segmented', options: ['anki', 'todoist', 'calendar', 'memory_vault'], value: cfg.targetSink || 'anki' },
+        { paramPath: 'saveToMemory', label: 'Save to Vault', controlType: 'toggle', value: cfg.saveToMemory !== false }
+      ];
+    }
     if (t === 'light_ring') {
       return [
         { paramPath: 'thicknessDp', label: 'Ring Width', controlType: 'slider', min: 16, max: 96, step: 2, unit: 'dp', value: cfg.thicknessDp ?? 44 },
@@ -256,14 +698,31 @@
   }
 
   /**
-   * <5ms Deterministic SolShimVerifier
-   * Enforces LivePaper grayscale purity, touch-lockout immunity, amber floor >=256, and strict URI scheme allowlist.
+   * <5ms Deterministic SolShimVerifier (v1 + v2 Universal I/O Pillars)
+   * Enforces LivePaper grayscale purity, touch-lockout immunity, amber floor >=256,
+   * MicroApplet sandbox budgets (zero eval, <=20 vars, <=32 nodes), and Cross-App Pipe taint/exclusion boundaries.
    */
   function verifyShim(tile, app) {
     const warnings = [];
     const errors = [];
     const shim = tile && tile.shim ? tile.shim : { type: 'quick_action', config: {} };
     const cfg = shim.config || {};
+
+    // 0. Hard Exclusion Envelope (segment-bounded banking/auth/password/health/system surfaces blocked; student QBanks pass!)
+    const hasAppletBridges = shim.type === 'micro_applet' && (
+      (Array.isArray(cfg.bridgeIntents) && cfg.bridgeIntents.length > 0) ||
+      (Array.isArray(cfg.allowedBridges) && cfg.allowedBridges.length > 0) ||
+      (cfg.spec && Array.isArray(cfg.spec.bridgeIntents) && cfg.spec.bridgeIntents.length > 0)
+    );
+    if (['view_transform', 'cross_app_pipe', 'voice_commander', 'spatial_lasso', 'automation'].includes(shim.type) || hasAppletBridges) {
+      const candidates = [app && app.packageName, cfg.targetPackage, cfg.sourcePackage].filter(Boolean);
+      for (const pkg of candidates) {
+        if (isPackageHardExcluded(pkg)) {
+          errors.push(`Hard-blocked by Sol:OS Exclusion Envelope: "${pkg}" cannot be read, automated, or piped.`);
+          break;
+        }
+      }
+    }
 
     // 1. Touch-lockout immunity for Light Ring
     if (shim.type === 'light_ring') {
@@ -279,7 +738,7 @@
       if (cfg.amberRateTarget != null) {
         const clampedAmber = clamp(Math.round(Number(cfg.amberRateTarget)), 256, 511);
         if (clampedAmber !== cfg.amberRateTarget) {
-          warnings.push(`Clamped amberRateTarget to DC1 hardware range [256..511].`);
+          warnings.push('Clamped amberRateTarget to DC1 hardware range [256..511].');
         }
         cfg.amberRateTarget = clampedAmber;
       }
@@ -292,18 +751,63 @@
       }
     }
 
-    // 2. ink_checklist_modal must NOT be touchPassthrough
+    // 2. MicroApplet Bounded Sandbox Contract
+    if (shim.type === 'micro_applet') {
+      const rawJson = JSON.stringify(cfg);
+      if (/\b(eval\s*\(|new\s+Function|javascript:|<script|document\.cookie|fetch\s*\()/i.test(rawJson)) {
+        errors.push('Blocked unsafe dynamic code / network call inside Bounded MicroApplet spec.');
+      }
+      const spec = cfg.spec || {};
+      const stateCount = Array.isArray(spec.stateVars)
+        ? spec.stateVars.length
+        : (spec.initialState ? Object.keys(spec.initialState).length : 0);
+      const widgetCount = Array.isArray(spec.widgets) ? spec.widgets.length : 0;
+      if (stateCount > 20) {
+        errors.push(`MicroApplet exceeds sandbox state budget (${stateCount} > 20 state vars).`);
+      }
+      if (widgetCount > 32) {
+        errors.push(`MicroApplet exceeds sandbox UI node budget (${widgetCount} > 32 widgets).`);
+      }
+    }
+
+    // 3. Cross-App Output Pipe Taint Lattice Enforcement
+    if (shim.type === 'cross_app_pipe') {
+      const sinks = Array.isArray(cfg.sinks)
+        ? cfg.sinks
+        : (Array.isArray(cfg.targetSinks) ? cfg.targetSinks : (cfg.targetSink ? [cfg.targetSink] : []));
+      for (const s of sinks) {
+        if (!ALLOWED_PIPE_SINKS.has(String(s).toLowerCase())) {
+          errors.push(`Blocked untrusted external pipe sink "${s}" (taint policy allows local OS sinks only).`);
+        }
+      }
+      if (cfg.externalUrl || cfg.webhookUrl) {
+        errors.push('Blocked external HTTP exfiltration endpoint in Cross-App Pipe.');
+        delete cfg.externalUrl;
+        delete cfg.webhookUrl;
+      }
+      cfg.requireStaging = cfg.requireStaging !== false;
+    }
+
+    // 4. Spatial bounds clamping (Draw-on-Glass normalized 0..100%)
+    if (cfg.boundsPct && typeof cfg.boundsPct === 'object') {
+      cfg.boundsPct.x = clamp(Number(cfg.boundsPct.x) || 4, 0, 82);
+      cfg.boundsPct.y = clamp(Number(cfg.boundsPct.y) || 4, 0, 82);
+      cfg.boundsPct.w = clamp(Number(cfg.boundsPct.w) || 60, 18, 100 - cfg.boundsPct.x);
+      cfg.boundsPct.h = clamp(Number(cfg.boundsPct.h) || 34, 12, 100 - cfg.boundsPct.y);
+    }
+
+    // 5. ink_checklist_modal must NOT be touchPassthrough
     if (shim.type === 'ink_checklist_modal' && shim.touchPassthrough === true) {
       shim.touchPassthrough = false;
       warnings.push('Enforced touchPassthrough=false for ink_checklist_modal.');
     }
 
-    // 3. Normalize position enum (`bottom_bar` -> `bottom_pill` in solshim, keep runtime compatible)
+    // 6. Normalize overlay_bar position
     if (shim.type === 'overlay_bar' && cfg.position === 'bottom_bar') {
       cfg.position = 'bottom_pill';
     }
 
-    // 4. Normalize focus_mask region & grayscale color
+    // 7. Normalize focus_mask region & grayscale color
     if (shim.type === 'focus_mask') {
       if (cfg.maskRegion === 'peripheral_vignette' || cfg.maskRegion === 'peripheral_dim') {
         cfg.maskRegion = 'peripheral_edges';
@@ -312,7 +816,7 @@
       cfg.opacity = clamp(Number(cfg.opacity ?? 0.55), 0.15, 0.98);
     }
 
-    // 5. Strict URI scheme allowlist check
+    // 8. Strict URI scheme allowlist check
     if (shim.type === 'quick_action' && cfg.intentUri) {
       const m = String(cfg.intentUri).trim().match(/^([a-zA-Z][a-zA-Z0-9+.-]*):/);
       if (m) {
@@ -333,14 +837,13 @@
   }
 
   /**
-   * SolShimCodec: Emits 100% schema-valid `solshim/1.0` JSON matching `spec/solshim-v1.schema.json`.
+   * SolShimCodec v1: Emits schema-valid `solshim/1.0` JSON.
    */
   function toSolShimV1(tile, app, meta) {
     const shim = tile.shim || { type: 'quick_action', config: {} };
     const cfg = shim.config || {};
     const capsInfo = buildCapabilities(shim, app);
     const liveControls = buildLiveControls(shim);
-    // Strip `.value` when serializing into solshim/1.0 ($defs/LiveControl forbids `value`)
     const cleanControls = liveControls.map((ctrl) => {
       const copy = Object.assign({}, ctrl);
       delete copy.value;
@@ -353,6 +856,47 @@
       'prompt_library', 'prompt_templates', 'agenda_peek',
       'anki_cloze_builder', 'card_scratchpad', 'scratchpad'
     ]);
+
+    const VALID_OVERLAY_MODES = new Set([
+      'call_timer', 'pomodoro', 'reading_pacer', 'meeting_countdown',
+      'card_pace', 'sleep_fade', 'sleep_timer', 'daily_goal', 'podcast_controls', 'custom_hud'
+    ]);
+    const VALID_MACRO_OPS = new Set([
+      'set_system_setting', 'set_display', 'activate_ui', 'activate_shim', 'deactivate_ui',
+      'read_a11y_node', 'read_semantic_screen', 'dispatch_a11y_action', 'clipboard_copy',
+      'clipboard_read', 'media_control', 'volume_fade', 'notification_filter', 'launch_intent',
+      'store_kv_append', 'memory_vault_query', 'memory_vault_append', 'run_output_pipe',
+      'transform_template', 'delay_ms', 'toast'
+    ]);
+    const normalizeOverlayMode = (m) => {
+      if (VALID_OVERLAY_MODES.has(m)) return m;
+      if (m === 'stopwatch_or_sprint') return 'pomodoro';
+      return 'custom_hud';
+    };
+    const normalizeMacroOp = (op) => {
+      if (VALID_MACRO_OPS.has(op)) return op;
+      if (op === 'set_media_volume') return 'volume_fade';
+      if (op === 'bind_hardware_keys') return 'dispatch_a11y_action';
+      return 'toast';
+    };
+    const normalizeMaskRegion = (mr) => {
+      const MAP = {
+        peripheral_vignette: 'peripheral_edges',
+        peripheral_dim: 'peripheral_edges',
+        top_bottom_chrome: 'top_and_bottom_chrome',
+        top_ribbon: 'top_toolbar',
+        sidebar_and_badges: 'left_sidebar',
+        lower_backlog: 'bottom_half',
+        recommendations_feed: 'feed_below_fold'
+      };
+      const VALID = new Set([
+        'full', 'top_half', 'bottom_half', 'bottom_third', 'center_band',
+        'bottom_right_pip', 'peripheral_vignette', 'peripheral_edges',
+        'top_and_bottom_chrome', 'top_toolbar', 'bottom_nav_bar', 'feed_below_fold', 'custom_rect'
+      ]);
+      const mapped = MAP[mr] || mr || 'full';
+      return VALID.has(mapped) ? mapped : 'full';
+    };
 
     let uiObj;
     if (shim.type === 'light_ring') {
@@ -382,8 +926,8 @@
       uiObj = {
         primitive: 'overlay_bar',
         position: cfg.position === 'bottom_bar' ? 'bottom_pill' : (cfg.position || 'top_pill'),
-        mode: cfg.mode || 'pomodoro',
-        durationMinutes: cfg.durationMinutes ?? 15,
+        mode: normalizeOverlayMode(cfg.mode || 'pomodoro'),
+        durationMinutes: clamp(Math.round(Number(cfg.durationMinutes ?? 15)), 1, 240),
         labelPrefix: (cfg.labelPrefix || tile.label || 'Timer').slice(0, 36),
         showControls: cfg.showControls !== false,
         touchPassthroughOutside: true,
@@ -402,11 +946,11 @@
         liveControls: cleanControls
       };
     } else if (shim.type === 'focus_mask') {
-      const mr = cfg.maskRegion === 'peripheral_vignette' ? 'peripheral_edges' : (cfg.maskRegion || 'full');
+      const mr = normalizeMaskRegion(cfg.maskRegion);
       uiObj = {
         primitive: 'focus_mask',
         touchPassthrough: cfg.touchPassthrough !== false,
-        maskKind: cfg.maskKind || 'dim_veil',
+        maskKind: cfg.maskKind === 'answer_reveal_mask' ? 'answer_mask' : (cfg.maskKind || 'dim_veil'),
         maskRegion: mr,
         fillToken: normalizeColorToken(cfg.color || '#1A1A1A'),
         opacity: clamp(Number(cfg.opacity ?? 0.55), 0.05, 1.0),
@@ -432,10 +976,7 @@
           eraserToolSupport: true
         },
         pipeline: {
-          classifyStrokes: {
-            textVsDiagram: true,
-            allowManualLassoOverride: true
-          },
+          classifyStrokes: { textVsDiagram: true, allowManualLassoOverride: true },
           ocrBackend: 'gemini_vision_hybrid',
           spatialDiagramAttachment: {
             enabled: cfg.autoAttachDiagrams !== false,
@@ -471,7 +1012,7 @@
     } else {
       const safeSteps = Array.isArray(cfg.steps) && cfg.steps.length
         ? cfg.steps.map((st) => ({
-            op: st.op === 'set_media_volume' ? 'volume_fade' : st.op,
+            op: normalizeMacroOp(st.op),
             params: st.params || {}
           }))
         : [{ op: 'toast', params: { message: cfg.feedbackToast || tile.label } }];
@@ -553,10 +1094,443 @@
     };
   }
 
+  /**
+   * SolShimCodec v2: Emits 100% Draft 2020-12 schema-valid `solshim/2.0` Universal Third-Party App I/O JSON
+   * conforming strictly to `spec/solshim-v2.schema.json` (0 schema errors across all 4 pillars + optics).
+   */
+  function toSolShimV2(tile, app, meta) {
+    const v1 = toSolShimV1(tile, app, meta);
+    const shim = tile.shim || { type: 'quick_action', config: {} };
+    const cfg = shim.config || {};
+    const pillarInfo = getPillarForShim(tile);
+    const dataFlowPolicy = buildDataFlowPolicy(shim, app);
+    const liveControls = buildLiveControls(shim).map((ctrl) => {
+      const copy = Object.assign({}, ctrl);
+      delete copy.value;
+      return copy;
+    });
+    const lockedParams = Array.isArray(meta && meta.lockedParams)
+      ? [...new Set(meta.lockedParams.map((p) => String(p).slice(0, 80)))].slice(0, 20)
+      : [];
+
+    const metadata = Object.assign({}, v1.metadata, {
+      pillar: pillarInfo.pillar,
+      lockedParams
+    });
+
+    const target = {
+      matchMode: app && app.packageName ? 'exact' : 'any',
+      appId: app ? sanitizeId(app.id).slice(0, 31) : 'zoom',
+      excludeSensitiveCategories: true
+    };
+    if (app && app.packageName) target.packages = [app.packageName];
+
+    const v2 = {
+      schemaVersion: 'solshim/2.0',
+      metadata,
+      target,
+      lifecycle: v1.lifecycle,
+      capabilities: v1.capabilities,
+      appearance: v1.appearance,
+      dataFlowPolicy,
+      liveControls,
+      teardown: v1.teardown
+    };
+
+    const scaledBounds = toV2BoundsPct(cfg.boundsPct || cfg.spatialBounds);
+    if (scaledBounds) {
+      v2.spatialPlacement = {
+        layoutMode: 'floating_card',
+        boundsPct: scaledBounds,
+        semanticRegionLabel: String(cfg.regionLabel || 'Custom Region').slice(0, 48),
+        lockedByUserGesture: true
+      };
+    }
+
+    if (shim.type === 'voice_commander' || shim.type === 'spatial_lasso') {
+      const isLasso = shim.type === 'spatial_lasso' || cfg.modality === 'spatial_lasso' || cfg.inputMode === 'spatial_lasso';
+      if (isLasso) {
+        v2.inputs = [{
+          modality: 'spatial_lasso',
+          title: (cfg.title || tile.label || 'Spatial Bulk-Lasso').slice(0, 48),
+          selectionGesture: 'drag_rect',
+          maxSelectedItems: 20,
+          requireVisualStaging: true,
+          batchActions: [{
+            id: 'defer_tomorrow',
+            label: 'Defer Tomorrow',
+            undoable: true,
+            steps: [{ op: 'toast', params: { message: 'Deferred selected items to tomorrow' } }]
+          }]
+        }];
+      } else {
+        v2.inputs = [{
+          modality: 'voice_commander',
+          title: (cfg.title || tile.label || 'Voice Commander').slice(0, 48),
+          speechBackend: 'web_speech_or_simulated',
+          requireVisualStaging: true,
+          allowOneTapUndo: true,
+          allowedMutationOps: ['reschedule_event', 'create_task', 'defer_task', 'archive_email', 'draft_reply', 'send_ping'],
+          exampleCommands: cfg.presetTranscript ? [String(cfg.presetTranscript).slice(0, 160)] : []
+        }];
+      }
+    } else if (shim.type === 'ink_checklist_modal') {
+      v2.inputs = [{
+        modality: 'ink_checklist_modal',
+        touchPassthrough: false,
+        title: (cfg.title || 'Sol:OS Ink Checklist').slice(0, 48),
+        paperStyle: v1.ui.paperStyle,
+        stylus: v1.ui.stylus,
+        pipeline: v1.ui.pipeline,
+        dispatch: v1.ui.dispatch
+      }];
+    } else if (shim.type === 'view_transform') {
+      const lk = cfg.lensKind || 'decision_card';
+      const title = (cfg.title || tile.label || 'View Lens').slice(0, 48);
+      let viewObj;
+      if (lk === 'context_briefing') {
+        viewObj = {
+          viewKind: 'context_briefing',
+          title,
+          entityMatchStrategy: 'participant_name',
+          memoryEntityTypes: ['person', 'commitment', 'note'],
+          showOpenCommitments: true,
+          allowQuickMemoryAppend: true,
+          touchPassthroughOutside: true
+        };
+      } else if (lk === 'concept_map') {
+        viewObj = {
+          viewKind: 'concept_map',
+          title,
+          sourceKind: 'active_page_text',
+          maxNodes: 7,
+          maxEdges: 10,
+          layoutAlgorithm: 'hierarchical_mono',
+          showKeyClaims: true,
+          touchPassthroughOutside: true
+        };
+      } else if (lk === 'free_blocks') {
+        viewObj = {
+          viewKind: 'free_blocks',
+          title,
+          workdayStartLocal: '09:00',
+          workdayEndLocal: '20:00',
+          minBlockMinutes: 60,
+          maxBlocksShown: 4,
+          allowOneTapReserve: true,
+          hideBusyGridNoise: true,
+          touchPassthroughOutside: true
+        };
+      } else if (lk === 'redline_diff' || lk === 'redline_diff_lens') {
+        viewObj = {
+          viewKind: 'redline_diff_lens',
+          title,
+          semanticMode: 'word_track_changes',
+          insertionStyle: 'double_underline_bold',
+          deletionStyle: 'strikethrough_os400',
+          showAuthorMarginPills: true,
+          allowVoiceMarginComment: true,
+          touchPassthroughOutside: true
+        };
+      } else if (lk === 'paper_mat') {
+        viewObj = {
+          viewKind: 'paper_mat',
+          maskRegion: 'custom_rect',
+          fillToken: '#FFFFFF',
+          opacity: clamp(Number(cfg.opacity ?? 0.98), 0.4, 1.0),
+          allowLiftPeek: true,
+          touchPassthrough: true
+        };
+      } else {
+        viewObj = {
+          viewKind: 'decision_card',
+          title,
+          maxBullets: clamp(Math.round(Number(cfg.bulletCount ?? cfg.maxBullets ?? 3)), 1, 5),
+          extractDecisionAsk: true,
+          suggestDraftReplies: true,
+          tonePreset: cfg.density === 'compact' ? 'concise' : 'executive',
+          inlineActions: ['accept_draft_reply', 'pipe_to_todoist'],
+          touchPassthroughOutside: true
+        };
+      }
+      if (v2.spatialPlacement) viewObj.spatialPlacement = deepClone(v2.spatialPlacement);
+      v2.views = [viewObj];
+    } else if (shim.type === 'micro_applet') {
+      const appletId = sanitizeId(cfg.appletId || tile.id);
+      v2.microApplet = {
+        appletId,
+        title: (cfg.title || tile.label || 'MicroApplet').slice(0, 48),
+        runtimeGate: 'v2_bounded_card',
+        touchPassthroughOutside: true,
+        sandboxBudget: {
+          forbidEval: true,
+          forbidBytecodeAndWebView: true,
+          forbidFullScreenTouchHijack: true,
+          forbidDirectNetwork: true,
+          humanTriggeredWritesOnly: true,
+          maxStateVars: 20,
+          maxWidgets: 32,
+          maxReducerDurationMs: 100,
+          maxCardWidthDp: 340,
+          maxCardHeightDp: 280,
+          maxStateBytes: 4096,
+          maxViewportAreaPct: 0.30,
+          forbidExternalBridgesInTimers: true
+        },
+        state: { active: false, reps: 0 },
+        actions: [
+          { id: 'toggle_active', label: 'Toggle', reducers: [{ op: 'toggle', targetVar: 'active' }] },
+          { id: 'inc_reps', label: '+1 Rep', reducers: [{ op: 'increment', targetVar: 'reps', delta: 1 }] }
+        ],
+        widgets: [
+          { id: 'rep_metric', type: 'metric', label: 'Reps', bindVar: 'reps' },
+          {
+            id: 'controls_row',
+            type: 'button_row',
+            buttons: [
+              { label: 'Toggle', actionId: 'toggle_active', emphasis: 'primary' },
+              { label: '+1 Rep', actionId: 'inc_reps', emphasis: 'secondary' }
+            ]
+          }
+        ]
+      };
+      if (v2.spatialPlacement) v2.microApplet.spatialPlacement = deepClone(v2.spatialPlacement);
+    } else if (shim.type === 'cross_app_pipe') {
+      const rawSinks = Array.isArray(cfg.sinks) && cfg.sinks.length
+        ? cfg.sinks
+        : (Array.isArray(cfg.targetSinks) && cfg.targetSinks.length ? cfg.targetSinks : [cfg.targetSink || 'anki', ...(cfg.saveToMemory !== false ? ['memory_vault'] : [])]);
+      const filteredSinks = cfg.saveToMemory === false
+        ? rawSinks.filter((s) => s !== 'memory_vault')
+        : rawSinks;
+      const effectiveSinks = filteredSinks.length ? filteredSinks : [cfg.targetSink || 'anki'];
+      const sinkObjects = [...new Set(effectiveSinks)].slice(0, 4).map((s, idx) => {
+        const kind = mapSinkToV2Kind(s);
+        return {
+          sinkId: sanitizeId(`sink_${s}_${idx}`).slice(0, 47),
+          kind,
+          payloadMapping: { title: '{{title}}', body: '{{body}}' },
+          fallbackKind: kind === 'memory_vault' ? 'memory_vault_only' : 'local_outbox_and_share',
+          rollbackStrategy: kind === 'memory_vault' ? 'revert_memory_revision' : 'delete_created_record'
+        };
+      });
+      const schemaKind = effectiveSinks.includes('anki') ? 'cloze_flashcard'
+        : effectiveSinks.includes('calendar') ? 'calendar_event_block'
+          : effectiveSinks.includes('todoist') ? 'todoist_task_batch'
+            : 'structured_bullets';
+      v2.outputPipes = [{
+        pipeId: sanitizeId(cfg.pipeId || tile.id),
+        name: (cfg.title || tile.label || 'Cross-App Pipe').slice(0, 64),
+        sourceAdapter: {
+          kind: (app && (app.id === 'pdf_textbook' || app.id === 'word')) ? 'document_region_crop' : 'semantic_screen_reader',
+          taintLabel: (app && (app.id === 'pdf_textbook' || app.id === 'word')) ? 'document_region_crop' : 'screen_a11y_text',
+          fallbackToClipboard: true
+        },
+        entityExtractor: {
+          mode: 'hybrid_with_consent',
+          entitySchema: schemaKind,
+          redactPiiBeforeCloud: true,
+          fields: [
+            { key: 'title', label: 'Headline / Front', required: true, editableInStaging: true },
+            { key: 'body', label: 'Detail / Back', required: false, editableInStaging: true }
+          ]
+        },
+        consentPolicy: {
+          mode: 'visual_staging_preview',
+          stagingTimeoutHintMs: 2000,
+          allowFieldEditBeforeSend: true,
+          requireUndoHandle: true,
+          recordInPipeHistory: true
+        },
+        sinks: sinkObjects
+      }];
+      if (cfg.saveToMemory !== false) {
+        v2.memoryBindings = {
+          vaultVersion: '2.0.0',
+          storageMode: 'local_first_encrypted',
+          forbidCloudSyncWithoutOptIn: true,
+          writes: [{
+            entityType: 'note',
+            mergeStrategy: 'append_note',
+            requireConsent: true,
+            undoable: true
+          }]
+        };
+      }
+    } else if (shim.type === 'focus_mask') {
+      const MASK_REGION_MAP = {
+        peripheral_vignette: 'peripheral_edges',
+        peripheral_dim: 'peripheral_edges',
+        top_bottom_chrome: 'top_and_bottom_chrome',
+        top_ribbon: 'top_toolbar',
+        sidebar_and_badges: 'left_sidebar',
+        lower_backlog: 'bottom_half',
+        recommendations_feed: 'feed_below_fold'
+      };
+      const VALID_REGIONS = new Set([
+        'full', 'top_half', 'bottom_half', 'bottom_third', 'center_band',
+        'bottom_right_pip', 'peripheral_vignette', 'peripheral_edges',
+        'top_and_bottom_chrome', 'top_toolbar', 'bottom_nav_bar', 'feed_below_fold', 'custom_rect'
+      ]);
+      const rawMr = MASK_REGION_MAP[cfg.maskRegion] || cfg.maskRegion || 'full';
+      const mr = VALID_REGIONS.has(rawMr) ? rawMr : 'full';
+      v2.views = [{
+        viewKind: 'focus_mask',
+        maskKind: cfg.maskKind === 'answer_reveal_mask' ? 'answer_mask' : (cfg.maskKind || 'dim_veil'),
+        maskRegion: mr,
+        fillToken: normalizeColorToken(cfg.color || '#1A1A1A'),
+        opacity: clamp(Number(cfg.opacity ?? 0.55), 0.05, 1.0),
+        windowHeightDp: clamp(Math.round(Number(cfg.windowHeightDp ?? 96)), 40, 480),
+        draggable: Boolean(cfg.draggable),
+        touchPassthrough: cfg.touchPassthrough !== false
+      }];
+    } else {
+      v2.ui = v1.ui;
+    }
+
+    return v2;
+  }
+
+  function buildBuiltinPillarRecipes(app) {
+    const appId = (app && app.id) || 'zoom';
+    return [
+      {
+        id: 'recipe_voice_commander',
+        name: 'Pillar 1 · Voice-to-Action Commander',
+        pillar: 'input',
+        keywords: ['voice', 'reschedule', 'defer', 'push meetings', 'batch', 'lasso', 'circle tasks', 'bulk', 'commander', 'running late', '5m late', 'archive newsletters'],
+        defaultLabel: 'Voice Commander',
+        icon: 'mic',
+        extractParams: {},
+        template: {
+          toggleable: false,
+          defaultActive: false,
+          pillar: 'input',
+          shim: {
+            type: 'voice_commander',
+            androidSurface: 'overlay_sheet',
+            touchPassthrough: false,
+            config: {
+              inputMode: 'voice_commander',
+              requireStaging: true,
+              enableUndo: true,
+              presetTranscript: ''
+            }
+          }
+        }
+      },
+      {
+        id: 'recipe_view_transform',
+        name: 'Pillar 2 · Semantic View Transform Lens',
+        pillar: 'view',
+        keywords: ['decision card', '3-bullet', '3 bullet', 'summarize email', 'tldr', 'context briefing', 'rachel notes', 'last coaching', 'concept map', 'chapter map', 'free blocks', 'deep-work blocks', 'open slots', 'lens', 're-project', 'view transform'],
+        defaultLabel: 'View Lens',
+        icon: 'eye',
+        extractParams: {
+          bulletCount: { regex: '(\\d)\\s*(?:bullet|point)', min: 2, max: 5, default: 3 }
+        },
+        template: {
+          toggleable: true,
+          defaultActive: false,
+          pillar: 'view',
+          shim: {
+            type: 'view_transform',
+            androidSurface: 'overlay_card',
+            touchPassthrough: false,
+            config: {
+              lensKind: appId === 'email' ? 'decision_card' : appId === 'kindle' ? 'concept_map' : appId === 'calendar' ? 'free_blocks' : 'context_briefing',
+              density: 'balanced',
+              bulletCount: 3,
+              dockPosition: 'top_card'
+            }
+          }
+        }
+      },
+      {
+        id: 'recipe_micro_applet',
+        name: 'Pillar 3 · Bounded MicroApplet Card',
+        pillar: 'applet',
+        keywords: ['a-b', 'a–b', 'looper', 'loop', 'practice section', 'tempo', 'hesitation', 'sparkline', 'leech', 'coaching agenda', 'agenda tracker', 'framing', 'pinboard', 'comparator', 'habit counter', 'counter', 'applet', 'microapplet', 'tracker card'],
+        defaultLabel: 'MicroApplet',
+        icon: 'layers',
+        extractParams: {},
+        template: {
+          toggleable: true,
+          defaultActive: false,
+          pillar: 'applet',
+          shim: {
+            type: 'micro_applet',
+            androidSurface: 'overlay_card',
+            touchPassthrough: false,
+            config: {
+              appletId: appId === 'spotify' ? 'spotify_ab_looper' : appId === 'anki' ? 'anki_hesitation_coach' : appId === 'chatgpt' ? 'chatgpt_framing_board' : 'zoom_coaching_agenda',
+              compactMode: false,
+              dockPosition: 'bottom_card',
+              keepAcrossApps: false
+            }
+          }
+        }
+      },
+      {
+        id: 'recipe_cross_app_pipe',
+        name: 'Pillar 4 · Cross-App Output Pipe + Memory',
+        pillar: 'pipe',
+        keywords: ['pipe', 'send to anki', 'to anki', 'cloze', 'kindle to anki', 'to todoist', 'to calendar', 'memory vault', 'save to memory', 'export to', 'route to', 'highlight to anki', 'call notes to todoist'],
+        defaultLabel: 'Cross-App Pipe',
+        icon: 'send',
+        extractParams: {},
+        template: {
+          toggleable: false,
+          defaultActive: false,
+          pillar: 'pipe',
+          shim: {
+            type: 'cross_app_pipe',
+            androidSurface: 'overlay_sheet',
+            touchPassthrough: false,
+            config: {
+              pipeId: appId === 'kindle' ? 'kindle_to_anki' : appId === 'zoom' ? 'zoom_to_todoist_memory' : appId === 'email' ? 'email_to_calendar_todoist' : 'chatgpt_to_vault',
+              targetSink: appId === 'kindle' ? 'anki' : appId === 'email' ? 'calendar' : 'todoist',
+              sinks: appId === 'kindle' ? ['anki', 'memory_vault'] : appId === 'email' ? ['calendar', 'todoist'] : ['todoist', 'memory_vault'],
+              saveToMemory: true,
+              requireStaging: true
+            }
+          }
+        }
+      }
+    ];
+  }
+
   function deriveShortLabel(prompt, recipe, appName, extracted) {
     const clean = prompt.trim();
     const lower = clean.toLowerCase();
 
+    if (recipe.id === 'recipe_voice_commander') {
+      if (/\b(lasso|circle|bulk|select)\b/i.test(lower)) return 'Bulk Lasso';
+      if (/\b(reschedule|move|push|afternoon)\b/i.test(lower)) return 'Voice Reschedule';
+      if (/\b(archive|newsletter)\b/i.test(lower)) return 'Voice Inbox';
+      return `${appName} Voice`;
+    }
+    if (recipe.id === 'recipe_view_transform') {
+      if (/(decision|3-?bullet|tldr|summar)/i.test(lower)) return `${extracted.bulletCount || 3}-Bullet Card`;
+      if (/(rachel|briefing|context|memory|last\s+session)/i.test(lower)) return 'Context Briefing';
+      if (/(concept|chapter|map|claim)/i.test(lower)) return 'Concept Map';
+      if (/(free|deep-?work|open\s*slot|focus\s*block)/i.test(lower)) return 'Free Blocks';
+      return `${appName} Lens`;
+    }
+    if (recipe.id === 'recipe_micro_applet') {
+      if (/(a[-–]b|loop|tempo|practice)/i.test(lower)) return 'A–B Looper';
+      if (/(hesitation|sparkline|leech|how\s+long)/i.test(lower)) return 'Hesitation Coach';
+      if (/(agenda|coaching)/i.test(lower)) return 'Coaching Agenda';
+      if (/(framing|pinboard|persona|compar)/i.test(lower)) return 'Framing Board';
+      if (/(habit|counter|rep|tally)/i.test(lower)) return 'Habit Counter';
+      return `${appName} Applet`;
+    }
+    if (recipe.id === 'recipe_cross_app_pipe') {
+      if (/(anki|cloze|flashcard)/i.test(lower)) return 'Pipe → Anki';
+      if (/(calendar.*todoist|todoist.*calendar)/i.test(lower)) return 'Pipe → Cal+Tasks';
+      if (/(todoist|task)/i.test(lower)) return 'Pipe → Todoist';
+      if (/(memory|vault)/i.test(lower)) return 'Pipe → Memory';
+      return `Pipe → Out`;
+    }
     if (recipe.id === 'recipe_light_ring') {
       if (lower.includes('warm') || lower.includes('amber')) return 'Warm Light Ring';
       if (lower.includes('softbox')) return 'Studio Softbox';
@@ -609,10 +1583,22 @@
     let score = 0;
     for (const kw of recipe.keywords || []) {
       const k = kw.toLowerCase();
-      if (promptLower.includes(k)) score += k.includes(' ') ? 5 : 3;
+      if (promptLower.includes(k)) score += k.includes(' ') ? 6 : 3;
+    }
+    if (recipe.id === 'recipe_voice_commander' && /(voice\s*(reschedul|command|archive|triage|move|push)|bulk\s*lasso|lasso\s*(task|overdue|email)|push\s+.*(tomorrow|thursday|friday)|defer\s+overdue|running\s*\d+m?\s*late)/i.test(promptLower)) {
+      score += 12;
+    }
+    if (recipe.id === 'recipe_view_transform' && /(3-?\s*bullet|decision\s*card|summariz\w*\s*(email|thread)|context\s*briefing|last\s+coaching\s+notes|show\s+.*rachel.*notes|concept\s*map|chapter\s*map|free\s*(deep-?work\s*)?blocks|open\s+focus\s+windows|view\s+lens)/i.test(promptLower)) {
+      score += 13;
+    }
+    if (recipe.id === 'recipe_micro_applet' && /(a\s*[-–]\s*b\s*(practice|section)?\s*loop|practice\s*looper|tempo\s*trainer|hesitation|sparkline|leech\s*coach|coaching\s*agenda|framing\s*(board|pinboard|comparator)|persona\s*pinboard|habit\s*counter|micro\s*applet|applet|track\s+how\s+long\s+each\s+anki)/i.test(promptLower)) {
+      score += 13;
+    }
+    if (recipe.id === 'recipe_cross_app_pipe' && /(pipe\s+.*to|send\s+(highlight|quote|claim|notes|bullets|action).*(to|into)\s*(anki|todoist|calendar|memory|vault)|kindle\s*(→|->|to)\s*anki|cloze\s*card|zoom\s*(→|->|to)\s*todoist|email\s*(→|->|to)\s*calendar|memory\s*vault)/i.test(promptLower)) {
+      score += 14;
     }
     if (recipe.id === 'recipe_light_ring' && /(light\s*ring|ring\s*light|softbox|border\s*light|illuminate|face|dp\s*border|white\s*border|thick.*ring)/i.test(promptLower)) {
-      score += 8;
+      score += 9;
     }
     if (recipe.id === 'recipe_reading_ruler' && /(ruler|line\s*focus|reading\s*guide|track\s*lines)/i.test(promptLower)) {
       score += 8;
@@ -620,17 +1606,17 @@
     if (recipe.id === 'recipe_reading_pacer' && /(wpm|words\s*per\s*minute|sec\/card|pacer)/i.test(promptLower)) {
       score += 7;
     }
-    if (recipe.id === 'recipe_floating_scratchpad' && /(scratchpad|drawer|pad|notes|action\s*items|takeaways|snippet|capture)/i.test(promptLower)) {
+    if (recipe.id === 'recipe_floating_scratchpad' && /(scratchpad|drawer|pad|takeaways|snippet|capture)/i.test(promptLower)) {
       score += 5;
     }
     if (recipe.id === 'recipe_ink_checklist_modal' && /(stylus|handwrit|ink\s*check|wacom|ocr|diagram)/i.test(promptLower)) {
-      score += 9;
+      score += 10;
     }
-    if (recipe.id === 'recipe_voice_capture' && /\b(voice|speak|dictat\w*|mic)\b/i.test(promptLower)) {
-      score += 9;
+    if (recipe.id === 'recipe_voice_capture' && /\b(voice|speak|dictat\w*|mic)\b/i.test(promptLower) && !/(reschedul|defer|archive|lasso|push|batch|plan)/i.test(promptLower)) {
+      score += 7;
     }
-    if (recipe.id === 'recipe_screen_dimmer_mask' && /(paper\s*mat|cover\s*self|hide\s*self|hide\s*sidebar|cover\s*feed)/i.test(promptLower)) {
-      score += 9;
+    if (recipe.id === 'recipe_screen_dimmer_mask' && /(paper\s*mat|cover\s*self|hide\s*self|hide\s*sidebar|cover\s*feed|hide\s*streak)/i.test(promptLower)) {
+      score += 10;
     }
     return score;
   }
@@ -638,6 +1624,26 @@
   function computeSubtitle(tile) {
     const shim = tile.shim || {};
     const cfg = shim.config || {};
+    if (shim.type === 'voice_commander' || shim.type === 'spatial_lasso') {
+      return cfg.inputMode === 'spatial_lasso' ? 'Spatial Bulk Lasso' : 'Voice → Staged Plan';
+    }
+    if (shim.type === 'view_transform') {
+      const kindLabels = {
+        decision_card: `${cfg.bulletCount || 3}-Bullet Lens`,
+        context_briefing: 'Memory Briefing',
+        concept_map: 'Concept Diagram',
+        free_blocks: 'Open Focus Slots',
+        paper_mat: 'Paper Mat'
+      };
+      return kindLabels[cfg.lensKind] || 'View Lens';
+    }
+    if (shim.type === 'micro_applet') {
+      return cfg.compactMode ? 'Compact Applet' : 'Bounded Applet';
+    }
+    if (shim.type === 'cross_app_pipe') {
+      const sink = (cfg.targetSink || 'anki').replace(/_/g, ' ');
+      return `Pipe → ${sink.charAt(0).toUpperCase() + sink.slice(1)}`;
+    }
     if (shim.type === 'light_ring') {
       const tone = (cfg.amberRateTarget || 256) > 300 ? 'Warm' : 'Pure white';
       const topTag = cfg.edgeMultipliers && cfg.edgeMultipliers.top >= 1.4 ? ' · Top+' : '';
@@ -664,12 +1670,16 @@
     const promptLower = cleanPrompt.toLowerCase();
     const apps = (catalog && catalog.apps) || {};
     const app = apps[appId] || apps.zoom || { id: appId || 'zoom', name: 'Zoom', packageName: 'us.zoom.videomeetings' };
-    const recipes = (catalog && catalog.aiRecipes) ? [...catalog.aiRecipes] : [];
+    const recipes = [
+      ...buildBuiltinPillarRecipes(app),
+      ...((catalog && catalog.aiRecipes) ? catalog.aiRecipes : [])
+    ];
 
     if (!recipes.some((r) => r.id === 'recipe_ink_checklist_modal')) {
       recipes.push({
         id: 'recipe_ink_checklist_modal',
         name: 'Stylus Ink Checklist & Diagram OCR Modal',
+        pillar: 'input',
         keywords: ['stylus', 'handwrit', 'ink', 'sketch', 'diagram', 'notebook', 'ocr', 'draw', 'wacom', 'emr'],
         defaultLabel: 'Ink Checklist',
         icon: 'stylus',
@@ -677,6 +1687,7 @@
         template: {
           toggleable: true,
           defaultActive: false,
+          pillar: 'input',
           shim: {
             type: 'ink_checklist_modal',
             androidSurface: 'overlay_sheet',
@@ -722,7 +1733,93 @@
       }
     }
 
-    if (shim.type === 'light_ring') {
+    // Configure each primitive cleanly
+    if (shim.type === 'voice_commander') {
+      const isLasso = /\b(lasso|circle|bulk\s*select|bulk-lasso)\b/i.test(promptLower);
+      cfg.inputMode = isLasso ? 'spatial_lasso' : 'voice_commander';
+      cfg.presetTranscript = isLasso ? '' : cleanPrompt;
+      cfg.targetAppId = app.id;
+      cfg.requireStaging = true;
+      cfg.enableUndo = true;
+    } else if (shim.type === 'view_transform') {
+      if (/(redline|track\s*changes|diff\s*lens|clause\s*diff)/i.test(promptLower)) {
+        cfg.lensKind = 'redline_diff_lens';
+        cfg.title = 'Monochrome Redline Diff Lens';
+      } else if (/(decision|3-?bullet|tldr|summar)/i.test(promptLower)) {
+        cfg.lensKind = 'decision_card';
+        cfg.bulletCount = extracted.bulletCount || 3;
+        cfg.title = '3-Bullet Decision Card';
+      } else if (/(rachel|briefing|context|memory|last\s+coaching)/i.test(promptLower)) {
+        cfg.lensKind = 'context_briefing';
+        cfg.title = 'Rachel · Context Briefing';
+      } else if (/(concept|chapter|map|claim)/i.test(promptLower)) {
+        cfg.lensKind = 'concept_map';
+        cfg.title = 'Chapter Concept Map';
+      } else if (/(free|deep-?work|open\s*slot|focus\s*block)/i.test(promptLower)) {
+        cfg.lensKind = 'free_blocks';
+        cfg.title = 'Free Deep-Work Blocks';
+      } else {
+        cfg.lensKind = cfg.lensKind || 'decision_card';
+        cfg.title = `${app.name} View Lens`;
+      }
+      cfg.density = /\b(compact|short|brief|mini)\b/i.test(promptLower) ? 'compact' : (/\b(detail|full|deep)\b/i.test(promptLower) ? 'detailed' : 'balanced');
+      cfg.dockPosition = /\bbottom\b/i.test(promptLower) ? 'bottom_card' : 'top_card';
+    } else if (shim.type === 'micro_applet') {
+      if (/(a\s*[-–]\s*b|loop|tempo|practice)/i.test(promptLower)) {
+        cfg.appletId = 'spotify_ab_looper';
+        cfg.title = 'A–B Practice Looper';
+      } else if (/(hesitation|sparkline|leech|how\s+long)/i.test(promptLower)) {
+        cfg.appletId = 'anki_hesitation_coach';
+        cfg.title = 'Hesitation Sparkline Coach';
+      } else if (/(agenda|coaching)/i.test(promptLower)) {
+        cfg.appletId = 'zoom_coaching_agenda';
+        cfg.title = 'Coaching Agenda Card';
+      } else if (/(framing|pinboard|persona|compar)/i.test(promptLower)) {
+        cfg.appletId = 'chatgpt_framing_board';
+        cfg.title = 'Framing Pinboard';
+      } else if (window.SolOSIOApplet && typeof window.SolOSIOApplet.synthesizeAppletFromPrompt === 'function') {
+        const built = window.SolOSIOApplet.synthesizeAppletFromPrompt(cleanPrompt, app.id);
+        cfg.appletId = built.id || sanitizeId(`custom_applet_${app.id}`);
+        cfg.title = built.title || `${app.name} MicroApplet`;
+        cfg.spec = built;
+      } else {
+        cfg.appletId = sanitizeId(`custom_${app.id}_counter`);
+        cfg.title = `${app.name} Habit Counter`;
+        cfg.spec = {
+          id: cfg.appletId,
+          title: cfg.title,
+          appId: app.id,
+          initialState: { count: 0, goal: 5 },
+          widgets: [
+            { type: 'metric', label: 'Count', bind: 'count' },
+            { type: 'button_row', buttons: [{ label: '+1 Rep', action: { op: 'increment', var: 'count', by: 1 } }, { label: 'Reset', action: { op: 'reset' } }] }
+          ]
+        };
+      }
+      cfg.compactMode = /\b(compact|mini|small)\b/i.test(promptLower);
+      cfg.dockPosition = /\btop\b/i.test(promptLower) ? 'top_card' : 'bottom_card';
+    } else if (shim.type === 'cross_app_pipe') {
+      const wantsMemory = !/\b(no|without|skip|disable)\s+(memory|vault)\b/i.test(promptLower);
+      cfg.saveToMemory = wantsMemory;
+      if (/(anki|cloze|flashcard)/i.test(promptLower)) {
+        cfg.pipeId = 'kindle_to_anki';
+        cfg.targetSink = 'anki';
+        cfg.sinks = wantsMemory ? ['anki', 'memory_vault'] : ['anki'];
+      } else if (app.id === 'zoom' || /(zoom.*todoist|call.*todoist|rachel.*memory)/i.test(promptLower)) {
+        cfg.pipeId = 'zoom_to_todoist_memory';
+        cfg.targetSink = 'todoist';
+        cfg.sinks = wantsMemory ? ['todoist', 'memory_vault'] : ['todoist'];
+      } else if (app.id === 'email' || /(email.*calendar|meeting\s+ask)/i.test(promptLower)) {
+        cfg.pipeId = 'email_to_calendar_todoist';
+        cfg.targetSink = 'calendar';
+        cfg.sinks = wantsMemory ? ['calendar', 'todoist', 'memory_vault'] : ['calendar', 'todoist'];
+      } else {
+        cfg.pipeId = 'chatgpt_to_vault';
+        cfg.targetSink = /\bcalendar\b/i.test(promptLower) ? 'calendar' : (/\bmemory|vault\b/i.test(promptLower) && wantsMemory ? 'memory_vault' : 'todoist');
+        cfg.sinks = wantsMemory ? [...new Set([cfg.targetSink, 'memory_vault'])] : [cfg.targetSink];
+      }
+      cfg.requireStaging = true;
+    } else if (shim.type === 'light_ring') {
       let thickness = extracted.thicknessDp || cfg.thicknessDp || 44;
       if (/\b(thicker|wide|extra\s*wide|thick|studio)\b/i.test(promptLower) && !cleanPrompt.match(/\d{2,3}\s*(?:dp|px)/i)) {
         thickness = 60;
@@ -739,7 +1836,6 @@
         bottom: app.id === 'zoom' ? 0.25 : 1.0,
         left: 1.0
       };
-      // Distinguish "warm/amber" from "soft" (soft controls feathering, NOT amber!)
       const wantsWarm = /\b(warm|amber|candle)\b/i.test(promptLower);
       cfg.amberRateTarget = wantsWarm ? 380 : 256;
       cfg.preferPaperWhiteFrontlight = !wantsWarm;
@@ -770,12 +1866,12 @@
     } else if (shim.type === 'focus_mask') {
       if (cfg.maskKind === 'reading_ruler') {
         cfg.windowHeightDp = extracted.windowHeightDp || 96;
-      } else if (/(paper\s*mat|cover\s*self|hide\s*self|cover\s*feed|hide\s*sidebar)/i.test(promptLower)) {
+      } else if (/(paper\s*mat|cover\s*self|hide\s*self|cover\s*feed|hide\s*sidebar|hide\s*streak)/i.test(promptLower)) {
         cfg.maskKind = 'paper_mat';
         cfg.color = '#FFFFFF';
         cfg.opacity = 1.0;
-        cfg.maskRegion = /self/i.test(promptLower) ? 'bottom_right_pip' : (/sidebar|toolbar|chrome/i.test(promptLower) ? 'top_and_bottom_chrome' : 'bottom_half');
-        cfg.headline = /self/i.test(promptLower) ? 'Self-View Covered' : 'Paper Mat Active';
+        cfg.maskRegion = /self/i.test(promptLower) ? 'bottom_right_pip' : (/sidebar|toolbar|chrome|streak/i.test(promptLower) ? 'top_and_bottom_chrome' : 'bottom_half');
+        cfg.headline = /self/i.test(promptLower) ? 'Self-View Covered' : (/streak/i.test(promptLower) ? 'Streak Counter Veiled' : 'Paper Mat Active');
       } else {
         const pct = extracted.opacityPercent || 50;
         cfg.opacity = clamp(pct / 100, 0.15, 0.96);
@@ -802,12 +1898,14 @@
 
     const label = deriveShortLabel(cleanPrompt, best, app.name, extracted);
     const id = sanitizeId(`ai_${app.id}_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 5)}`);
+    const pillarInfo = getPillarForShim({ pillar: template.pillar || best.pillar, shim });
 
     const tile = {
       id,
       label,
       subtitle: '',
       icon: best.icon || 'sparkles',
+      pillar: pillarInfo.pillar,
       description: `Synthesized from: "${cleanPrompt}"`,
       toggleable: template.toggleable !== false,
       defaultActive: false,
@@ -821,38 +1919,40 @@
     const capsInfo = buildCapabilities(shim, app);
     const liveControls = buildLiveControls(shim);
     const createdAt = new Date().toISOString();
-    const solshim = toSolShimV1(tile, app, {
-      version: '1.0.0',
+    const solshim = toSolShimV2(tile, app, {
+      version: '2.0.0',
       originalPrompt: cleanPrompt,
       refinementHistory: [],
-      createdAt
+      createdAt,
+      lockedParams: []
     });
 
     const draft = {
       tile,
       solshim,
+      pillar: pillarInfo,
+      dataFlowPolicy: capsInfo.dataFlowPolicy,
       matchedRecipe: best.name,
       capabilities: capsInfo.list,
       capabilitySummary: capsInfo,
       liveControls,
       verification,
       revision: 1,
-      diffSummary: `Initial v1 · ${label} (${tile.subtitle})`,
+      diffSummary: `Initial v1 · [${pillarInfo.tag}] ${label} (${tile.subtitle})`,
       lockedParams: [],
       appId: app.id,
       originalPrompt: cleanPrompt,
       refinementHistory: [],
       createdAt,
-      summary: `${label} (${shim.type.replace('_', ' ')}) for ${app.name} — ${tile.subtitle}`
+      summary: `[${pillarInfo.tag}] ${label} for ${app.name} — ${tile.subtitle}`
     };
     draft.history = [deepClone({ revision: 1, tile, solshim, liveControls, diffSummary: draft.diffSummary })];
     return draft;
   }
 
   /**
-   * Stateful Multi-Turn Conversational Refinement (`refine`)
-   * Updates ONLY targeted fields of `baseDraft`, preserves `lockedParams` touched by human knobs,
-   * and appends to the revision history stack for instant <16ms v1↔v2 Hold-to-Compare & Undo!
+   * Stateful Multi-Turn Conversational Refinement (`refine`) across all 4 Universal I/O Pillars + Optics.
+   * Preserves `lockedParams` (including `spatialBounds` from Draw-on-Glass!).
    */
   function refine(baseDraft, deltaPrompt, lockedParamsInput, catalog) {
     if (!baseDraft || !baseDraft.tile) {
@@ -882,7 +1982,77 @@
       return true;
     };
 
-    if (shim.type === 'light_ring') {
+    if (shim.type === 'voice_commander' || shim.type === 'spatial_lasso') {
+      if (/\b(lasso|circle|bulk)\b/i.test(lower)) {
+        trySet('inputMode', () => { cfg.inputMode = 'spatial_lasso'; }, 'modality → Spatial Bulk-Lasso');
+      } else if (/\b(voice|speak|mic)\b/i.test(lower)) {
+        trySet('inputMode', () => { cfg.inputMode = 'voice_commander'; }, 'modality → Voice Commander');
+      }
+      // Visual Staging is a non-disableable OS invariant (`requireStaging` stays true!)
+      cfg.requireStaging = true;
+    } else if (shim.type === 'view_transform') {
+      const bMatch = cleanDelta.match(/(\d)\s*(?:bullet|point)/i);
+      if (bMatch) {
+        const b = clamp(parseInt(bMatch[1], 10), 2, 5);
+        trySet('bulletCount', () => { cfg.bulletCount = b; }, `bullets → ${b}`);
+      }
+      if (/\b(compact|shorter|brief|smaller)\b/i.test(lower)) {
+        trySet('density', () => { cfg.density = 'compact'; }, 'density → compact');
+      } else if (/\b(detail|deeper|longer|full)\b/i.test(lower)) {
+        trySet('density', () => { cfg.density = 'detailed'; }, 'density → detailed');
+      }
+      if (/\b(bottom|lower)\b/i.test(lower)) {
+        if (!locked.has('spatialBounds')) {
+          trySet('dockPosition', () => { cfg.dockPosition = 'bottom_card'; delete cfg.boundsPct; }, 'docked to bottom');
+        } else {
+          keptLocked.push('spatialBounds');
+        }
+      } else if (/\b(top|upper)\b/i.test(lower)) {
+        if (!locked.has('spatialBounds')) {
+          trySet('dockPosition', () => { cfg.dockPosition = 'top_card'; delete cfg.boundsPct; }, 'docked to top');
+        } else {
+          keptLocked.push('spatialBounds');
+        }
+      }
+    } else if (shim.type === 'micro_applet') {
+      if (/\b(compact|smaller|slim|mini)\b/i.test(lower)) {
+        trySet('compactMode', () => { cfg.compactMode = true; }, 'compact card ON');
+      } else if (/\b(expand|full|larger)\b/i.test(lower)) {
+        trySet('compactMode', () => { cfg.compactMode = false; }, 'full card layout');
+      }
+      if (/\b(top|upper)\b/i.test(lower)) {
+        if (!locked.has('spatialBounds')) {
+          trySet('dockPosition', () => { cfg.dockPosition = 'top_card'; delete cfg.boundsPct; }, 'docked to top');
+        } else {
+          keptLocked.push('spatialBounds');
+        }
+      } else if (/\b(bottom|lower)\b/i.test(lower)) {
+        if (!locked.has('spatialBounds')) {
+          trySet('dockPosition', () => { cfg.dockPosition = 'bottom_card'; delete cfg.boundsPct; }, 'docked to bottom');
+        } else {
+          keptLocked.push('spatialBounds');
+        }
+      }
+      if (/\b(keep|persist|across\s*apps|pin\s*globally)\b/i.test(lower)) {
+        trySet('keepAcrossApps', () => { cfg.keepAcrossApps = true; }, 'persists across apps');
+      }
+    } else if (shim.type === 'cross_app_pipe') {
+      if (/\banki\b/i.test(lower)) {
+        trySet('targetSink', () => { cfg.targetSink = 'anki'; cfg.sinks = ['anki', ...(cfg.saveToMemory !== false ? ['memory_vault'] : [])]; }, 'destination → Anki');
+      } else if (/\btodoist\b/i.test(lower)) {
+        trySet('targetSink', () => { cfg.targetSink = 'todoist'; cfg.sinks = ['todoist', ...(cfg.saveToMemory !== false ? ['memory_vault'] : [])]; }, 'destination → Todoist');
+      } else if (/\bcalendar\b/i.test(lower)) {
+        trySet('targetSink', () => { cfg.targetSink = 'calendar'; cfg.sinks = ['calendar', ...(cfg.saveToMemory !== false ? ['memory_vault'] : [])]; }, 'destination → Calendar');
+      }
+      if (/\b(memory|vault)\b/i.test(lower)) {
+        const disable = /\b(no|without|skip|disable)\s+(memory|vault)\b/i.test(lower);
+        trySet('saveToMemory', () => {
+          cfg.saveToMemory = !disable;
+          const base = Array.isArray(cfg.sinks) ? cfg.sinks.filter((s) => s !== 'memory_vault') : [cfg.targetSink || 'anki'];
+          cfg.sinks = disable ? (base.length ? base : [cfg.targetSink || 'anki']) : [...new Set([...base, 'memory_vault'])];
+        }, disable ? 'Memory Vault OFF' : '+ Personal Memory Vault');
+      }
+    } else if (shim.type === 'light_ring') {
       const dpMatch = cleanDelta.match(/(\d{2,3})\s*(?:dp|px)/i);
       if (/\btop\b/i.test(lower) && /\b(thick\w*|wid\w*|more|heav\w*|boost|big\w*)\b/i.test(lower)) {
         trySet('topMultiplier', () => {
@@ -986,7 +2156,7 @@
       }
     }
 
-    // Additive composition ("also add a 10m timer", "plus quiet DND") -> promotes to composable multi-step automation!
+    // Additive composition ("also add a 10m timer", "plus quiet DND")
     const wantsAdditive = /\b(also|plus|and\s+add|with\s+a?)\b/i.test(lower) && /\b(timer|countdown|min|minute|dnd|quiet|paper\s*mat|cover\s*self)\b/i.test(lower);
     if (wantsAdditive) {
       const baseSteps = shim.type === 'automation' && Array.isArray(cfg.steps)
@@ -1040,7 +2210,6 @@
       changes.push('Paper Mat (#FFFFFF)');
     }
 
-    // Fallback when user requested a gentle tweak we didn't explicitly regex-match
     if (changes.length === 0 && keptLocked.length === 0) {
       nextTile.description = `${nextTile.description} · Refined: "${cleanDelta}"`;
       changes.push(`applied note "${cleanDelta.slice(0, 32)}"`);
@@ -1048,15 +2217,17 @@
 
     nextTile.subtitle = computeSubtitle(nextTile);
     const verification = verifyShim(nextTile, app);
-    const capsInfo = buildCapabilities(shim, app);
-    const liveControls = buildLiveControls(shim);
+    const capsInfo = buildCapabilities(nextTile.shim, app);
+    const liveControls = buildLiveControls(nextTile.shim);
+    const pillarInfo = getPillarForShim(nextTile);
     const nextRev = (baseDraft.revision || 1) + 1;
     const refHistory = [...(baseDraft.refinementHistory || []), cleanDelta];
-    const solshim = toSolShimV1(nextTile, app, {
-      version: `1.${nextRev - 1}.0`,
+    const solshim = toSolShimV2(nextTile, app, {
+      version: `2.${nextRev - 1}.0`,
       originalPrompt: baseDraft.originalPrompt || nextTile.prompt,
       refinementHistory: refHistory,
-      createdAt: baseDraft.createdAt
+      createdAt: baseDraft.createdAt,
+      lockedParams: [...locked]
     });
 
     const diffParts = [];
@@ -1070,6 +2241,8 @@
     return {
       tile: nextTile,
       solshim,
+      pillar: pillarInfo,
+      dataFlowPolicy: capsInfo.dataFlowPolicy,
       matchedRecipe: baseDraft.matchedRecipe,
       capabilities: capsInfo.list,
       capabilitySummary: capsInfo,
@@ -1083,7 +2256,7 @@
       refinementHistory: refHistory,
       createdAt: baseDraft.createdAt,
       history: prevHistory.slice(-8),
-      summary: `${nextTile.label} (v${nextRev}) — ${nextTile.subtitle}`
+      summary: `[${pillarInfo.tag}] ${nextTile.label} (v${nextRev}) — ${nextTile.subtitle}`
     };
   }
 
@@ -1092,8 +2265,14 @@
     refine,
     verify: verifyShim,
     toSolShimV1,
+    toSolShimV2,
     buildLiveControls,
     buildCapabilities,
-    TIER_META
+    buildDataFlowPolicy,
+    getPillarForShim,
+    isPackageHardExcluded,
+    PILLAR_META,
+    TIER_META,
+    HARD_EXCLUDED_PACKAGES
   };
 })();

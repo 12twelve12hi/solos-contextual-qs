@@ -1,6 +1,6 @@
 # Daylight AI Widget Runtime — Sol:OS Shim Forge Architecture
 
-> **Canonical IR Schema:** [`spec/solshim-v1.schema.json`](../spec/solshim-v1.schema.json) (`schemaVersion: "solshim/1.0"`)  
+> **Canonical IR Schemas:** [`spec/solshim-v1.schema.json`](../spec/solshim-v1.schema.json) (`schemaVersion: "solshim/1.0"`) · **[`spec/solshim-v2.schema.json`](../spec/solshim-v2.schema.json) (`schemaVersion: "solshim/2.0"` — Universal Third-Party App I/O & Transformation Layer)**  
 > **Product Thesis Companion:** [`docs/product-thinking/TEAM_PRODUCT_THESIS.md`](./product-thinking/TEAM_PRODUCT_THESIS.md)  
 > **Hardware Target:** Daylight Computer DC1 — LivePaper Reflective/Transflective LCD (`1184 × 1584` active logical viewport, 60–120 Hz fluid refresh, 8-bit 256-level grayscale, dual paper-white + pure-amber frontlight `256..511`, Wacom EMR stylus with barrel button). **Zero E-Ink / EPD assumptions.**  
 > **OS Home:** Sol:OS Contextual Quick Settings (calm Switchboard + auto-retracting Live-Glass Vellum Sculpt Strip) and Clutched Wacom Barrel-Button Express.
@@ -818,3 +818,1018 @@ Every artifact below strictly conforms to [`spec/solshim-v1.schema.json`](../spe
 | **v1 — Tier A Standalone APK (Shipped Today)** | Stock & Rooted Daylight DC1 (Android 13+, zero AOSP rebuild required) | Standalone `solos-contextual-qs.apk` + signature-guarded `ContextualSlotProvider` IPC + headless `ShimRuntimeHost`; Hero Test #1 (Zoom Arch Light Ring w/ `300 ms` ramp & crash-proof lease journal); Hero Test #2 (Todoist Wacom EMR Ink Checklist → `<5 ms` `SlipRoll`, visual staging, `/api/v1` upload); multi-turn `refine()` + `SolShimVerifier` + `SolShimCodec`. |
 | **v2 — Tier B Native Sol:OS `/system_ext` + On-Device AI** | Sol:OS AOSP SystemUI (`frameworks/base/packages/SystemUI` + `/system_ext/priv-app/SolosContextualQS`) | Native Split 6+6 (or Zero-Swipe) SystemUI Quick Settings bound to `ContextualSlotProvider` (see [`docs/AOSP_BUILD_SERVER_PROMPT.md`](./AOSP_BUILD_SERVER_PROMPT.md)); `TaskStackListener` `<16 ms` foreground tracking; platform-signed `screen_brightness_amber_rate` + `pokeBacklight`; **System OAuth Connected Bridges Vault**; on-device **Gemma / Gemini Nano** `.solshim` compiler + local vision OCR. |
 | **v3 — Tier C Deep AOSP Sovereignty & Shim Commons** | Deep Sol:OS AOSP (`InputDispatcher`, `WindowManager`, `RenderEngine`, `LightsService`) | Barrel-clutched `InputDispatcher` finger-vs-stylus splitting (`<10 ms` ink anywhere while bare pen tip stays untouched); deliberate `WindowManager` `InsetsFrameProvider` **Docked Side Margins** reflowing Todoist/Kindle cleanly beside a `320 dp` ink rail; `RenderEngine` 120 Hz RGB-to-LivePaper semantic remapping; de-personalized **Fork-and-Feel Recipe Cards** & optional v2 bounded-card `MicroWidget` sandbox. |
+
+
+---
+---
+
+# Part II: Universal Third-Party App I/O & Transformation Layer (`.solshim/2.0`)
+
+> **Canonical v2.0 IR Schema:** [`spec/solshim-v2.schema.json`](../spec/solshim-v2.schema.json) (`schemaVersion: "solshim/2.0"`, Draft 2020-12)  
+> **App-Agnostic Archetype Catalog:** [`spec/app-archetypes.json`](../spec/app-archetypes.json) (`target.matchMode: "archetype"`)  
+> **Hardware & Craft Invariant (Unchanged):** Strict Daylight DC1 **LivePaper Reflective LCD** (`1184 × 1584`, 60–120 Hz, 8-bit `--os-0`..`--os-1000` monochrome, zero EPD hacks) — separating **calm monochrome aesthetic restraint** from **radical I/O capability ambition**.
+
+---
+
+## 8. Elevating `.solshim` Beyond Hardware Patches: The 4 Equal First-Class Pillars
+
+Iteration 1 proved that Daylight AI can layer calm DC1-native ergonomics (*Zoom Light Ring*, *Todoist Wacom EMR Ink Checklist*, *Subtractive Paper Mats*) onto sealed apps. Over the fullness of time, however, the far larger positive-sum opportunity is treating **every third-party Android app as malleable raw material** across **four equal first-class I/O & transformation pillars** — while generalizing inductively across *every* app class on Daylight (not just a hardcoded list of 8 apps):
+
+| Pillar | `.solshim/2.0` Field | What It Unlocks Over Any Sealed App | Middleware Engines (`com.daylight.solos.contextual.io`) |
+|---|---|---|---|
+| **1. New Input** | `inputs[]` (`voice_commander`, `spatial_lasso`, `ink_checklist_modal`, `macro_sequence`, `micro_form`) | Inject natural-language **Voice-to-Action** batch mutations (*"push non-urgent afternoon meetings to Thursday & ping Rachel"*), **Spatial Bulk-Lasso** over lists/emails, **Wacom EMR Ink Checklists**, and multi-step macros — all with a 2-second Visual Staging Plan & 1-tap `Undo`. | `VoiceCommandRouter`, `InputModalityEngine`, `StylusChecklistOverlay` |
+| **2. New View / Transform** | `views[]` (`decision_card`, `context_briefing`, `concept_map`, `free_blocks`, `redline_diff_lens`, `paper_mat`, `light_ring`, `focus_mask`, `overlay_bar`) | Re-project rigid third-party UIs into calm Sol:OS **View Lenses**: Email 3-Bullet Decision Cards, Zoom/Calendar Personal Context Briefings, Kindle Chapter Concept Maps, Calendar Free Deep-Work Blocks, **MS Word Monochrome Track-Changes Redline Lenses**, and Draw-on-Glass Subtractive Paper Mats. | `SemanticScreenReader`, `ViewTransformEngine`, `LightRingEngine`, `FocusMaskEngine` |
+| **3. New Functionality** | `microApplet` (`runtimeGate: "v2_bounded_card"`) | Break the malleability ceiling safely with **Bounded-Card Declarative `MicroApplets`** — genuine new interactive functionality apps refuse to ship (*Spotify A–B Practice Section Looper*, *Anki Hesitation-Time Sparkline*, *Zoom Live Coaching Agenda*, *ChatGPT Framing Comparator*) with zero `eval()` and strict resource/viewport budgets. | `MicroAppletRuntime` (`MicroAppletSpec`, deterministic `ActionReducer`) |
+| **4. New Output & Cross-App Pipes** | `outputPipes[]` + `memoryBindings` (`sourceAdapter → entityExtractor → consentPolicy → sinks[]`) | Break the 15-year app silo monopoly: extract structured entities or PDF/document pixel+text regions from *any* app and pipe them cleanly into Anki, Todoist, Calendar, Obsidian/Markdown, or the local-first **Personal OS Memory Vault** — with explicit taint rules, 2-second Visual Staging, and 1-tap `Undo Pipe`. | `CrossAppPipeEngine`, `MemoryVaultStore` |
+
+```mermaid
+flowchart TB
+    subgraph S["1. Context & Archetype Layer (Zero Hardcoded App Lists)"]
+        A1["ArchetypeClassifier\n(MIME · MediaSession · Camera/Mic · ViewTree)"]
+        A2["SemanticScreenReader + DocumentRegionExtractor\n(Display-0 A11y · AssistContent · Pixel Crop)\n[Hard Block: Banking / Auth / 2FA / FLAG_SECURE / Keyguard]"]
+    end
+
+    subgraph P["2. Four Equal Universal App I/O Pillars (.solshim/2.0)"]
+        P1["Pillar 1: inputs[]\nVoice Commander · Bulk Lasso · Ink Slip · Macros"]
+        P2["Pillar 2: views[]\nDecision Card · Context Briefing · Concept Map\nFree Blocks · Redline Diff Lens · Paper Mat · Light Ring"]
+        P3["Pillar 3: microApplet\nDeterministic State Machine Card\n(0 eval · <=20 vars · <=32 widgets · <=100ms)"]
+        P4["Pillar 4: outputPipes[]\nSourceAdapter -> EntityExtractor -> Visual Staging -> Sinks[]"]
+    end
+
+    subgraph T["3. Zero-Trust Gate, Memory & Spatial Iteration"]
+        G1["SolShimVerifier v2\nTaint Lattice · Sandbox Budget · LivePaper Contrast"]
+        G2["Personal OS Memory Vault\n(solos_memory_vault_v1.json · Local-First · 1-Tap Undo)"]
+        G3["Draw-on-Glass + Multi-Turn Iteration\nboundsPct {x,y,w,h} · Locked Knobs · <16ms v1↔v2"]
+    end
+
+    A1 --> P
+    A2 --> P2
+    A2 --> P4
+    P --> G1
+    G1 --> P4
+    P2 <--> G2
+    P4 <--> G2
+    P1 <--> G2
+    G3 --> P
+```
+
+### Inductive Generalization: App Archetypes, Chroma-to-Grayscale Diffs & Document-Region Extraction
+
+`.solshim/2.0` elevates **`target.matchMode: "archetype"`** alongside `"exact"`, `"regex"`, `"category"`, and `"any"` so a single authored transformation works immediately on *any* unseen Android app matching its behavioral archetype (`spec/app-archetypes.json`):
+
+- **`pdf_textbook_reader`** (Xodo, ReadEra, Adobe Acrobat, Foxit, Librera, VitalSource): Enables **Universal Document-Region Extraction (`sourceAdapter.kind: "document_region_crop"`)** — circling an equation, figure, or table on page 142 of an opaque `SurfaceView`/`Canvas` PDF captures both a crisp 8-bit grayscale PNG crop *and* the SAF document URI + page citation for Anki Image-Occlusion/Cloze or Obsidian notes.
+- **`word_doc_editor`** (Microsoft Word, Google Docs, Collabora Office, WPS): Enables **`viewKind: "redline_diff_lens"`** — a **Semantic Color-to-Grayscale Diff & Annotation Middleware** that solves a critical 8-bit monochrome limitation for lawyers, policy analysts, and editors: red insertions, blue deletions, and multi-author comments that collapse to similar gray values on monochrome panels are remapped into unambiguous **double-underlines, `--os-400` strikethroughs, hatched callout boxes, and left-margin author pills**, paired with voice-dictated margin comments and contract obligation extraction (`contract_obligation_batch` → Calendar/Todoist).
+- **`video_meeting`**, **`inbox_messaging`**, **`task_calendar_planner`**, **`media_audio_practice`**, **`flashcard_spaced_rep`**, **`web_longform_browser`**, **`ai_chat_workbench`**, **`code_issue_tracker`**: Automatically classify unseen apps via `PackageManager` MIME/intent queries, active `MediaSession`, camera/mic streams, and Display-0 A11y view-tree structure.
+
+---
+
+## 9. Zero-Trust Data-Flow Taint Lattice, Bounded `MicroApplet` Sandbox & Draw-on-Glass Spatial Placement
+
+Every `.solshim/2.0` document MUST declare an explicit **`dataFlowPolicy`** verified statically by `SolShimVerifier` before preview or execution:
+
+1. **Monotonic Taint Lattice (`PUBLIC` → `APP_CONTEXT` → `SENSITIVE_PERSONAL` → `RESTRICTED_EXCLUDED`):**
+   - `allowExternalExfiltration: false` (const) — unlisted external HTTP endpoints, background uploads, and third-party analytics are statically rejected.
+   - `excludeBankingAndAuth: true`, `forbidFlagSecureCapture: true`, `forbidLockscreenRead: true`, and `stripPasswordAndOtpFields: true` (all `const: true`) — enforced at the OS `SemanticScreenReader` and `CrossAppPipeEngine` boundary regardless of what a shim requests.
+   - Every source (`screen_a11y_text`, `document_region_crop`, `voice_transcript`, `stylus_ink_ocr`, `memory_vault_entry`, `media_metadata`, `clipboard_text`) declares exact `allowedSinks[]`, `forbiddenSinks[]`, and `requireUserConfirm`.
+   - Human-readable **Capability + Data-Flow Nutrition Label** (`nutritionLabel: { reads, writes, network, undoable }`) renders before activation, paired with 2-second Visual Staging and 1-tap `Undo Pipe`.
+2. **Bounded `MicroApplet` Sandbox Budget (`microApplet.sandboxBudget`):**
+   - `forbidEval: true`, `forbidBytecodeAndWebView: true`, `forbidFullScreenTouchHijack: true`, `forbidDirectNetwork: true`, `humanTriggeredWritesOnly: true` (all `const: true`).
+   - Hard structural caps enforced in both JSON Schema and `SolShimVerifier`: `maxStateVars <= 20` (`state.maxProperties: 20`), `maxWidgets <= 32` (`widgets.maxItems: 32`), `maxReducerDurationMs <= 100`, `maxCardWidthDp <= 420` (default `340dp`), `maxCardHeightDp <= 360` (default `280dp`), and UI-only timers strictly `>= 250 ms` (forbidden from invoking `emit_bridge`).
+   - Pure deterministic reducer ops only: `set`, `increment`, `decrement`, `toggle`, `clamp`, `append_history`, `reset`, and allowlisted `emit_bridge` intents (`media_seek_ab`, `media_set_tempo`, `pipe_to_todoist`, `pipe_to_anki`, `append_memory_vault`, `inject_chat_prompt`, `toast`).
+3. **Draw-on-Glass Spatial Placement (`spatialPlacement`):**
+   - Stores density- and rotation-independent normalized viewport coordinates **`boundsPct: { x, y, w, h }`** (`0.0..1.0`), optionally paired with a Display-0 **`a11yAnchor`** (`selector` + `relation`: `over`, `above`, `below`, `docked_margin_right`, `docked_margin_bottom`).
+   - Setting `lockedByUserGesture: true` and recording `"spatialPlacement.boundsPct"` in `metadata.lockedParams[]` mathematically guarantees subsequent conversational AI refinements never displace where the user sketched the card or Paper Mat on glass.
+
+---
+
+## 10. Five Schema-Validated `.solshim/2.0` Worked Recipes
+
+Every JSON document below is strictly validated against [`spec/solshim-v2.schema.json`](../spec/solshim-v2.schema.json) (`schemaVersion: "solshim/2.0"`).
+
+---
+
+### Recipe V2-1 (Pillar 2 — New View / Transform): Email → 3-Bullet Decision Card Lens
+
+- **User Prompt:** *"Turn long email threads into a calm 3-bullet decision card right above the body with the explicit ask, a 1-tap draft reply, and a button to send follow-ups to Todoist."*
+- **Draw-on-Glass Refinement (`v1.0.0 → v1.1.0`):** User sketches a rectangle across the upper third of Gmail (`boundsPct: { x: 0.04, y: 0.14, w: 0.92, h: 0.34 }`), locking `spatialPlacement.boundsPct` in `lockedParams[]`.
+
+```json
+{
+  "schemaVersion": "solshim/2.0",
+  "metadata": {
+    "id": "email.view.decision_card_3bullet",
+    "name": "Email 3-Bullet Decision Card",
+    "shortLabel": "Decision Card",
+    "subtitle": "3 bullets · Ask · Reply",
+    "description": "Distills sprawling email threads into a calm Sol:OS monochrome card showing 3 TL;DR bullets, the explicit decision ask, 1-tap draft replies, and a Todoist follow-up hook.",
+    "icon": "layers",
+    "pillar": "view",
+    "pillars": ["view"],
+    "stationeryKind": "view_lens",
+    "version": "1.1.0",
+    "provenance": "ai_synthesized",
+    "featured": true,
+    "tags": ["email", "view-lens", "decision", "triage"],
+    "lockedParams": ["spatialPlacement.boundsPct"],
+    "author": {
+      "kind": "user_ai",
+      "synthesizerModel": "solos-shim-forge-v2",
+      "originalPrompt": "Turn long email threads into a calm 3-bullet decision card right above the body with the explicit ask, a 1-tap draft reply, and a button to send follow-ups to Todoist.",
+      "refinementHistory": [
+        {
+          "version": "1.1.0",
+          "prompt": "Placed Decision Card via Draw-on-Glass over upper Gmail thread",
+          "diffSummary": "spatialPlacement.boundsPct -> {0.04, 0.14, 0.92, 0.34} (locked)",
+          "channel": "draw_on_glass"
+        }
+      ]
+    }
+  },
+  "target": {
+    "matchMode": "exact",
+    "appId": "email",
+    "packages": ["com.google.android.gm"],
+    "excludeSensitiveCategories": true
+  },
+  "lifecycle": {
+    "toggleable": true,
+    "defaultActive": false,
+    "scope": "app_session",
+    "slotPlacement": { "page": 1, "preferredSlotIndex": 0 },
+    "keepAliveOnShadeOpen": true,
+    "triggers": [{ "kind": "manual_qs_tap" }]
+  },
+  "capabilities": [
+    {
+      "capability": "overlay.draw",
+      "tier": 0,
+      "rationale": "Renders the collapsible Sol:OS grayscale Decision Card over the active email thread."
+    },
+    {
+      "capability": "screen.semantic_read",
+      "tier": 2,
+      "rationale": "Reads sanitized visible Gmail subject, sender, and body text via SemanticScreenReader (stripping OTPs/passwords).",
+      "scopeConstraints": {
+        "allowedPackages": ["com.google.android.gm"],
+        "redactPasswordFields": true,
+        "maxSnapshotChars": 6000
+      }
+    }
+  ],
+  "appearance": {
+    "displayProfile": "dc1_livepaper_grayscale",
+    "forbidEpdWorkarounds": true,
+    "honorDarkModeInversion": true,
+    "contrastMinRatio": 7.0,
+    "tokens": {
+      "surface": "#FFFFFF",
+      "ink": "#1A1A1A",
+      "secondaryInk": "#535353",
+      "border": "#1A1A1A",
+      "accentFill": "#F7F7F7"
+    },
+    "motion": { "targetRefreshHz": 60, "enterDurationMs": 140, "easing": "solos_soft" }
+  },
+  "spatialPlacement": {
+    "layoutMode": "floating_card",
+    "boundsPct": { "x": 0.04, "y": 0.14, "w": 0.92, "h": 0.34 },
+    "a11yAnchor": {
+      "selector": { "key": "gmail_thread_body", "semanticRole": "email_thread_body", "accessKind": "read" },
+      "relation": "above",
+      "fallbackToBoundsPct": true
+    },
+    "semanticRegionLabel": "Gmail · Upper Thread",
+    "draggable": true,
+    "minimizable": true,
+    "snapToEdges": true,
+    "avoidSystemBars": true,
+    "orientationAdaptive": true,
+    "lockedByUserGesture": true
+  },
+  "dataFlowPolicy": {
+    "taintLevel": "SENSITIVE_PERSONAL",
+    "allowExternalExfiltration": false,
+    "excludeBankingAndAuth": true,
+    "forbidFlagSecureCapture": true,
+    "forbidLockscreenRead": true,
+    "stripPasswordAndOtpFields": true,
+    "requireVisualStagingForExternalWrites": true,
+    "requireExplicitConsentForCrossAppPipe": true,
+    "taintRules": [
+      {
+        "source": "screen_a11y_text",
+        "taintLevel": "SENSITIVE_PERSONAL",
+        "allowedSinks": ["in_app_overlay_only", "in_app_draft_reply", "todoist_api_v1", "calendar_contract_intent"],
+        "forbiddenSinks": ["unlisted_http", "background_silent_upload", "third_party_analytics"],
+        "maxPayloadBytes": 16384,
+        "requireUserConfirm": true
+      }
+    ],
+    "nutritionLabel": {
+      "reads": "Visible Gmail thread subject & body (on-device sanitized)",
+      "writes": "Overlay card only (opt-in draft reply or Todoist stage on tap)",
+      "network": "None (local distillation)",
+      "undoable": true
+    }
+  },
+  "views": [
+    {
+      "viewKind": "decision_card",
+      "title": "Decision Card",
+      "sourceSelector": { "key": "gmail_thread_body", "semanticRole": "email_thread_body", "accessKind": "read" },
+      "maxBullets": 3,
+      "extractDecisionAsk": true,
+      "suggestDraftReplies": true,
+      "maxDraftReplies": 2,
+      "tonePreset": "concise",
+      "inlineActions": ["accept_draft_reply", "edit_draft_reply", "pipe_to_todoist", "pipe_to_calendar"],
+      "touchPassthroughOutside": true
+    }
+  ],
+  "liveControls": [
+    { "paramPath": "views[0].maxBullets", "label": "Bullets", "controlType": "slider", "min": 1, "max": 5, "step": 1, "unlockedOnImport": true },
+    { "paramPath": "views[0].tonePreset", "label": "Reply Tone", "controlType": "segmented", "options": ["concise", "warm", "direct", "executive"], "unlockedOnImport": true },
+    { "paramPath": "views[0].suggestDraftReplies", "label": "Draft Chips", "controlType": "toggle", "unlockedOnImport": true }
+  ],
+  "teardown": {
+    "restoreDisplayBrightness": false,
+    "restoreAmberWarmth": false,
+    "restoreSystemSettings": [],
+    "dismissOverlaysOnExit": true,
+    "onProcessDeathRestore": true,
+    "onAppBackgroundAction": "pause_visual_keep_state"
+  }
+}
+```
+
+---
+
+### Recipe V2-2 (Pillar 3 — New Functionality): Spotify → Bounded A–B Practice Section Looper & Tempo Trainer (`MicroApplet`)
+
+- **User Prompt:** *"Add an A–B practice section looper over Spotify so I can mark A and B on a guitar solo, loop it at 0.75× or 0.9× tempo, and count practice reps."*
+
+```json
+{
+  "schemaVersion": "solshim/2.0",
+  "metadata": {
+    "id": "spotify.applet.ab_practice_looper",
+    "name": "A-B Practice Looper & Tempo Trainer",
+    "shortLabel": "A-B Looper",
+    "subtitle": "Loop · Tempo · Reps",
+    "description": "Bounded declarative MicroApplet adding A-B section looping, playback tempo controls (0.75x-1.25x), and a practice rep counter over Spotify with zero eval().",
+    "icon": "music",
+    "pillar": "applet",
+    "pillars": ["applet"],
+    "stationeryKind": "micro_applet",
+    "version": "1.0.0",
+    "provenance": "ai_synthesized",
+    "featured": true,
+    "tags": ["spotify", "micro-applet", "practice", "music", "looper"],
+    "author": {
+      "kind": "user_ai",
+      "synthesizerModel": "solos-shim-forge-v2",
+      "originalPrompt": "Add an A-B practice section looper over Spotify so I can mark A and B on a guitar solo, loop it at 0.75x or 0.9x tempo, and count practice reps."
+    }
+  },
+  "target": {
+    "matchMode": "exact",
+    "appId": "spotify",
+    "packages": ["com.spotify.music"],
+    "excludeSensitiveCategories": true
+  },
+  "lifecycle": {
+    "toggleable": true,
+    "defaultActive": false,
+    "scope": "app_session",
+    "slotPlacement": { "page": 1, "preferredSlotIndex": 0 },
+    "keepAliveOnShadeOpen": true,
+    "triggers": [{ "kind": "manual_qs_tap" }]
+  },
+  "capabilities": [
+    {
+      "capability": "applet.sandbox_host",
+      "tier": 0,
+      "rationale": "Mounts the bounded deterministic A-B Practice Looper card (<=340x260dp) with touch passthrough outside the card."
+    },
+    {
+      "capability": "media.session_control",
+      "tier": 1,
+      "rationale": "Reads active track position and dispatches allowlisted seek/tempo bridge intents to Spotify MediaSession."
+    }
+  ],
+  "appearance": {
+    "displayProfile": "dc1_livepaper_grayscale",
+    "forbidEpdWorkarounds": true,
+    "honorDarkModeInversion": true,
+    "contrastMinRatio": 7.0,
+    "tokens": {
+      "surface": "#FFFFFF",
+      "ink": "#1A1A1A",
+      "secondaryInk": "#535353",
+      "border": "#1A1A1A",
+      "accentFill": "#F5F5F5"
+    },
+    "motion": { "targetRefreshHz": 60, "enterDurationMs": 140, "easing": "solos_soft" }
+  },
+  "spatialPlacement": {
+    "layoutMode": "floating_card",
+    "boundsPct": { "x": 0.08, "y": 0.56, "w": 0.84, "h": 0.25 },
+    "semanticRegionLabel": "Spotify · Above Transport",
+    "draggable": true,
+    "minimizable": true,
+    "snapToEdges": true,
+    "avoidSystemBars": true,
+    "orientationAdaptive": true
+  },
+  "dataFlowPolicy": {
+    "taintLevel": "APP_CONTEXT",
+    "allowExternalExfiltration": false,
+    "excludeBankingAndAuth": true,
+    "forbidFlagSecureCapture": true,
+    "forbidLockscreenRead": true,
+    "stripPasswordAndOtpFields": true,
+    "requireVisualStagingForExternalWrites": false,
+    "taintRules": [
+      {
+        "source": "media_metadata",
+        "taintLevel": "APP_CONTEXT",
+        "allowedSinks": ["in_app_overlay_only"],
+        "forbiddenSinks": ["unlisted_http", "background_silent_upload", "third_party_analytics"],
+        "requireUserConfirm": false
+      }
+    ],
+    "nutritionLabel": {
+      "reads": "Active Spotify track title & playback timestamp",
+      "writes": "MediaSession seek/tempo commands on explicit button tap",
+      "network": "None (100% deterministic local state machine)",
+      "undoable": true
+    }
+  },
+  "microApplet": {
+    "appletId": "spotify_ab_looper",
+    "title": "A-B Practice Looper",
+    "subtitle": "Bounded Practice Card",
+    "runtimeGate": "v2_bounded_card",
+    "touchPassthroughOutside": true,
+    "sandboxBudget": {
+      "forbidEval": true,
+      "forbidBytecodeAndWebView": true,
+      "forbidFullScreenTouchHijack": true,
+      "forbidDirectNetwork": true,
+      "humanTriggeredWritesOnly": true,
+      "maxStateVars": 20,
+      "maxWidgets": 32,
+      "maxReducerDurationMs": 100,
+      "maxCardWidthDp": 340,
+      "maxCardHeightDp": 260,
+      "maxTimerIntervalMs": 500
+    },
+    "state": {
+      "pointASec": 42,
+      "pointBSec": 78,
+      "playheadSec": 42,
+      "durationSec": 214,
+      "loopEnabled": true,
+      "tempo": 0.9,
+      "reps": 0
+    },
+    "computed": [
+      { "id": "loopSpanSec", "op": "diff", "inputs": ["pointBSec", "pointASec"] },
+      { "id": "playheadLabel", "op": "format_mmss", "inputs": ["playheadSec"] }
+    ],
+    "actions": [
+      {
+        "id": "set_point_a",
+        "label": "Set A",
+        "reducers": [
+          { "op": "set", "targetVar": "pointASec", "fromVar": "playheadSec" },
+          { "op": "emit_bridge", "bridgeIntent": "media_seek_ab", "bridgePayloadTemplate": { "a": "{{pointASec}}", "b": "{{pointBSec}}" } }
+        ]
+      },
+      {
+        "id": "set_point_b",
+        "label": "Set B",
+        "reducers": [
+          { "op": "set", "targetVar": "pointBSec", "fromVar": "playheadSec" },
+          { "op": "emit_bridge", "bridgeIntent": "media_seek_ab", "bridgePayloadTemplate": { "a": "{{pointASec}}", "b": "{{pointBSec}}" } }
+        ]
+      },
+      {
+        "id": "toggle_loop",
+        "label": "Loop A-B",
+        "reducers": [
+          { "op": "toggle", "targetVar": "loopEnabled" }
+        ]
+      },
+      {
+        "id": "set_tempo",
+        "label": "Tempo",
+        "reducers": [
+          { "op": "clamp", "targetVar": "tempo", "min": 0.5, "max": 1.5 },
+          { "op": "emit_bridge", "bridgeIntent": "media_set_tempo", "bridgePayloadTemplate": { "tempo": "{{tempo}}" } }
+        ]
+      },
+      {
+        "id": "bump_rep",
+        "label": "+1 Rep",
+        "reducers": [
+          { "op": "increment", "targetVar": "reps", "delta": 1 }
+        ]
+      },
+      {
+        "id": "reset_reps",
+        "label": "Reset",
+        "reducers": [
+          { "op": "reset", "targetVar": "reps", "value": 0 }
+        ]
+      },
+      {
+        "id": "tick_playhead",
+        "reducers": [
+          { "op": "increment", "targetVar": "playheadSec", "delta": 0.5 }
+        ]
+      }
+    ],
+    "timers": [
+      { "id": "loop_progress_tick", "intervalMs": 500, "enabledWhenVar": "loopEnabled", "actionId": "tick_playhead" }
+    ],
+    "widgets": [
+      { "id": "ab_wave", "type": "waveform_ab", "label": "Section A-B", "aVar": "pointASec", "bVar": "pointBSec", "posVar": "playheadSec", "max": 214, "colorToken": "#1A1A1A" },
+      {
+        "id": "ab_controls",
+        "type": "button_row",
+        "buttons": [
+          { "label": "Set A", "actionId": "set_point_a", "emphasis": "secondary" },
+          { "label": "Set B", "actionId": "set_point_b", "emphasis": "secondary" },
+          { "label": "Loop A-B", "actionId": "toggle_loop", "activeWhenVar": "loopEnabled", "emphasis": "primary" }
+        ]
+      },
+      { "id": "tempo_seg", "type": "segment_bar", "label": "Tempo", "bindVar": "tempo", "options": [0.75, 0.9, 1.0, 1.25], "unit": "x", "actionId": "set_tempo" },
+      { "id": "rep_stepper", "type": "stepper", "label": "Practice Reps", "bindVar": "reps", "min": 0, "max": 99, "step": 1, "actionId": "bump_rep" },
+      { "id": "span_metric", "type": "metric", "label": "Loop Window", "bindComputed": "loopSpanSec", "unit": "s", "colorToken": "#535353" }
+    ],
+    "allowedBridges": ["media_seek_ab", "media_set_tempo", "toast"]
+  },
+  "liveControls": [
+    { "paramPath": "microApplet.state.tempo", "label": "Default Tempo", "controlType": "segmented", "options": ["0.75", "0.9", "1.0", "1.25"], "unit": "x", "unlockedOnImport": true },
+    { "paramPath": "microApplet.sandboxBudget.maxCardWidthDp", "label": "Card Width", "controlType": "slider", "min": 240, "max": 380, "step": 20, "unit": "dp", "unlockedOnImport": true }
+  ],
+  "teardown": {
+    "restoreDisplayBrightness": false,
+    "restoreAmberWarmth": false,
+    "restoreSystemSettings": [],
+    "dismissOverlaysOnExit": true,
+    "onProcessDeathRestore": true,
+    "onAppBackgroundAction": "pause_visual_keep_state"
+  }
+}
+```
+
+---
+
+### Recipe V2-3 (Pillar 4 — New Output & Cross-App Pipe): Kindle → Anki Cloze Flashcard Pipe + Personal OS Memory Vault
+
+- **User Prompt:** *"Pipe my highlighted Kindle passage straight into an Anki Cloze flashcard with book and page citation, show a quick preview before sending, and save the highlight into my Personal Memory Vault."*
+
+```json
+{
+  "schemaVersion": "solshim/2.0",
+  "metadata": {
+    "id": "kindle.pipe.highlight_to_anki_cloze",
+    "name": "Kindle -> Anki Cloze Pipe + Memory",
+    "shortLabel": "Kindle->Anki",
+    "subtitle": "Cloze card + Vault",
+    "description": "Extracts active Kindle highlight and citation, stages an editable Cloze flashcard preview, dispatches to AnkiDroid, and records the quote in the local Personal OS Memory Vault with 1-tap Undo.",
+    "icon": "layers",
+    "pillar": "pipe",
+    "pillars": ["pipe"],
+    "stationeryKind": "output_pipe",
+    "version": "1.0.0",
+    "provenance": "ai_synthesized",
+    "featured": true,
+    "tags": ["kindle", "anki", "pipe", "memory-vault", "cloze"],
+    "author": {
+      "kind": "user_ai",
+      "synthesizerModel": "solos-shim-forge-v2",
+      "originalPrompt": "Pipe my highlighted Kindle passage straight into an Anki Cloze flashcard with book and page citation, show a quick preview before sending, and save the highlight into my Personal Memory Vault."
+    }
+  },
+  "target": {
+    "matchMode": "exact",
+    "appId": "kindle",
+    "packages": ["com.amazon.kindle"],
+    "excludeSensitiveCategories": true
+  },
+  "lifecycle": {
+    "toggleable": false,
+    "defaultActive": false,
+    "scope": "one_shot",
+    "slotPlacement": { "page": 1, "preferredSlotIndex": 0 },
+    "keepAliveOnShadeOpen": false,
+    "triggers": [
+      { "kind": "manual_qs_tap" },
+      { "kind": "stylus_barrel_clutch" }
+    ]
+  },
+  "capabilities": [
+    {
+      "capability": "screen.semantic_read",
+      "tier": 2,
+      "optional": true,
+      "rationale": "Reads active highlighted passage and book title from Kindle Display-0 tree.",
+      "scopeConstraints": { "allowedPackages": ["com.amazon.kindle"], "redactPasswordFields": true }
+    },
+    {
+      "capability": "clipboard.bridge",
+      "tier": 2,
+      "rationale": "Falls back cleanly to copied highlight when Kindle renders via opaque canvas."
+    },
+    {
+      "capability": "pipe.cross_app_dispatch",
+      "tier": 2,
+      "rationale": "Runs the staged Kindle -> Anki cross-app pipe with 1-tap Undo.",
+      "scopeConstraints": {
+        "allowedPackages": ["com.ichi2.anki"],
+        "allowedPipeSinks": ["anki_intent", "memory_vault", "clipboard_ttl"]
+      }
+    },
+    {
+      "capability": "memory.vault_write",
+      "tier": 2,
+      "rationale": "Saves the cited quote under the book record in local-first Personal OS Memory Vault.",
+      "scopeConstraints": { "allowedMemoryEntityTypes": ["book", "flashcard"] }
+    }
+  ],
+  "appearance": {
+    "displayProfile": "dc1_livepaper_grayscale",
+    "forbidEpdWorkarounds": true,
+    "honorDarkModeInversion": true,
+    "contrastMinRatio": 7.0,
+    "tokens": { "surface": "#FFFFFF", "ink": "#1A1A1A", "secondaryInk": "#535353", "border": "#1A1A1A" }
+  },
+  "dataFlowPolicy": {
+    "taintLevel": "SENSITIVE_PERSONAL",
+    "allowExternalExfiltration": false,
+    "excludeBankingAndAuth": true,
+    "forbidFlagSecureCapture": true,
+    "forbidLockscreenRead": true,
+    "stripPasswordAndOtpFields": true,
+    "requireVisualStagingForExternalWrites": true,
+    "requireExplicitConsentForCrossAppPipe": true,
+    "taintRules": [
+      {
+        "source": "screen_a11y_text",
+        "taintLevel": "SENSITIVE_PERSONAL",
+        "allowedSinks": ["anki_intent", "memory_vault", "clipboard_ttl"],
+        "forbiddenSinks": ["unlisted_http", "background_silent_upload", "third_party_analytics"],
+        "maxPayloadBytes": 8192,
+        "requireUserConfirm": true
+      }
+    ],
+    "nutritionLabel": {
+      "reads": "Active Kindle highlight & book citation (or clipboard fallback)",
+      "writes": "AnkiDroid Cloze card + local Memory Vault book record",
+      "network": "None (100% local Android Intent & encrypted local vault)",
+      "undoable": true
+    }
+  },
+  "outputPipes": [
+    {
+      "pipeId": "kindle_to_anki",
+      "name": "Kindle Highlight -> Anki Cloze + Book Vault",
+      "sourceAdapter": {
+        "kind": "a11y_selection",
+        "sourcePackages": ["com.amazon.kindle"],
+        "selectors": [
+          { "key": "kindle_highlight", "semanticRole": "selected_text", "accessKind": "read" }
+        ],
+        "fallbackToClipboard": true,
+        "taintLabel": "screen_a11y_text"
+      },
+      "entityExtractor": {
+        "mode": "on_device_llm",
+        "entitySchema": "cloze_flashcard",
+        "redactPiiBeforeCloud": true,
+        "fields": [
+          { "key": "cloze_front", "label": "Cloze Card Front", "required": true, "editableInStaging": true },
+          { "key": "cloze_hint", "label": "Cloze Hint", "required": false, "editableInStaging": true, "defaultTemplate": "Key concept" },
+          { "key": "source_book", "label": "Book Title", "required": true, "editableInStaging": true },
+          { "key": "page_ref", "label": "Page / Location", "required": false, "editableInStaging": true },
+          { "key": "anki_deck", "label": "Anki Deck", "required": true, "editableInStaging": true, "defaultTemplate": "Reading" }
+        ]
+      },
+      "consentPolicy": {
+        "mode": "visual_staging_preview",
+        "stagingTimeoutHintMs": 2000,
+        "allowFieldEditBeforeSend": true,
+        "requireUndoHandle": true,
+        "recordInPipeHistory": true
+      },
+      "sinks": [
+        {
+          "sinkId": "anki_droid_cloze",
+          "kind": "anki_intent",
+          "targetPackage": "com.ichi2.anki",
+          "intentAction": "android.intent.action.SEND",
+          "payloadMapping": {
+            "subject": "{{anki_deck}} · {{source_book}} ({{page_ref}})",
+            "text": "{{cloze_front}} [Hint: {{cloze_hint}}]"
+          },
+          "fallbackKind": "local_outbox_and_share",
+          "rollbackStrategy": "archive_local_entry"
+        },
+        {
+          "sinkId": "memory_vault_book",
+          "kind": "memory_vault",
+          "payloadMapping": {
+            "entityType": "book",
+            "title": "{{source_book}}",
+            "note": "{{cloze_front}} ({{page_ref}})"
+          },
+          "fallbackKind": "memory_vault_only",
+          "rollbackStrategy": "revert_memory_revision"
+        }
+      ],
+      "memoryVaultBindings": {
+        "vaultVersion": "2.0.0",
+        "storageMode": "local_first_encrypted",
+        "forbidCloudSyncWithoutOptIn": true,
+        "writes": [
+          { "entityType": "book", "mergeStrategy": "append_highlight", "requireConsent": true, "undoable": true }
+        ]
+      }
+    }
+  ],
+  "memoryBindings": {
+    "vaultVersion": "2.0.0",
+    "storageMode": "local_first_encrypted",
+    "forbidCloudSyncWithoutOptIn": true,
+    "writes": [
+      { "entityType": "book", "mergeStrategy": "append_highlight", "requireConsent": true, "undoable": true }
+    ]
+  },
+  "liveControls": [
+    { "paramPath": "outputPipes[0].consentPolicy.mode", "label": "Confirm Mode", "controlType": "segmented", "options": ["visual_staging_preview", "explicit_confirm_dialog", "trusted_with_undo_toast"], "unlockedOnImport": true }
+  ],
+  "teardown": {
+    "restoreDisplayBrightness": false,
+    "restoreAmberWarmth": false,
+    "restoreSystemSettings": [],
+    "dismissOverlaysOnExit": true,
+    "onProcessDeathRestore": true,
+    "onAppBackgroundAction": "teardown"
+  }
+}
+```
+
+---
+
+### Recipe V2-4 (Pillar 1 — New Input): Calendar → Voice-to-Action Batch Rescheduler & Status Ping
+
+- **User Prompt:** *"Let me speak a natural command over Calendar like 'push everything non-urgent after 3pm to Thursday and let Rachel know I'm 5m late', preview the exact batch mutations first, and apply with 1-tap Undo."*
+
+```json
+{
+  "schemaVersion": "solshim/2.0",
+  "metadata": {
+    "id": "calendar.input.voice_batch_rescheduler",
+    "name": "Voice Schedule Commander",
+    "shortLabel": "Voice Plan",
+    "subtitle": "Speak -> Stage -> Apply",
+    "description": "Parses natural-language scheduling and status-ping voice commands over Calendar into a staged, previewable batch mutation plan with 1-tap Apply and Undo.",
+    "icon": "mic",
+    "pillar": "input",
+    "pillars": ["input"],
+    "stationeryKind": "input_modality",
+    "version": "1.0.0",
+    "provenance": "ai_synthesized",
+    "featured": true,
+    "tags": ["calendar", "voice", "input", "batch", "reschedule"],
+    "author": {
+      "kind": "user_ai",
+      "synthesizerModel": "solos-shim-forge-v2",
+      "originalPrompt": "Let me speak a natural command over Calendar like 'push everything non-urgent after 3pm to Thursday and let Rachel know I'm 5m late', preview the exact batch mutations first, and apply with 1-tap Undo."
+    }
+  },
+  "target": {
+    "matchMode": "exact",
+    "appId": "calendar",
+    "packages": ["com.google.android.calendar"],
+    "excludeSensitiveCategories": true
+  },
+  "lifecycle": {
+    "toggleable": true,
+    "defaultActive": false,
+    "scope": "app_session",
+    "slotPlacement": { "page": 1, "preferredSlotIndex": 0 },
+    "keepAliveOnShadeOpen": false,
+    "triggers": [
+      { "kind": "manual_qs_tap" },
+      { "kind": "voice_push_to_talk" }
+    ]
+  },
+  "capabilities": [
+    {
+      "capability": "overlay.draw",
+      "tier": 0,
+      "rationale": "Displays the Voice-to-Action Commander modal and 2-second Visual Staging Plan."
+    },
+    {
+      "capability": "voice.speech_capture",
+      "tier": 1,
+      "rationale": "Captures foreground push-to-talk speech only while the Voice Commander modal is open (zero background listening).",
+      "scopeConstraints": { "requireForegroundMicIndicator": true }
+    },
+    {
+      "capability": "memory.vault_read",
+      "tier": 1,
+      "optional": true,
+      "rationale": "Resolves participant names like 'Rachel' against local Personal OS Memory Vault records.",
+      "scopeConstraints": { "allowedMemoryEntityTypes": ["person", "commitment"] }
+    },
+    {
+      "capability": "intent.launch",
+      "tier": 2,
+      "rationale": "Dispatches confirmed Calendar mutations and status ping drafts via allowlisted Intents.",
+      "scopeConstraints": {
+        "allowedIntentSchemes": ["googlecalendar", "mailto"],
+        "allowedIntentActions": ["android.intent.action.EDIT", "android.intent.action.INSERT", "android.intent.action.SENDTO"]
+      }
+    }
+  ],
+  "appearance": {
+    "displayProfile": "dc1_livepaper_grayscale",
+    "forbidEpdWorkarounds": true,
+    "honorDarkModeInversion": true,
+    "contrastMinRatio": 7.0,
+    "tokens": { "surface": "#FFFFFF", "ink": "#1A1A1A", "secondaryInk": "#535353", "border": "#1A1A1A" }
+  },
+  "spatialPlacement": {
+    "layoutMode": "modal_sheet",
+    "boundsPct": { "x": 0.06, "y": 0.22, "w": 0.88, "h": 0.56 },
+    "draggable": false,
+    "minimizable": false,
+    "orientationAdaptive": true
+  },
+  "dataFlowPolicy": {
+    "taintLevel": "SENSITIVE_PERSONAL",
+    "allowExternalExfiltration": false,
+    "excludeBankingAndAuth": true,
+    "forbidFlagSecureCapture": true,
+    "forbidLockscreenRead": true,
+    "stripPasswordAndOtpFields": true,
+    "requireVisualStagingForExternalWrites": true,
+    "taintRules": [
+      {
+        "source": "voice_transcript",
+        "taintLevel": "SENSITIVE_PERSONAL",
+        "allowedSinks": ["calendar_contract_intent", "in_app_draft_reply", "memory_vault"],
+        "forbiddenSinks": ["unlisted_http", "background_silent_upload", "third_party_analytics"],
+        "maxPayloadBytes": 4096,
+        "requireUserConfirm": true
+      }
+    ],
+    "nutritionLabel": {
+      "reads": "Push-to-talk voice transcript + local participant memory hints",
+      "writes": "Staged Calendar reschedules & status ping drafts (1-tap Undo)",
+      "network": "None (on-device VoiceCommandRouter)",
+      "undoable": true
+    }
+  },
+  "inputs": [
+    {
+      "modality": "voice_commander",
+      "title": "Voice Schedule Commander",
+      "placeholder": "Speak or pick a batch schedule command...",
+      "speechBackend": "on_device_speech",
+      "requireVisualStaging": true,
+      "allowOneTapUndo": true,
+      "confidenceThreshold": 0.78,
+      "maxStepsPerPlan": 6,
+      "allowedMutationOps": ["reschedule_event", "create_event", "send_ping", "append_note", "set_timer"],
+      "exampleCommands": [
+        "Push everything non-urgent after 3pm to Thursday and let Rachel know I'm 5m late",
+        "Block 90 minutes of deep work tomorrow morning before 11am",
+        "Move my 4pm sync to Friday 10am and add agenda note"
+      ]
+    }
+  ],
+  "memoryBindings": {
+    "vaultVersion": "2.0.0",
+    "storageMode": "local_first_encrypted",
+    "forbidCloudSyncWithoutOptIn": true,
+    "reads": [
+      { "entityTypes": ["person", "commitment"], "matchBy": "active_participant", "maxResults": 4 }
+    ]
+  },
+  "liveControls": [
+    { "paramPath": "inputs[0].confidenceThreshold", "label": "Min Confidence", "controlType": "slider", "min": 0.55, "max": 0.95, "step": 0.05, "unlockedOnImport": true },
+    { "paramPath": "inputs[0].maxStepsPerPlan", "label": "Max Actions", "controlType": "slider", "min": 2, "max": 8, "step": 1, "unlockedOnImport": true }
+  ],
+  "teardown": {
+    "restoreDisplayBrightness": false,
+    "restoreAmberWarmth": false,
+    "restoreSystemSettings": [],
+    "dismissOverlaysOnExit": true,
+    "onProcessDeathRestore": true,
+    "onAppBackgroundAction": "teardown"
+  }
+}
+```
+
+---
+
+### Recipe V2-5 (Inductive Archetype Generalization — `word_doc_editor`): Any Document Editor → Monochrome Track-Changes Redline Lens + Obligation Pipe
+
+- **Generalization Proof (`target.matchMode: "archetype"`):** Zero hardcoded single-vendor lock-in — binds automatically to **Microsoft Word**, **Google Docs**, **Collabora Office**, or any unseen `.docx` editor via `archetypes: ["word_doc_editor"]` and MIME signal `application/vnd.openxmlformats-officedocument.wordprocessingml.document`. Converts unreadable monochrome red/blue Track Changes into crisp typographic redlines + pipes extracted contract deadlines to Todoist/Calendar!
+
+```json
+{
+  "schemaVersion": "solshim/2.0",
+  "metadata": {
+    "id": "archetype.word_redline_diff_and_obligations",
+    "name": "Track-Changes Redline Lens + Obligation Pipe",
+    "shortLabel": "Redline Lens",
+    "subtitle": "Mono diffs + Deadlines",
+    "description": "Remaps color-coded Word/Docs Track Changes into unambiguous monochrome underlines, strikethroughs, and author margin pills, and pipes extracted contract obligations to Todoist/Calendar.",
+    "icon": "layers",
+    "pillar": "composite",
+    "pillars": ["view", "pipe"],
+    "stationeryKind": "view_lens",
+    "version": "1.0.0",
+    "provenance": "preset",
+    "featured": true,
+    "tags": ["word", "redline", "legal", "archetype", "track-changes"],
+    "author": {
+      "kind": "system",
+      "synthesizerModel": "solos-shim-forge-v2",
+      "originalPrompt": "Make Microsoft Word Track Changes and redlines crystal clear on 8-bit grayscale LivePaper and let me pipe contract deadlines straight into Calendar and Todoist."
+    }
+  },
+  "target": {
+    "matchMode": "archetype",
+    "archetypes": ["word_doc_editor"],
+    "archetypeSignals": {
+      "mimeTypes": [
+        "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+        "application/msword"
+      ],
+      "viewTreeHints": ["Track Changes", "Reviewing", "Comments"]
+    },
+    "excludeSensitiveCategories": true
+  },
+  "lifecycle": {
+    "toggleable": true,
+    "defaultActive": false,
+    "scope": "app_session",
+    "slotPlacement": { "page": 1, "preferredSlotIndex": 0 },
+    "keepAliveOnShadeOpen": true,
+    "triggers": [{ "kind": "manual_qs_tap" }]
+  },
+  "capabilities": [
+    {
+      "capability": "display.chroma_remap",
+      "tier": 1,
+      "rationale": "Applies 120Hz semantic color-to-grayscale redline styling (double-underline insertions, hatched deletions, author margin pills)."
+    },
+    {
+      "capability": "document.region_extract",
+      "tier": 2,
+      "rationale": "Captures circled clause text and document/section anchor for obligation extraction."
+    },
+    {
+      "capability": "pipe.cross_app_dispatch",
+      "tier": 2,
+      "rationale": "Pipes staged contract deadlines into Calendar and Todoist with 1-tap Undo.",
+      "scopeConstraints": {
+        "allowedPipeSinks": ["todoist_api_v1", "calendar_contract_intent", "memory_vault"]
+      }
+    }
+  ],
+  "appearance": {
+    "displayProfile": "dc1_livepaper_grayscale",
+    "forbidEpdWorkarounds": true,
+    "honorDarkModeInversion": true,
+    "contrastMinRatio": 7.0,
+    "tokens": { "surface": "#FFFFFF", "ink": "#1A1A1A", "secondaryInk": "#535353", "border": "#1A1A1A", "accentFill": "#F5F5F5" }
+  },
+  "spatialPlacement": {
+    "layoutMode": "docked_margin_right",
+    "boundsPct": { "x": 0.66, "y": 0.08, "w": 0.32, "h": 0.84 },
+    "semanticRegionLabel": "Document · Right Redline Gutter",
+    "draggable": true,
+    "minimizable": true,
+    "orientationAdaptive": true
+  },
+  "dataFlowPolicy": {
+    "taintLevel": "SENSITIVE_PERSONAL",
+    "allowExternalExfiltration": false,
+    "excludeBankingAndAuth": true,
+    "forbidFlagSecureCapture": true,
+    "forbidLockscreenRead": true,
+    "stripPasswordAndOtpFields": true,
+    "requireVisualStagingForExternalWrites": true,
+    "requireExplicitConsentForCrossAppPipe": true,
+    "taintRules": [
+      {
+        "source": "document_region_crop",
+        "taintLevel": "SENSITIVE_PERSONAL",
+        "allowedSinks": ["in_app_overlay_only", "todoist_api_v1", "calendar_contract_intent", "memory_vault"],
+        "forbiddenSinks": ["unlisted_http", "background_silent_upload", "third_party_analytics"],
+        "maxPayloadBytes": 16384,
+        "requireUserConfirm": true
+      }
+    ],
+    "nutritionLabel": {
+      "reads": "Active document redline spans & circled clause region (local)",
+      "writes": "Monochrome margin overlay + opt-in Calendar/Todoist obligations",
+      "network": "None (allowlisted Todoist OAuth only on explicit Send)",
+      "undoable": true
+    }
+  },
+  "views": [
+    {
+      "viewKind": "redline_diff_lens",
+      "title": "Monochrome Redline Diff",
+      "semanticMode": "word_track_changes",
+      "insertionStyle": "double_underline_bold",
+      "deletionStyle": "strikethrough_os400",
+      "showAuthorMarginPills": true,
+      "extractObligationsToPipe": "word_clause_to_obligations",
+      "allowVoiceMarginComment": true,
+      "touchPassthroughOutside": true
+    }
+  ],
+  "outputPipes": [
+    {
+      "pipeId": "word_clause_to_obligations",
+      "name": "Contract Clause -> Obligations & Deadlines",
+      "sourceAdapter": {
+        "kind": "document_region_crop",
+        "documentAnchor": {
+          "capturePixelCropPng": true,
+          "cropFormat": "png_grayscale_8bit",
+          "includeDocumentUri": true,
+          "includePageOrClauseRef": true
+        },
+        "fallbackToClipboard": true,
+        "taintLabel": "document_region_crop"
+      },
+      "entityExtractor": {
+        "mode": "on_device_llm",
+        "entitySchema": "contract_obligation_batch",
+        "redactPiiBeforeCloud": true,
+        "fields": [
+          { "key": "obligation_summary", "label": "Obligation", "required": true, "editableInStaging": true },
+          { "key": "due_date", "label": "Deadline Date", "required": true, "editableInStaging": true },
+          { "key": "clause_ref", "label": "Section / Clause", "required": true, "editableInStaging": true }
+        ]
+      },
+      "consentPolicy": {
+        "mode": "visual_staging_preview",
+        "stagingTimeoutHintMs": 2000,
+        "allowFieldEditBeforeSend": true,
+        "requireUndoHandle": true,
+        "recordInPipeHistory": true
+      },
+      "sinks": [
+        {
+          "sinkId": "calendar_deadline",
+          "kind": "calendar_contract_intent",
+          "intentAction": "android.intent.action.INSERT",
+          "payloadMapping": {
+            "title": "[Contract {{clause_ref}}] {{obligation_summary}}",
+            "beginDate": "{{due_date}}"
+          },
+          "fallbackKind": "local_outbox_and_share",
+          "rollbackStrategy": "archive_local_entry"
+        },
+        {
+          "sinkId": "memory_vault_doc",
+          "kind": "memory_vault",
+          "payloadMapping": {
+            "entityType": "document",
+            "title": "{{clause_ref}}",
+            "note": "{{obligation_summary}} (Due {{due_date}})"
+          },
+          "fallbackKind": "memory_vault_only",
+          "rollbackStrategy": "revert_memory_revision"
+        }
+      ]
+    }
+  ],
+  "liveControls": [
+    { "paramPath": "views[0].insertionStyle", "label": "Insertions", "controlType": "segmented", "options": ["double_underline_bold", "solid_pill_os900", "bracketed_mono"], "unlockedOnImport": true },
+    { "paramPath": "views[0].deletionStyle", "label": "Deletions", "controlType": "segmented", "options": ["strikethrough_os400", "hatched_box_os150", "collapsed_chip"], "unlockedOnImport": true },
+    { "paramPath": "views[0].showAuthorMarginPills", "label": "Author Pills", "controlType": "toggle", "unlockedOnImport": true }
+  ],
+  "teardown": {
+    "restoreDisplayBrightness": false,
+    "restoreAmberWarmth": false,
+    "restoreSystemSettings": [],
+    "dismissOverlaysOnExit": true,
+    "onProcessDeathRestore": true,
+    "onAppBackgroundAction": "pause_visual_keep_state"
+  }
+}
+```

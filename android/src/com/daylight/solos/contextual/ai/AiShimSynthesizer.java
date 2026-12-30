@@ -463,6 +463,103 @@ public final class AiShimSynthesizer {
                     cfg.put("lineSpacingDp", next);
                     diffs.add("lineSpacingDp " + prev + "dp -> " + next + "dp");
                 }
+
+            } else if (ShimSpec.TYPE_VIEW_TRANSFORM.equals(baseSpec.type)) {
+                if ((lower.contains("bullet") || lower.contains("shorter") || lower.contains("longer"))
+                        && !isLocked(locked, "maxBullets")) {
+                    int prev = cfg.optInt("maxBullets", 3);
+                    int next = lower.contains("5") ? 5
+                            : (lower.contains("4") ? 4
+                            : (lower.contains("2") || lower.contains("shorter") ? 2 : 3));
+                    cfg.put("maxBullets", next);
+                    diffs.add("maxBullets " + prev + " -> " + next);
+                    nextSubtitle = next + "-bullet lens";
+                }
+                if (lower.contains("concept map") && !isLocked(locked, "lensKind")) {
+                    cfg.put("lensKind", "concept_map");
+                    diffs.add("lensKind -> concept_map");
+                } else if (lower.contains("context") || lower.contains("brief") || lower.contains("rachel")) {
+                    if (!isLocked(locked, "lensKind")) {
+                        cfg.put("lensKind", "context_briefing");
+                        diffs.add("lensKind -> context_briefing");
+                    }
+                    if (lower.contains("rachel") && !isLocked(locked, "contactHint")) {
+                        cfg.put("contactHint", "Rachel");
+                        diffs.add("contactHint -> Rachel");
+                    }
+                } else if (lower.contains("free block") || lower.contains("open slot")) {
+                    if (!isLocked(locked, "lensKind")) {
+                        cfg.put("lensKind", "free_blocks");
+                        diffs.add("lensKind -> free_blocks");
+                    }
+                }
+                if (lower.contains("top right") && !isLocked(locked, "spatialBounds") && !isLocked(locked, "boundsPct")) {
+                    cfg.put("boundsPct", new JSONObject().put("x", 0.56).put("y", 0.08).put("w", 0.40).put("h", 0.30));
+                    diffs.add("boundsPct -> top-right");
+                } else if (lower.contains("bottom") && !isLocked(locked, "spatialBounds") && !isLocked(locked, "boundsPct")) {
+                    cfg.put("boundsPct", new JSONObject().put("x", 0.06).put("y", 0.62).put("w", 0.88).put("h", 0.30));
+                    diffs.add("boundsPct -> bottom-dock");
+                }
+
+            } else if (ShimSpec.TYPE_MICRO_APPLET.equals(baseSpec.type)) {
+                if ((lower.contains("wider") || lower.contains("bigger")) && !isLocked(locked, "maxWidthDp")) {
+                    int prev = cfg.optInt("maxWidthDp", 320);
+                    int next = clamp(prev + 40, 220, SolShimVerifier.MAX_APPLET_WIDTH_DP);
+                    cfg.put("maxWidthDp", next);
+                    diffs.add("maxWidthDp " + prev + "dp -> " + next + "dp");
+                } else if ((lower.contains("compact") || lower.contains("smaller")) && !isLocked(locked, "maxWidthDp")) {
+                    int prev = cfg.optInt("maxWidthDp", 320);
+                    int next = clamp(prev - 40, 220, SolShimVerifier.MAX_APPLET_WIDTH_DP);
+                    cfg.put("maxWidthDp", next);
+                    diffs.add("maxWidthDp " + prev + "dp -> " + next + "dp");
+                }
+                if (lower.contains("0.75") || lower.contains("slower")) {
+                    JSONObject st = cfg.optJSONObject("state");
+                    if (st == null) st = new JSONObject();
+                    st.put("tempo", 0.75);
+                    cfg.put("state", st);
+                    diffs.add("tempo -> 0.75x");
+                } else if (lower.contains("1.25") || lower.contains("faster")) {
+                    JSONObject st = cfg.optJSONObject("state");
+                    if (st == null) st = new JSONObject();
+                    st.put("tempo", 1.25);
+                    cfg.put("state", st);
+                    diffs.add("tempo -> 1.25x");
+                }
+
+            } else if (ShimSpec.TYPE_CROSS_APP_PIPE.equals(baseSpec.type)) {
+                JSONArray sinks = cfg.optJSONArray("sinks");
+                if (sinks == null) sinks = new JSONArray();
+                if (lower.contains("memory") && !jsonArrayContains(sinks, "memory_vault") && !isLocked(locked, "sinks")) {
+                    sinks.put("memory_vault");
+                    cfg.put("sinks", sinks);
+                    diffs.add("+ sink: memory_vault");
+                }
+                if (lower.contains("todoist") && !jsonArrayContains(sinks, "todoist") && !isLocked(locked, "sinks")) {
+                    sinks.put("todoist");
+                    cfg.put("sinks", sinks);
+                    diffs.add("+ sink: todoist");
+                }
+                if (lower.contains("anki") && !jsonArrayContains(sinks, "anki") && !isLocked(locked, "sinks")) {
+                    sinks.put("anki");
+                    cfg.put("sinks", sinks);
+                    diffs.add("+ sink: anki");
+                }
+                if (lower.contains("calendar") && !jsonArrayContains(sinks, "calendar") && !isLocked(locked, "sinks")) {
+                    sinks.put("calendar");
+                    cfg.put("sinks", sinks);
+                    diffs.add("+ sink: calendar");
+                }
+
+            } else if (ShimSpec.TYPE_VOICE_COMMANDER.equals(baseSpec.type)) {
+                if (lower.contains("lasso") && !isLocked(locked, "modality")) {
+                    cfg.put("modality", "spatial_lasso");
+                    diffs.add("modality -> spatial_lasso");
+                    nextSubtitle = "Bulk lasso input";
+                } else if (lower.contains("voice") && !isLocked(locked, "modality")) {
+                    cfg.put("modality", "voice");
+                    diffs.add("modality -> voice");
+                }
             }
         } catch (JSONException ignored) {
         }
@@ -570,6 +667,34 @@ public final class AiShimSynthesizer {
                 && (lowerPrompt.contains("scratchpad") || lowerPrompt.contains("meeting notes")
                 || lowerPrompt.contains("quick note"))) {
             score += 10;
+        } else if ("recipe_view_transform".equals(recipeId)
+                && (lowerPrompt.contains("summarize") || lowerPrompt.contains("3 bullet")
+                || lowerPrompt.contains("decision card") || lowerPrompt.contains("context notes")
+                || lowerPrompt.contains("context briefing") || lowerPrompt.contains("concept map")
+                || lowerPrompt.contains("free block") || lowerPrompt.contains("deep-work block")
+                || lowerPrompt.contains("rachel context") || lowerPrompt.contains("lens"))) {
+            score += 18;
+        } else if ("recipe_micro_applet".equals(recipeId)
+                && (lowerPrompt.contains("looper") || lowerPrompt.contains("a-b")
+                || lowerPrompt.contains("a–b") || lowerPrompt.contains("sparkline")
+                || lowerPrompt.contains("hesitation") || lowerPrompt.contains("coaching agenda")
+                || lowerPrompt.contains("framing") || lowerPrompt.contains("pinboard")
+                || lowerPrompt.contains("microapplet") || lowerPrompt.contains("micro-applet")
+                || lowerPrompt.contains("applet") || lowerPrompt.contains("habit counter"))) {
+            score += 18;
+        } else if ("recipe_cross_app_pipe".equals(recipeId)
+                && (lowerPrompt.contains("pipe ") || lowerPrompt.contains("pipe:")
+                || lowerPrompt.contains("send to anki") || lowerPrompt.contains("highlights to anki")
+                || lowerPrompt.contains("to todoist") || lowerPrompt.contains("to anki")
+                || lowerPrompt.contains("to calendar") || lowerPrompt.contains("memory vault")
+                || lowerPrompt.contains("cross-app") || lowerPrompt.contains("cloze"))) {
+            score += 18;
+        } else if ("recipe_voice_commander".equals(recipeId)
+                && (lowerPrompt.contains("voice reschedule") || lowerPrompt.contains("voice commander")
+                || lowerPrompt.contains("reschedule") || lowerPrompt.contains("bulk lasso")
+                || lowerPrompt.contains("lasso ") || lowerPrompt.contains("voice triage")
+                || lowerPrompt.contains("push everything") || lowerPrompt.contains("defer overdue"))) {
+            score += 18;
         }
         return score;
     }
@@ -746,6 +871,138 @@ public final class AiShimSynthesizer {
                 subtitle = "Stylus OCR + draw";
                 summary = "Created Wacom EMR stylus ink checklist modal for " + profile.name + ".";
 
+            } else if (ShimSpec.TYPE_VOICE_COMMANDER.equals(shimType)) {
+                boolean isLasso = lower.contains("lasso") || lower.contains("bulk") || lower.contains("circle");
+                cfg.put("modality", isLasso ? "spatial_lasso" : "voice");
+                cfg.put("targetPackage", profile.packageName);
+                cfg.put("visualStaging", true);
+                cfg.put("allowUndo", true);
+                if (lower.contains("reschedule") || "calendar".equals(profile.id)) {
+                    cfg.put("title", "Calendar Voice Rescheduler");
+                    cfg.put("presetTranscript", "Push non-urgent afternoon blocks to Thursday and ping Rachel");
+                    label = "Voice Reschedule";
+                    subtitle = "Staged plan + Undo";
+                } else if (isLasso) {
+                    cfg.put("title", profile.name + " Bulk Lasso");
+                    cfg.put("presetTranscript", "Defer selected overdue items to tomorrow");
+                    label = "Bulk Lasso";
+                    subtitle = "Circle + batch act";
+                } else {
+                    cfg.put("title", profile.name + " Voice Commander");
+                    cfg.put("presetTranscript", prompt);
+                    label = "Voice Commander";
+                    subtitle = "Speak -> Plan";
+                }
+                passthrough = false;
+                summary = "Created Pillar-1 " + label + " (" + cfg.optString("modality") + ") for " + profile.name + ".";
+
+            } else if (ShimSpec.TYPE_VIEW_TRANSFORM.equals(shimType)) {
+                cfg.put("sourcePackage", profile.packageName);
+                cfg.put("respectFlagSecure", true);
+                if (lower.contains("rachel") || lower.contains("context") || lower.contains("brief")) {
+                    cfg.put("lensKind", "context_briefing");
+                    cfg.put("contactHint", lower.contains("rachel") ? "Rachel" : profile.name);
+                    cfg.put("title", "Rachel Context Brief");
+                    label = "Rachel Context";
+                    subtitle = "Memory Vault lens";
+                } else if (lower.contains("concept") || lower.contains("map") || "kindle".equals(profile.id)) {
+                    cfg.put("lensKind", "concept_map");
+                    cfg.put("title", "Chapter Concept Map");
+                    label = "Concept Map";
+                    subtitle = "Claims + diagram";
+                } else if (lower.contains("free") || lower.contains("block") || "calendar".equals(profile.id)) {
+                    cfg.put("lensKind", "free_blocks");
+                    cfg.put("title", "Free Focus Blocks");
+                    label = "Free Blocks";
+                    subtitle = "Open 90m slots";
+                } else {
+                    int bullets = lower.contains("5") ? 5 : (lower.contains("4") ? 4 : 3);
+                    cfg.put("lensKind", "decision_card");
+                    cfg.put("maxBullets", bullets);
+                    cfg.put("title", bullets + "-Bullet Decision Card");
+                    label = "Decision Card";
+                    subtitle = bullets + "-bullet + reply";
+                }
+                passthrough = false;
+                summary = "Created Pillar-2 View Transform (" + cfg.optString("lensKind") + ") for " + profile.name + ".";
+
+            } else if (ShimSpec.TYPE_MICRO_APPLET.equals(shimType)) {
+                cfg.put("allowEval", false);
+                cfg.put("maxStepMs", SolShimVerifier.MAX_APPLET_STEP_MS);
+                cfg.put("maxWidthDp", 336);
+                cfg.put("maxHeightDp", 268);
+                if (lower.contains("loop") || lower.contains("a-b") || lower.contains("a–b")
+                        || lower.contains("tempo") || "spotify".equals(profile.id)) {
+                    cfg.put("appletId", "spotify_ab_looper");
+                    cfg.put("title", "A-B Practice Looper");
+                    cfg.put("state", new JSONObject().put("pointASec", 42).put("pointBSec", 68)
+                            .put("loopEnabled", true).put("tempo", 0.9).put("reps", 0));
+                    label = "A-B Looper";
+                    subtitle = "Loop + Tempo card";
+                } else if (lower.contains("sparkline") || lower.contains("hesitation")
+                        || lower.contains("leech") || "anki".equals(profile.id)) {
+                    cfg.put("appletId", "anki_hesitation_coach");
+                    cfg.put("title", "Hesitation Sparkline");
+                    cfg.put("state", new JSONObject().put("thresholdSec", 8).put("lastSec", 5).put("leeches", 1));
+                    label = "Hesitation Coach";
+                    subtitle = "Latency sparkline";
+                } else if (lower.contains("agenda") || lower.contains("coaching") || "zoom".equals(profile.id)) {
+                    cfg.put("appletId", "zoom_coaching_agenda");
+                    cfg.put("title", "Coaching Agenda");
+                    cfg.put("state", new JSONObject().put("topicIndex", 0).put("balancePct", 50));
+                    label = "Coaching Agenda";
+                    subtitle = "3-topic tracker";
+                } else if (lower.contains("framing") || lower.contains("pinboard") || "chatgpt".equals(profile.id)) {
+                    cfg.put("appletId", "chatgpt_framing_board");
+                    cfg.put("title", "Framing Pinboard");
+                    cfg.put("state", new JSONObject().put("activeLens", "3-Bullet Exec"));
+                    label = "Framing Board";
+                    subtitle = "Persona switcher";
+                } else {
+                    cfg.put("appletId", "custom_counter_" + slugify(profile.id));
+                    cfg.put("title", profile.name + " MicroApplet");
+                    cfg.put("state", new JSONObject().put("count", 0).put("goal", 5));
+                    label = "MicroApplet";
+                    subtitle = "Bounded card";
+                }
+                passthrough = false;
+                summary = "Created Pillar-3 Bounded MicroApplet '" + label + "' (zero-eval sandbox) for " + profile.name + ".";
+
+            } else if (ShimSpec.TYPE_CROSS_APP_PIPE.equals(shimType)) {
+                cfg.put("sourceApp", profile.id);
+                cfg.put("sourcePackage", profile.packageName);
+                cfg.put("requiresConsent", true);
+                cfg.put("visualStaging", true);
+                JSONArray sinks = new JSONArray();
+                if (lower.contains("anki") || "kindle".equals(profile.id)) {
+                    cfg.put("pipeId", "kindle_to_anki");
+                    cfg.put("title", "Kindle -> Anki Cloze");
+                    sinks.put("anki").put("memory_vault");
+                    label = "Kindle -> Anki";
+                    subtitle = "Cloze + Memory";
+                } else if (lower.contains("calendar") || "email".equals(profile.id)) {
+                    cfg.put("pipeId", "email_to_calendar_todoist");
+                    cfg.put("title", "Email -> Cal + Tasks");
+                    sinks.put("calendar").put("todoist").put("memory_vault");
+                    label = "Email -> Cal";
+                    subtitle = "Block + Todoist";
+                } else if ("zoom".equals(profile.id) || lower.contains("rachel") || lower.contains("todoist")) {
+                    cfg.put("pipeId", "zoom_to_todoist_memory");
+                    cfg.put("title", "Zoom -> Todoist + Vault");
+                    sinks.put("todoist").put("memory_vault");
+                    label = "Pipe -> Todoist";
+                    subtitle = "Tasks + Memory";
+                } else {
+                    cfg.put("pipeId", "chatgpt_to_vault");
+                    cfg.put("title", profile.name + " -> Vault Pipe");
+                    sinks.put("memory_vault").put("todoist");
+                    label = "Pipe -> Vault";
+                    subtitle = "Multi-sink export";
+                }
+                cfg.put("sinks", sinks);
+                passthrough = false;
+                summary = "Created Pillar-4 Cross-App Pipe '" + label + "' with visual staging & Memory Vault provenance.";
+
             } else if (ShimSpec.TYPE_AUTOMATION.equals(shimType)) {
                 int mins = extractInt(MIN_PATTERN, lower, 25, 5, 120);
                 cfg.put("summaryBadge", mins + "m Macro");
@@ -899,6 +1156,14 @@ public final class AiShimSynthesizer {
         String s = input.toLowerCase(Locale.US).replaceAll("[^a-z0-9]+", "_");
         s = s.replaceAll("^_+|_+$", "");
         return s.isEmpty() ? "shim" : (s.length() > 24 ? s.substring(0, 24) : s);
+    }
+
+    private static boolean jsonArrayContains(JSONArray arr, String value) {
+        if (arr == null || value == null) return false;
+        for (int i = 0; i < arr.length(); i++) {
+            if (value.equals(arr.optString(i, ""))) return true;
+        }
+        return false;
     }
 
     private static String truncateLabel(String label, int maxLen) {

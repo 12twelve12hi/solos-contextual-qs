@@ -76,12 +76,27 @@
     }
   }
 
+  function resolvePillarTag(api, tile) {
+    if (api && typeof api.getActivePillarTag === 'function' && tile) {
+      const r = api.getActivePillarTag(tile);
+      if (r && r.tag) return r;
+    }
+    const raw = (tile && (tile.pillar || tile.shim?.pillar || '')).toLowerCase();
+    const t = tile && tile.shim ? tile.shim.type : '';
+    if (raw === 'input' || ['voice_commander', 'ink_checklist_modal', 'spatial_lasso'].includes(t)) return { pillar: 'input', tag: 'INPUT' };
+    if (raw === 'view' || ['view_transform', 'focus_mask'].includes(t)) return { pillar: 'view', tag: 'VIEW' };
+    if (raw === 'applet' || ['micro_applet', 'floating_drawer'].includes(t)) return { pillar: 'applet', tag: 'APPLET' };
+    if (raw === 'pipe' || t === 'cross_app_pipe') return { pillar: 'pipe', tag: 'PIPE' };
+    return { pillar: 'optic', tag: 'OPTIC' };
+  }
+
   function renderTile(api, tile, opts) {
     const isCtx = opts && opts.contextual;
     const slotIndex = opts ? opts.slotIndex : null;
     const isActive = Boolean(tile.isActive);
     const sub = tile.liveSubtitle || tile.subtitle || '';
-    const isTunable = tile.shim && ['light_ring', 'overlay_bar', 'focus_mask'].includes(tile.shim.type);
+    const isTunable = tile.shim && ['light_ring', 'overlay_bar', 'focus_mask', 'view_transform', 'micro_applet', 'voice_commander', 'cross_app_pipe'].includes(tile.shim.type);
+    const pTag = resolvePillarTag(api, tile);
 
     return `
       <div
@@ -97,7 +112,7 @@
         <div class="sol-de-tile-top">
           <span class="sol-de-tile-icon">${api.icon(tile.icon, 18)}</span>
           <span class="sol-de-tile-badges">
-            ${tile.source === 'ai' ? '<span class="sol-de-ai-tag">AI</span>' : ''}
+            ${tile.source === 'ai' ? '<span class="sol-de-ai-tag">AI</span>' : `<span class="sol-pillar-badge" data-pillar="${esc(pTag.pillar)}">${esc(pTag.tag)}</span>`}
             ${isActive ? '<span class="sol-de-live-dot" aria-hidden="true"></span>' : ''}
             ${isCtx ? `
               <button
@@ -195,6 +210,22 @@
               <span class="sol-pd-qt-controls">
                 <button type="button" class="sol-pd-qt-btn" data-pd-nudge="${esc(tile.id)}" data-key="opacity" data-delta="-0.1">−</button>
                 <button type="button" class="sol-pd-qt-btn" data-pd-nudge="${esc(tile.id)}" data-key="opacity" data-delta="0.1">+</button>
+                <button type="button" class="sol-pd-qt-btn is-off" data-pd-shim-off="${esc(tile.id)}">Off</button>
+              </span>
+            </div>
+          `;
+        }
+
+        if (type === 'view_transform' || type === 'micro_applet') {
+          return `
+            <div class="sol-pd-qt-pill">
+              <span class="sol-pd-qt-info">
+                ${api.icon(tile.icon, 14)}
+                <span>${esc(tile.label)}</span>
+                <span class="sol-pd-qt-metrics">· ${type === 'micro_applet' ? 'APPLET' : 'LENS'}</span>
+              </span>
+              <span class="sol-pd-qt-controls">
+                <button type="button" class="sol-pd-qt-btn" data-pd-draw-place="${esc(tile.id)}" title="Draw on Glass to place &amp; resize">✎ Place</button>
                 <button type="button" class="sol-pd-qt-btn is-off" data-pd-shim-off="${esc(tile.id)}">Off</button>
               </span>
             </div>
@@ -655,6 +686,12 @@
           api.updateShimConfig(tid, { opacity: next });
           if (metricEl) metricEl.textContent = `· ${Math.round(next * 100)}%`;
         }
+        return;
+      }
+
+      const drawPlaceBtn = e.target.closest('[data-pd-draw-place]');
+      if (drawPlaceBtn) {
+        api.openCustomizer(state.activeAppId, null, { tab: 'tune', tileId: drawPlaceBtn.getAttribute('data-pd-draw-place'), drawOnGlass: 'place' });
         return;
       }
 
