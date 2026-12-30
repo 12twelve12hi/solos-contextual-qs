@@ -1,0 +1,1295 @@
+/* ============================================================================
+ * Sol:OS Contextual Quick Settings — Permutations A, B, and C Scoped Styles
+ * Wave 2 — Hardened for Daylight DC1 LivePaper Reflective LCD (60-120Hz, 8-bit)
+ * STRICT MONOCHROME: --os-0 .. --os-1000 only. WCAG AA >= 4.5:1. Zero EPD hacks.
+ * ============================================================================ */
+
+.pabc-shade {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: 100%;
+  background: var(--dc-bg, var(--os-0, #ffffff));
+  color: var(--dc-ink, var(--os-900, #1a1a1a));
+  border: none;
+  border-radius: 0;
+  padding: 12px 14px 10px;
+  box-shadow: none;
+  font-family: var(--font-sans, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif);
+  user-select: none;
+  -webkit-user-select: none;
+  box-sizing: border-box;
+  overflow: hidden;
+  transition: background-color 140ms var(--ease-livepaper, cubic-bezier(0.22, 0.61, 0.36, 1));
+}
+
+.pabc-shade *,
+.pabc-shade *::before,
+.pabc-shade *::after {
+  box-sizing: border-box;
+}
+
+/* ── 120Hz Auto-Live-Peek Scrubbing Mode (Cures Shade-Occlusion Paradox) ──── */
+#dc1-shade-sheet.is-peek-scrub .pabc-shade,
+#dc1-shade-sheet.is-scrub-peeking .pabc-shade,
+.pabc-shade.is-scrubbing {
+  background: transparent;
+}
+
+#dc1-shade-sheet.is-peek-scrub .pabc-header,
+#dc1-shade-sheet.is-peek-scrub .pabc-footer,
+#dc1-shade-sheet.is-peek-scrub .pabc-swipe-hint,
+#dc1-shade-sheet.is-peek-scrub .pabc-divider,
+#dc1-shade-sheet.is-scrub-peeking .pabc-header,
+#dc1-shade-sheet.is-scrub-peeking .pabc-footer,
+#dc1-shade-sheet.is-scrub-peeking .pabc-swipe-hint,
+#dc1-shade-sheet.is-scrub-peeking .pabc-divider,
+.pabc-shade.is-scrubbing .pabc-header,
+.pabc-shade.is-scrubbing .pabc-footer,
+.pabc-shade.is-scrubbing .pabc-swipe-hint,
+.pabc-shade.is-scrubbing .pabc-divider {
+  opacity: 0.06;
+  pointer-events: none;
+  transition: opacity 120ms var(--ease-livepaper, cubic-bezier(0.22, 0.61, 0.36, 1));
+}
+
+/* Fade non-active sections while keeping ONLY the active scrub surface opaque */
+.pabc-shade.is-scrubbing [data-scrub-group]:not([data-scrub-has-active="1"]) {
+  opacity: 0.06;
+  pointer-events: none;
+  transition: opacity 120ms var(--ease-livepaper, cubic-bezier(0.22, 0.61, 0.36, 1));
+}
+
+.pabc-shade.is-scrubbing [data-scrub-has-active="1"] .pabc-slider-card:not([data-scrub-active="1"]),
+.pabc-shade.is-scrubbing [data-scrub-has-active="1"] .pabc-pane-head,
+.pabc-shade.is-scrubbing [data-scrub-has-active="1"] .pabc-tile,
+.pabc-shade.is-scrubbing [data-scrub-has-active="1"] [data-system-pane] {
+  opacity: 0.06;
+  transition: opacity 120ms var(--ease-livepaper, cubic-bezier(0.22, 0.61, 0.36, 1));
+}
+
+.pabc-shade.is-scrubbing [data-scrub-active="1"],
+#dc1-shade-sheet.is-peek-scrub .sol-peek-keep:not([data-scrub-group]) {
+  opacity: 1 !important;
+  background: var(--dc-bg, var(--os-0, #ffffff)) !important;
+  border: 1.5px solid var(--dc-border-strong, var(--os-1000, #000000)) !important;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.16);
+  position: relative;
+  z-index: 6;
+}
+
+/* ── Top Sol:OS Shade Header ──────────────────────────────────────────────── */
+.pabc-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--os-100, rgba(0, 0, 0, 0.08));
+  transition: opacity 120ms var(--ease-livepaper, cubic-bezier(0.22, 0.61, 0.36, 1));
+}
+
+.pabc-header-left {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  min-width: 0;
+}
+
+.pabc-clock {
+  font-family: var(--font-display, Georgia, "Times New Roman", serif);
+  font-size: 26px;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -0.04em;
+  color: var(--os-1000, #000000);
+}
+
+.pabc-date {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--os-400, #535353);
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+}
+
+.pabc-header-right {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.pabc-app-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 28px;
+  padding: 4px 9px;
+  border-radius: var(--radius-pill, 999px);
+  border: 1px solid var(--os-200, #cccccc);
+  background: var(--os-50, #f7f7f7);
+  color: var(--os-900, #1a1a1a);
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.1;
+  cursor: pointer;
+  transition: background 140ms var(--ease-livepaper, cubic-bezier(0.22, 0.61, 0.36, 1)),
+              border-color 140ms var(--ease-livepaper, cubic-bezier(0.22, 0.61, 0.36, 1));
+}
+
+.pabc-app-pill:hover {
+  border-color: var(--os-900, #1a1a1a);
+}
+
+.pabc-app-pill-tag {
+  color: var(--os-400, #535353);
+  font-weight: 400;
+  max-width: 108px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pabc-battery {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-family: var(--font-editorial, Georgia, serif);
+  font-style: italic;
+  font-size: 12px;
+  color: var(--os-400, #535353);
+  padding: 2px 4px;
+  white-space: nowrap;
+}
+
+.pabc-battery-pct {
+  font-family: var(--font-mono, ui-monospace, SFMono-Regular, monospace);
+  font-style: normal;
+  font-size: 10.5px;
+}
+
+.pabc-icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  border-radius: var(--radius-pill, 999px);
+  border: 1px solid var(--os-200, #cccccc);
+  background: var(--os-0, #ffffff);
+  color: var(--os-900, #1a1a1a);
+  cursor: pointer;
+  padding: 0;
+  transition: background 120ms ease, transform 120ms ease, border-color 120ms ease;
+}
+
+.pabc-icon-btn:hover {
+  background: var(--os-50, #f7f7f7);
+  border-color: var(--os-900, #1a1a1a);
+}
+
+.pabc-icon-btn:active {
+  transform: scale(0.94);
+}
+
+/* ── Light & Amber Warmth Sliders (Fitts >= 28px hit height, 18px thumb) ─── */
+.pabc-sliders {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.pabc-slider-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 7px 10px 6px;
+  background: var(--os-50, #f7f7f7);
+  border: 1px solid var(--os-200, #cccccc);
+  border-radius: var(--radius-md, 12px);
+  transition: opacity 120ms var(--ease-livepaper, cubic-bezier(0.22, 0.61, 0.36, 1)),
+              border-color 140ms ease,
+              background-color 140ms ease;
+}
+
+.pabc-slider-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  font-size: 11px;
+  line-height: 1.15;
+}
+
+.pabc-slider-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-weight: 600;
+  color: var(--os-900, #1a1a1a);
+}
+
+.pabc-slider-readout {
+  font-family: var(--font-mono, ui-monospace, SFMono-Regular, monospace);
+  font-size: 10.5px;
+  color: var(--os-400, #535353);
+  white-space: nowrap;
+}
+
+.pabc-slider-zone {
+  font-style: italic;
+  font-family: var(--font-editorial, Georgia, serif);
+  font-size: 11px;
+  color: var(--os-400, #535353);
+}
+
+.pabc-range-wrap {
+  position: relative;
+  height: 28px;
+  display: flex;
+  align-items: center;
+}
+
+.pabc-range-track {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 7px;
+  border-radius: var(--radius-pill, 999px);
+  background: var(--os-150, #f5f5f5);
+  border: 1px solid var(--os-200, #cccccc);
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.pabc-range-fill {
+  height: 100%;
+  background: var(--os-900, #1a1a1a);
+  border-radius: var(--radius-pill, 999px);
+  transition: width 60ms linear;
+}
+
+.pabc-range-input {
+  position: relative;
+  z-index: 2;
+  width: 100%;
+  height: 28px;
+  margin: 0;
+  appearance: none;
+  -webkit-appearance: none;
+  background: transparent;
+  cursor: pointer;
+}
+
+.pabc-range-input::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--os-0, #ffffff);
+  border: 2px solid var(--os-1000, #000000);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.24);
+  transition: transform 120ms ease;
+}
+
+.pabc-range-input::-webkit-slider-thumb:hover {
+  transform: scale(1.1);
+}
+
+.pabc-range-input::-moz-range-thumb {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--os-0, #ffffff);
+  border: 2px solid var(--os-1000, #000000);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.24);
+}
+
+/* ── Split 50/50 Body (Left Contextual/Carousel 6 + Right Anchored 6) ─────── */
+.pabc-split {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 1px minmax(0, 1fr);
+  gap: 10px;
+  align-items: start;
+}
+
+.pabc-divider {
+  background: var(--os-200, #cccccc);
+  width: 1px;
+  align-self: stretch;
+  opacity: 0.65;
+}
+
+.pabc-pane {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  min-width: 0;
+}
+
+.pabc-pane-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  min-height: 28px;
+}
+
+.pabc-eyebrow {
+  font-family: var(--font-mono, ui-monospace, SFMono-Regular, monospace);
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--os-400, #535353);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.pabc-eyebrow strong {
+  color: var(--os-1000, #000000);
+  font-weight: 700;
+}
+
+.pabc-anchored-tag {
+  font-family: var(--font-mono, ui-monospace, SFMono-Regular, monospace);
+  font-size: 10px;
+  letter-spacing: 0.03em;
+  color: var(--os-400, #535353);
+  border: 1px solid var(--os-200, #cccccc);
+  border-radius: var(--radius-pill, 999px);
+  padding: 2px 7px;
+  white-space: nowrap;
+}
+
+/* ── Page Nav Controls (Fitts >= 24-28px Hit Areas) ───────────────────────── */
+.pabc-pager-nav {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  flex-shrink: 0;
+}
+
+.pabc-dots {
+  display: inline-flex;
+  align-items: center;
+  gap: 0;
+}
+
+/* 24x24px accessible hit target around a crisp 6px / 16px visual dot */
+.pabc-dot {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border: none;
+  background: transparent;
+  padding: 0;
+  cursor: pointer;
+}
+
+.pabc-dot::after {
+  content: "";
+  display: block;
+  width: 6px;
+  height: 6px;
+  border-radius: var(--radius-pill, 999px);
+  border: 1.5px solid var(--os-400, #535353);
+  background: transparent;
+  transition: width 200ms var(--ease-livepaper, cubic-bezier(0.22, 0.61, 0.36, 1)),
+              background 160ms ease,
+              border-color 160ms ease;
+}
+
+.pabc-dot.is-active::after {
+  width: 16px;
+  background: var(--os-1000, #000000);
+  border-color: var(--os-1000, #000000);
+}
+
+.pabc-nav-arrow {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: var(--radius-sm, 8px);
+  border: 1px solid var(--os-200, #cccccc);
+  background: var(--os-0, #ffffff);
+  color: var(--os-900, #1a1a1a);
+  cursor: pointer;
+  padding: 0;
+  transition: background 120ms ease, opacity 120ms ease, border-color 120ms ease;
+}
+
+.pabc-nav-arrow:hover:not(:disabled) {
+  background: var(--os-50, #f7f7f7);
+  border-color: var(--os-900, #1a1a1a);
+}
+
+.pabc-nav-arrow:disabled {
+  opacity: 0.32;
+  cursor: default;
+}
+
+/* ── Horizontal Swipeable Carousel Viewport ───────────────────────────────── */
+.pabc-carousel-viewport {
+  position: relative;
+  width: 100%;
+  overflow: hidden;
+  border-radius: var(--radius-md, 12px);
+  touch-action: pan-y;
+  cursor: grab;
+}
+
+.pabc-carousel-viewport.is-dragging {
+  cursor: grabbing;
+}
+
+.pabc-carousel-track {
+  display: flex;
+  width: 100%;
+  will-change: transform;
+  transition: transform 240ms var(--ease-livepaper, cubic-bezier(0.22, 0.61, 0.36, 1));
+}
+
+.pabc-carousel-track.is-dragging {
+  transition: none;
+}
+
+.pabc-carousel-page {
+  flex: 0 0 100%;
+  width: 100%;
+  min-width: 0;
+}
+
+/* ── 2x3 Tile Grid ────────────────────────────────────────────────────────── */
+.pabc-grid-2x3 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-auto-rows: minmax(68px, auto);
+  gap: 7px;
+  width: 100%;
+}
+
+/* ── Sol:OS Tactile Tile (Crisp --os-200 inactive perimeter on LivePaper) ─── */
+.pabc-tile {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 4px;
+  width: 100%;
+  min-height: 68px;
+  padding: 8px 9px;
+  border-radius: var(--radius-md, 12px);
+  border: 1px solid var(--os-200, #cccccc);
+  background: var(--os-50, #f7f7f7);
+  color: var(--os-900, #1a1a1a);
+  text-align: left;
+  cursor: pointer;
+  overflow: hidden;
+  transition:
+    background 140ms var(--ease-livepaper, cubic-bezier(0.22, 0.61, 0.36, 1)),
+    color 140ms var(--ease-livepaper, cubic-bezier(0.22, 0.61, 0.36, 1)),
+    border-color 140ms var(--ease-livepaper, cubic-bezier(0.22, 0.61, 0.36, 1)),
+    transform 120ms var(--ease-livepaper, cubic-bezier(0.22, 0.61, 0.36, 1));
+}
+
+.pabc-tile:hover {
+  border-color: var(--os-900, #1a1a1a);
+}
+
+.pabc-tile:active {
+  transform: scale(0.97);
+}
+
+.pabc-tile.is-longpressing {
+  transform: scale(0.95);
+  border-color: var(--os-1000, #000000);
+}
+
+.pabc-tile.is-featured:not(.is-active) {
+  background: var(--os-0, #ffffff);
+  border: 1.5px solid var(--os-900, #1a1a1a);
+}
+
+.pabc-tile.is-active {
+  background: var(--os-900, #1a1a1a);
+  color: var(--os-0, #ffffff);
+  border-color: var(--os-1000, #000000);
+}
+
+.pabc-tile.is-ai-cta {
+  background: var(--os-0, #ffffff);
+  border: 1.5px dashed var(--os-900, #1a1a1a);
+}
+
+.pabc-tile.is-ai-cta:hover {
+  background: var(--os-50, #f7f7f7);
+}
+
+.pabc-tile.is-empty-slot {
+  background: transparent;
+  border: 1px dashed var(--os-200, #cccccc);
+  color: var(--os-400, #535353);
+  justify-content: center;
+  align-items: center;
+  text-align: center;
+}
+
+.pabc-tile.is-empty-slot:hover {
+  border-color: var(--os-900, #1a1a1a);
+  color: var(--os-1000, #000000);
+}
+
+/* ── Distinct Page-0 External App Launcher Grammar (Anti-Ejection-Seat) ───── */
+.pabc-tile-launcher {
+  background: var(--os-0, #ffffff);
+  border: 1px solid var(--os-200, #cccccc);
+  border-radius: 14px;
+}
+
+.pabc-tile-launcher.is-current-app {
+  background: var(--os-150, #f5f5f5);
+  border: 1.5px solid var(--os-900, #1a1a1a);
+}
+
+.pabc-tile-launcher.is-confirm-leave {
+  background: var(--os-900, #1a1a1a);
+  color: var(--os-0, #ffffff);
+  border: 2px solid var(--os-1000, #000000);
+}
+
+.pabc-tile-launcher.is-confirm-leave .pabc-tile-sub {
+  color: var(--os-0, #ffffff);
+  font-weight: 600;
+}
+
+.pabc-tile-launcher.is-confirm-leave .pabc-launcher-icon-box {
+  background: var(--os-0, #ffffff);
+  color: var(--os-1000, #000000);
+  border-color: var(--os-0, #ffffff);
+}
+
+.pabc-launcher-icon-box {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  background: var(--os-150, #f5f5f5);
+  border: 1px solid var(--os-200, #cccccc);
+  color: var(--os-900, #1a1a1a);
+  flex-shrink: 0;
+}
+
+.pabc-launch-arrow {
+  font-family: var(--font-mono, ui-monospace, SFMono-Regular, monospace);
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--os-400, #535353);
+  line-height: 1;
+}
+
+.pabc-tile-launcher.is-confirm-leave .pabc-launch-arrow {
+  color: var(--os-0, #ffffff);
+}
+
+/* ── Tile Internals ───────────────────────────────────────────────────────── */
+.pabc-tile-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  gap: 4px;
+}
+
+.pabc-tile-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.pabc-tile-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+}
+
+.pabc-live-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: currentColor;
+  flex-shrink: 0;
+}
+
+.pabc-hero-tag {
+  font-family: var(--font-mono, ui-monospace, SFMono-Regular, monospace);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  padding: 1px 5px;
+  border-radius: 4px;
+  border: 1px solid currentColor;
+}
+
+/* Enlarged >= 28px touch target for slot edit button */
+.pabc-tile-edit {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  margin: -4px -5px -4px 0;
+  border-radius: 7px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: inherit;
+  opacity: 0.72;
+  cursor: pointer;
+  padding: 0;
+  transition: opacity 120ms ease, background 120ms ease, border-color 120ms ease;
+}
+
+.pabc-tile:hover .pabc-tile-edit,
+.pabc-tile-edit:focus-visible {
+  opacity: 1;
+}
+
+.pabc-tile-edit:hover {
+  border-color: currentColor;
+  background: var(--os-100, rgba(0, 0, 0, 0.08));
+}
+
+.pabc-tile-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  width: 100%;
+  min-width: 0;
+}
+
+.pabc-tile-label {
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.15;
+  letter-spacing: -0.015em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.pabc-tile-sub {
+  font-size: 10.5px;
+  line-height: 1.15;
+  color: var(--os-400, #535353);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.pabc-tile.is-active .pabc-tile-sub {
+  color: var(--os-200, #cccccc);
+}
+
+[data-dc1-theme="dark"] .pabc-tile.is-active .pabc-tile-sub {
+  color: var(--os-400, #535353);
+}
+
+/* ── Inline Light Ring Thickness Pill (Fitts >= 28px steppers) ────────────── */
+.pabc-ring-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 3px;
+  width: 100%;
+  margin-top: 2px;
+  padding: 2px;
+  border-radius: var(--radius-pill, 999px);
+  background: var(--os-0, #ffffff);
+  color: var(--os-1000, #000000);
+  font-family: var(--font-mono, ui-monospace, SFMono-Regular, monospace);
+  font-size: 10px;
+  font-weight: 700;
+}
+
+.pabc-ring-step {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  border: 1px solid var(--os-900, #1a1a1a);
+  background: var(--os-50, #f7f7f7);
+  color: var(--os-1000, #000000);
+  font-size: 13px;
+  line-height: 1;
+  font-weight: 700;
+  cursor: pointer;
+  padding: 0;
+}
+
+.pabc-ring-step:hover {
+  background: var(--os-900, #1a1a1a);
+  color: var(--os-0, #ffffff);
+}
+
+/* ── Subtle Swipe Hint & Page Tabs under Left Pane ────────────────────────── */
+.pabc-swipe-hint {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  font-family: var(--font-mono, ui-monospace, SFMono-Regular, monospace);
+  font-size: 10px;
+  color: var(--os-400, #535353);
+  padding: 2px 2px 0;
+}
+
+.pabc-page-tabs {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.pabc-page-tab {
+  min-height: 26px;
+  border: 1px solid var(--os-200, #cccccc);
+  background: var(--os-0, #ffffff);
+  color: var(--os-400, #535353);
+  font-family: var(--font-mono, ui-monospace, SFMono-Regular, monospace);
+  font-size: 10px;
+  font-weight: 600;
+  padding: 3px 8px;
+  border-radius: var(--radius-pill, 999px);
+  cursor: pointer;
+  transition: background 140ms ease, color 140ms ease, border-color 140ms ease;
+}
+
+.pabc-page-tab:hover {
+  color: var(--os-1000, #000000);
+  border-color: var(--os-900, #1a1a1a);
+}
+
+.pabc-page-tab.is-active {
+  background: var(--os-900, #1a1a1a);
+  color: var(--os-0, #ffffff);
+  border-color: var(--os-1000, #000000);
+}
+
+/* ── Live Active Shim Tuning Strip (Bottom Bar) ───────────────────────────── */
+.pabc-tuning-strip {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 7px 10px;
+  border-radius: var(--radius-md, 12px);
+  border: 1.5px solid var(--os-900, #1a1a1a);
+  background: var(--os-50, #f7f7f7);
+}
+
+.pabc-tuning-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--os-1000, #000000);
+  white-space: nowrap;
+}
+
+.pabc-tuning-controls {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: 1;
+  min-width: 0;
+}
+
+.pabc-tuning-slider {
+  flex: 1;
+  min-width: 64px;
+}
+
+.pabc-pill-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 28px;
+  padding: 4px 10px;
+  border-radius: var(--radius-pill, 999px);
+  border: 1px solid var(--os-900, #1a1a1a);
+  background: var(--os-0, #ffffff);
+  color: var(--os-900, #1a1a1a);
+  font-family: var(--font-mono, ui-monospace, SFMono-Regular, monospace);
+  font-size: 10.5px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background 120ms ease, color 120ms ease;
+}
+
+.pabc-pill-btn:hover {
+  background: var(--os-150, #f5f5f5);
+}
+
+.pabc-pill-btn.is-active {
+  background: var(--os-900, #1a1a1a);
+  color: var(--os-0, #ffffff);
+}
+
+/* ── Bottom Footer Actions ────────────────────────────────────────────────── */
+.pabc-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-top: 6px;
+  border-top: 1px solid var(--os-100, rgba(0, 0, 0, 0.08));
+}
+
+.pabc-footer-hint {
+  font-family: var(--font-mono, ui-monospace, SFMono-Regular, monospace);
+  font-size: 10px;
+  color: var(--os-400, #535353);
+}
+
+/* ============================================================================
+ * PERMUTATION B — Zero-Swipe Calm Switchboard (Evicts Page-0 & Swipe Tax)
+ * ============================================================================ */
+.perm-b-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-auto-rows: minmax(72px, auto);
+  gap: 8px;
+  width: 100%;
+}
+
+.perm-b-status-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 24px;
+  padding: 2px 8px;
+  border-radius: var(--radius-pill, 999px);
+  border: 1px solid var(--os-200, #cccccc);
+  background: var(--os-50, #f7f7f7);
+  color: var(--os-400, #535353);
+  font-family: var(--font-mono, ui-monospace, SFMono-Regular, monospace);
+  font-size: 10px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.perm-b-status-pill.has-active {
+  background: var(--os-900, #1a1a1a);
+  color: var(--os-0, #ffffff);
+  border-color: var(--os-1000, #000000);
+}
+
+.perm-b-craft-tile {
+  background: var(--os-0, #ffffff);
+  border: 1.5px dashed var(--os-900, #1a1a1a);
+  color: var(--os-1000, #000000);
+}
+
+.perm-b-craft-tile:hover {
+  background: var(--os-50, #f7f7f7);
+}
+
+/* ============================================================================
+ * PERMUTATION C — Expandable Live Micro-Widget Deck (Strict Spatial Constancy)
+ * NOTE: Intentionally NO grid-auto-flow: dense so slots never scramble order!
+ * ============================================================================ */
+.perm-c-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-auto-rows: minmax(68px, auto);
+  gap: 7px;
+  width: 100%;
+}
+
+/* Enlarged >= 28px expand chevron hit area */
+.perm-c-expand-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  margin: -4px -5px -4px 0;
+  border-radius: 7px;
+  border: 1px solid currentColor;
+  background: transparent;
+  color: inherit;
+  opacity: 0.85;
+  cursor: pointer;
+  padding: 0;
+  transition: opacity 120ms ease,
+              transform 180ms var(--ease-livepaper, cubic-bezier(0.22, 0.61, 0.36, 1)),
+              background 120ms ease;
+}
+
+.perm-c-expand-btn:hover {
+  opacity: 1;
+  background: var(--os-100, rgba(0, 0, 0, 0.08));
+}
+
+/* Morphed 2x1 Live Micro-Widget Card */
+.perm-c-widget {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 11px;
+  border-radius: var(--radius-md, 12px);
+  border: 1.5px solid var(--os-1000, #000000);
+  background: var(--os-0, #ffffff);
+  color: var(--os-900, #1a1a1a);
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.08);
+  animation: permCMorphIn 200ms var(--ease-livepaper, cubic-bezier(0.22, 0.61, 0.36, 1));
+}
+
+.perm-c-widget.is-active-widget {
+  background: var(--os-50, #f7f7f7);
+  border-width: 2px;
+}
+
+@keyframes permCMorphIn {
+  from {
+    opacity: 0.55;
+    transform: scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+.perm-c-widget-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.perm-c-widget-title-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  min-height: 28px;
+  border: none;
+  background: transparent;
+  padding: 0;
+  color: var(--os-1000, #000000);
+  cursor: pointer;
+  text-align: left;
+}
+
+.perm-c-widget-title {
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--os-1000, #000000);
+  letter-spacing: -0.02em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.perm-c-widget-badge {
+  min-height: 26px;
+  padding: 3px 9px;
+  font-family: var(--font-mono, ui-monospace, SFMono-Regular, monospace);
+  font-size: 10px;
+  font-weight: 700;
+  border-radius: var(--radius-pill, 999px);
+  border: 1px solid var(--os-900, #1a1a1a);
+  background: var(--os-0, #ffffff);
+  color: var(--os-900, #1a1a1a);
+  cursor: pointer;
+}
+
+.perm-c-widget-badge.is-on {
+  background: var(--os-900, #1a1a1a);
+  color: var(--os-0, #ffffff);
+}
+
+.perm-c-widget-head-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.perm-c-widget-body {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.perm-c-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.perm-c-mono {
+  font-family: var(--font-mono, ui-monospace, SFMono-Regular, monospace);
+  font-size: 10.5px;
+  color: var(--os-400, #535353);
+}
+
+.perm-c-strong-mono {
+  font-family: var(--font-mono, ui-monospace, SFMono-Regular, monospace);
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--os-1000, #000000);
+}
+
+/* Mini Light Ring Live Preview Box (Clickable to toggle Light Ring ON/OFF!) */
+.perm-c-ring-preview {
+  width: 32px;
+  height: 40px;
+  border-radius: 6px;
+  background: var(--os-800, #343434);
+  border: 1.5px solid var(--os-1000, #000000);
+  padding: 4px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  cursor: pointer;
+  transition: padding 90ms linear, background-color 140ms ease;
+}
+
+.perm-c-ring-preview-inner {
+  width: 100%;
+  height: 100%;
+  border-radius: 2px;
+  background: var(--os-400, #535353);
+  border: 1px solid var(--os-200, #cccccc);
+}
+
+.perm-c-ring-preview.is-lit {
+  background: #ffffff;
+  box-shadow: inset 0 0 0 1px var(--os-200, #cccccc);
+}
+
+.perm-c-ring-preview.is-lit .perm-c-ring-preview-inner {
+  background: var(--os-150, #f5f5f5);
+}
+
+/* Segmented pills inside micro-widgets (speed, priority, presets) */
+.perm-c-pills {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-wrap: wrap;
+}
+
+.perm-c-chip {
+  min-height: 28px;
+  padding: 4px 9px;
+  border-radius: var(--radius-pill, 999px);
+  border: 1px solid var(--os-200, #cccccc);
+  background: var(--os-0, #ffffff);
+  color: var(--os-900, #1a1a1a);
+  font-family: var(--font-mono, ui-monospace, SFMono-Regular, monospace);
+  font-size: 10px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 120ms ease, color 120ms ease, border-color 120ms ease;
+}
+
+.perm-c-chip:hover {
+  border-color: var(--os-900, #1a1a1a);
+}
+
+.perm-c-chip.is-active {
+  background: var(--os-900, #1a1a1a);
+  color: var(--os-0, #ffffff);
+  border-color: var(--os-1000, #000000);
+}
+
+/* Monochrome Progress Bar (Anki due-cards, Spotify, Kindle) */
+.perm-c-progress-bar {
+  width: 100%;
+  height: 8px;
+  border-radius: var(--radius-pill, 999px);
+  background: var(--os-150, #f5f5f5);
+  border: 1px solid var(--os-200, #cccccc);
+  overflow: hidden;
+}
+
+.perm-c-progress-fill {
+  height: 100%;
+  background: var(--os-900, #1a1a1a);
+  border-radius: var(--radius-pill, 999px);
+  transition: width 180ms var(--ease-livepaper, cubic-bezier(0.22, 0.61, 0.36, 1));
+}
+
+/* Inline Input Form inside Micro-Widget (Todoist Quick Task, ChatGPT) */
+.perm-c-input-row {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  width: 100%;
+}
+
+.perm-c-text-input {
+  flex: 1;
+  min-width: 0;
+  height: 30px;
+  padding: 0 9px;
+  border-radius: var(--radius-sm, 8px);
+  border: 1px solid var(--os-900, #1a1a1a);
+  background: var(--os-0, #ffffff);
+  color: var(--os-1000, #000000);
+  font-family: var(--font-sans, sans-serif);
+  font-size: 11.5px;
+  outline: none;
+}
+
+.perm-c-text-input::placeholder {
+  color: var(--os-400, #535353);
+}
+
+.perm-c-text-input:focus {
+  box-shadow: 0 0 0 2px var(--os-200, #cccccc);
+}
+
+.perm-c-submit-btn {
+  height: 30px;
+  padding: 0 11px;
+  border-radius: var(--radius-sm, 8px);
+  border: 1px solid var(--os-1000, #000000);
+  background: var(--os-900, #1a1a1a);
+  color: var(--os-0, #ffffff);
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.perm-c-submit-btn:hover {
+  background: var(--os-1000, #000000);
+}
+
+/* Lined Notebook Preview inside Todoist Ink Checklist Micro-Widget */
+.perm-c-ink-preview {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 7px 9px;
+  border-radius: var(--radius-sm, 8px);
+  border: 1px dashed var(--os-400, #535353);
+  background:
+    repeating-linear-gradient(
+      to bottom,
+      var(--os-0, #ffffff) 0px,
+      var(--os-0, #ffffff) 11px,
+      var(--os-100, rgba(0, 0, 0, 0.08)) 12px
+    );
+}
+
+.perm-c-ink-caption {
+  font-family: var(--font-editorial, Georgia, serif);
+  font-style: italic;
+  font-size: 11.5px;
+  color: var(--os-900, #1a1a1a);
+  line-height: 1.25;
+}
+
+/* Focus rings for keyboard navigation */
+.pabc-shade button:focus-visible,
+.pabc-shade [role="button"]:focus-visible,
+.pabc-shade input:focus-visible {
+  outline: 2px solid var(--os-1000, #000000);
+  outline-offset: 1px;
+}
+
+/* ── Physical DC1 Fullscreen Scaling (>=48dp ergonomics on 1184x1584 glass) ─ */
+body.fullscreen-pwa .pabc-shade {
+  padding: 18px 20px 14px;
+  gap: 14px;
+}
+
+body.fullscreen-pwa .pabc-clock {
+  font-size: 34px;
+}
+
+body.fullscreen-pwa .pabc-grid-2x3,
+body.fullscreen-pwa .perm-b-grid,
+body.fullscreen-pwa .perm-c-grid {
+  grid-auto-rows: minmax(86px, auto);
+  gap: 10px;
+}
+
+body.fullscreen-pwa .pabc-tile {
+  min-height: 86px;
+  padding: 11px 12px;
+}
+
+body.fullscreen-pwa .pabc-tile-label {
+  font-size: 14px;
+}
+
+body.fullscreen-pwa .pabc-tile-sub {
+  font-size: 12px;
+}
+
+body.fullscreen-pwa .pabc-range-wrap,
+body.fullscreen-pwa .pabc-range-input {
+  height: 36px;
+}
+
+body.fullscreen-pwa .pabc-range-input::-webkit-slider-thumb {
+  width: 22px;
+  height: 22px;
+}
+
+/* ── Narrow Mobile Preview Compaction (<=440px) ───────────────────────────── */
+@media (max-width: 440px) {
+  .pabc-shade {
+    padding: 10px 10px 8px;
+    gap: 8px;
+  }
+  .pabc-clock {
+    font-size: 21px;
+  }
+  .pabc-date,
+  .pabc-app-pill-tag,
+  .pabc-nav-arrow {
+    display: none;
+  }
+  .pabc-sliders {
+    grid-template-columns: 1fr;
+    gap: 6px;
+  }
+  .pabc-split {
+    gap: 6px;
+  }
+  .pabc-tile {
+    min-height: 62px;
+    padding: 6px 7px;
+  }
+  .pabc-tile-label {
+    font-size: 11px;
+  }
+}

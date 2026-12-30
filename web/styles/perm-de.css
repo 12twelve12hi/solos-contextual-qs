@@ -1,0 +1,2227 @@
+/* ==========================================================================
+   Sol:OS Contextual Quick Settings — Permutations D & E + Customize/AI Studio
+   Wave 2 Overhaul: Strict LivePaper 8-Bit Monochrome (--os-0 .. --os-1000)
+   WCAG AA >= 4.5:1 (all <18px copy >= --os-400) · >= 10px font floor
+   Fitts >= 28–32px sim / >= 48dp DC1 fullscreen · Zero color · Zero EPD hacks
+   ========================================================================== */
+
+/* ---------- Shared Shade Primitives for Permutations D & E ---------- */
+.sol-pd-panel,
+.sol-pe-panel {
+  --de-ease: var(--ease-livepaper, cubic-bezier(0.22, 0.61, 0.36, 1));
+  --de-bg: var(--os-0, #FFFFFF);
+  --de-surface: var(--os-50, #F7F7F7);
+  --de-well: var(--os-150, #F5F5F5);
+  --de-border: var(--os-100, rgba(0, 0, 0, 0.1));
+  --de-tile-border: var(--os-200, #CCCCCC);
+  --de-border-strong: var(--os-900, #1A1A1A);
+  --de-disabled: var(--os-200, #CCCCCC);
+  --de-sub: var(--os-400, #535353);
+  --de-dark-hover: var(--os-800, #343434);
+  --de-ink: var(--os-900, #1A1A1A);
+  --de-ink-max: var(--os-1000, #000000);
+
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  background: var(--de-bg);
+  color: var(--de-ink);
+  border: none;
+  border-radius: 0;
+  box-shadow: none;
+  overflow: visible;
+  font-family: var(--font-sans, "ABC Arizona Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif);
+  -webkit-font-smoothing: antialiased;
+  user-select: none;
+  box-sizing: border-box;
+}
+
+.sol-pd-panel *,
+.sol-pe-panel *,
+.sol-cm-backdrop * {
+  box-sizing: border-box;
+}
+
+.sol-pd-panel ::selection,
+.sol-pe-panel ::selection,
+.sol-cm-backdrop ::selection {
+  background: var(--os-900, #1A1A1A);
+  color: var(--os-0, #FFFFFF);
+}
+
+/* Live-Peek Scrub Mode: fade everything except the active slider/strip (.sol-peek-keep) */
+.dc1-shade-sheet.is-peek-scrub .sol-pd-panel,
+.dc1-shade-sheet.is-peek-scrub .sol-pe-panel {
+  background: transparent;
+}
+
+.dc1-shade-sheet.is-peek-scrub .sol-de-header,
+.dc1-shade-sheet.is-peek-scrub .sol-de-split,
+.dc1-shade-sheet.is-peek-scrub .sol-de-footer-bar,
+.dc1-shade-sheet.is-peek-scrub .sol-de-sliders > :not(.sol-peek-keep),
+.dc1-shade-sheet.is-peek-scrub .sol-pd-quicktune:not(.sol-peek-keep),
+.dc1-shade-sheet.is-peek-scrub .sol-pe-forge:not(.sol-peek-keep) {
+  opacity: 0.06;
+  transition: opacity 120ms var(--de-ease);
+}
+
+.dc1-shade-sheet.is-peek-scrub .sol-de-sliders {
+  background: transparent;
+  border-bottom-color: transparent;
+}
+
+.dc1-shade-sheet.is-peek-scrub .sol-peek-keep {
+  opacity: 1 !important;
+  background: var(--de-bg) !important;
+  border: 1.5px solid var(--de-ink-max) !important;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.16);
+}
+
+/* Shade Top Header */
+.sol-de-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 10px 14px 7px;
+  border-bottom: 1px solid var(--de-border);
+  background: var(--de-bg);
+  transition: opacity 120ms var(--de-ease);
+}
+
+.sol-de-timeblock {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  min-width: 0;
+}
+
+.sol-de-clock {
+  font-family: var(--font-display, "ABC Arizona Flare", Georgia, serif);
+  font-size: 24px;
+  font-weight: 600;
+  letter-spacing: -0.04em;
+  line-height: 1;
+  color: var(--de-ink-max);
+}
+
+.sol-de-date {
+  font-size: 11px;
+  color: var(--de-sub);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.sol-de-header-right {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.sol-de-app-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 28px;
+  padding: 4px 10px;
+  border-radius: var(--radius-pill, 999px);
+  border: 1px solid var(--de-ink);
+  background: var(--de-surface);
+  color: var(--de-ink);
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 140ms var(--de-ease), color 140ms var(--de-ease);
+}
+
+.sol-de-app-pill:hover {
+  background: var(--de-ink);
+  color: var(--de-bg);
+}
+
+.sol-de-app-pill-tag {
+  font-family: var(--font-mono, "ABC ROM Mono", ui-monospace, monospace);
+  font-size: 10px;
+  color: var(--de-sub);
+  max-width: 110px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.sol-de-app-pill:hover .sol-de-app-pill-tag {
+  color: var(--de-bg);
+}
+
+.sol-de-battery {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-family: var(--font-editorial, "PP Editorial New", Georgia, serif);
+  font-style: italic;
+  font-size: 11.5px;
+  color: var(--de-sub);
+  padding: 3px 7px;
+  border-radius: 7px;
+  background: var(--de-well);
+}
+
+.sol-de-icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
+  border: 1px solid var(--de-tile-border);
+  background: var(--de-bg);
+  color: var(--de-ink);
+  cursor: pointer;
+  padding: 0;
+  transition: background 140ms var(--de-ease), color 140ms var(--de-ease), border-color 140ms var(--de-ease);
+}
+
+.sol-de-icon-btn:hover,
+.sol-de-icon-btn:focus-visible {
+  background: var(--de-ink);
+  color: var(--de-bg);
+  border-color: var(--de-ink);
+  outline: none;
+}
+
+/* Compact Dual Frontlight Sliders (Brightness + Warmth) */
+.sol-de-sliders {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  padding: 7px 14px 8px;
+  border-bottom: 1px solid var(--de-border);
+  background: var(--de-surface);
+  transition: background 120ms var(--de-ease);
+}
+
+.sol-de-slider-card {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 5px 9px 3px;
+  border-radius: var(--radius-md, 12px);
+  border: 1px solid var(--de-tile-border);
+  background: var(--de-bg);
+  transition: opacity 120ms var(--de-ease), border-color 120ms var(--de-ease);
+}
+
+.sol-de-slider-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  font-size: 10.5px;
+  color: var(--de-sub);
+}
+
+.sol-de-slider-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-weight: 600;
+  color: var(--de-ink);
+}
+
+.sol-de-slider-zone {
+  font-family: var(--font-editorial, "PP Editorial New", Georgia, serif);
+  font-style: italic;
+  font-size: 11px;
+  color: var(--de-sub);
+}
+
+/* Generous >= 28px Touch-Target Range Slider */
+.sol-de-range {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  height: 28px;
+  background: transparent;
+  cursor: pointer;
+  margin: 0;
+  touch-action: none;
+}
+
+.sol-de-range::-webkit-slider-runnable-track {
+  height: 6px;
+  border-radius: 999px;
+  background: var(--de-well, var(--os-150, #F5F5F5));
+  border: 1px solid var(--de-tile-border, var(--os-200, #CCCCCC));
+}
+
+.sol-de-range::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 18px;
+  height: 18px;
+  margin-top: -7px;
+  border-radius: 50%;
+  background: var(--de-ink, var(--os-900, #1A1A1A));
+  border: 2px solid var(--de-bg, var(--os-0, #FFFFFF));
+  box-shadow: 0 0 0 1.5px var(--de-ink, var(--os-900, #1A1A1A));
+  transition: transform 120ms var(--de-ease, cubic-bezier(0.22, 0.61, 0.36, 1));
+}
+
+.sol-de-range:active::-webkit-slider-thumb {
+  transform: scale(1.14);
+}
+
+.sol-de-range::-moz-range-track {
+  height: 6px;
+  border-radius: 999px;
+  background: var(--de-well, var(--os-150, #F5F5F5));
+  border: 1px solid var(--de-tile-border, var(--os-200, #CCCCCC));
+}
+
+.sol-de-range::-moz-range-thumb {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--de-ink, var(--os-900, #1A1A1A));
+  border: 2px solid var(--de-bg, var(--os-0, #FFFFFF));
+  box-shadow: 0 0 0 1.5px var(--de-ink, var(--os-900, #1A1A1A));
+}
+
+/* Split 6+6 Body */
+.sol-de-split {
+  display: grid;
+  grid-template-columns: 1.12fr 1px 0.88fr;
+  align-items: stretch;
+  min-height: 0;
+  background: var(--de-bg);
+  transition: opacity 120ms var(--de-ease);
+}
+
+.sol-de-divider {
+  background: var(--de-border);
+  width: 1px;
+}
+
+.sol-de-zone-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  margin-bottom: 6px;
+  min-height: 24px;
+}
+
+.sol-de-eyebrow {
+  font-family: var(--font-mono, "ABC ROM Mono", ui-monospace, monospace);
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  color: var(--de-sub);
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.sol-de-zone-right {
+  padding: 9px 12px 9px 10px;
+  display: flex;
+  flex-direction: column;
+  background: var(--de-bg);
+}
+
+/* 2x3 Tile Grid */
+.sol-de-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-rows: repeat(3, minmax(56px, 1fr));
+  gap: 6px;
+  flex: 1;
+}
+
+/* Tactile Sol:OS Tile (crisp 8-bit reflective separation) */
+.sol-de-tile {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  align-items: flex-start;
+  padding: 7px 8px;
+  min-height: 56px;
+  border-radius: var(--radius-md, 11px);
+  border: 1px solid var(--de-tile-border);
+  background: var(--de-surface);
+  color: var(--de-ink);
+  text-align: left;
+  cursor: pointer;
+  overflow: hidden;
+  transition:
+    background 140ms var(--de-ease),
+    color 140ms var(--de-ease),
+    border-color 140ms var(--de-ease),
+    transform 120ms var(--de-ease),
+    box-shadow 140ms var(--de-ease);
+}
+
+.sol-de-tile:hover {
+  border-color: var(--de-ink);
+}
+
+.sol-de-tile:active {
+  transform: scale(0.975);
+}
+
+.sol-de-tile:focus-visible {
+  outline: 2px solid var(--de-ink-max);
+  outline-offset: 1px;
+}
+
+.sol-de-tile.is-featured {
+  border: 1.5px solid var(--de-ink);
+  background: var(--de-bg);
+}
+
+.sol-de-tile.is-active {
+  background: var(--de-ink);
+  color: var(--de-bg);
+  border-color: var(--de-ink-max);
+}
+
+.sol-de-tile.is-active .sol-de-tile-sub {
+  color: var(--de-disabled);
+}
+
+[data-dc1-theme="dark"] .sol-de-tile.is-active .sol-de-tile-sub {
+  color: #535353;
+}
+
+.sol-de-tile.is-active .sol-de-tile-edit {
+  color: var(--de-bg);
+  border-color: currentColor;
+  background: transparent;
+  opacity: 0.9;
+}
+
+/* Distinct Page-0 External Launcher Grammar (defuses Ejection-Seat Hazard!) */
+.sol-de-tile.is-launcher {
+  background: var(--de-well);
+  border: 1px dashed var(--de-sub);
+}
+
+.sol-de-tile.is-launcher:hover {
+  border-style: solid;
+  border-color: var(--de-ink);
+  background: var(--de-bg);
+}
+
+.sol-de-tile.is-launcher.is-current-app {
+  border: 1.5px solid var(--de-ink);
+  background: var(--de-bg);
+}
+
+.sol-de-tile.is-launcher.is-confirm-leave {
+  background: var(--de-ink);
+  color: var(--de-bg);
+  border: 1.5px solid var(--de-ink-max);
+}
+
+.sol-de-tile.is-launcher.is-confirm-leave .sol-de-tile-sub,
+.sol-de-tile.is-launcher.is-confirm-leave .sol-de-launch-arrow {
+  color: var(--de-bg);
+}
+
+.sol-de-launcher-squircle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 7px;
+  border: 1px solid var(--de-tile-border);
+  background: var(--de-bg);
+  color: var(--de-ink);
+  flex-shrink: 0;
+}
+
+.sol-de-tile.is-confirm-leave .sol-de-launcher-squircle {
+  background: var(--de-bg);
+  color: var(--de-ink);
+  border-color: var(--de-bg);
+}
+
+.sol-de-launch-arrow {
+  font-family: var(--font-mono, "ABC ROM Mono", ui-monospace, monospace);
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--de-sub);
+  line-height: 1;
+}
+
+.sol-de-tile.is-ai-add {
+  border: 1.5px dashed var(--de-sub);
+  background: var(--de-bg);
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  gap: 3px;
+}
+
+.sol-de-tile.is-ai-add:hover {
+  border-style: solid;
+  border-color: var(--de-ink);
+  background: var(--de-surface);
+}
+
+.sol-de-tile-top {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+}
+
+.sol-de-tile-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.sol-de-tile-badges {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+}
+
+.sol-de-live-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+  display: inline-block;
+}
+
+.sol-de-ai-tag {
+  font-family: var(--font-mono, "ABC ROM Mono", ui-monospace, monospace);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  padding: 1px 5px;
+  border-radius: 4px;
+  border: 1px solid currentColor;
+  line-height: 1.2;
+}
+
+/* Generous 28x28px touch target with crisp inner icon */
+.sol-de-tile-edit {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  margin: -5px -5px -5px 0;
+  border-radius: 7px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--de-sub);
+  padding: 0;
+  cursor: pointer;
+  transition: background 120ms var(--de-ease), border-color 120ms var(--de-ease), color 120ms var(--de-ease);
+}
+
+.sol-de-tile:hover .sol-de-tile-edit,
+.sol-de-tile-edit:focus-visible {
+  border-color: var(--de-tile-border);
+  background: var(--de-bg);
+  color: var(--de-ink);
+  outline: none;
+}
+
+.sol-de-tile-text {
+  width: 100%;
+  min-width: 0;
+  margin-top: 3px;
+}
+
+.sol-de-tile-label {
+  font-size: 11.5px;
+  font-weight: 600;
+  line-height: 1.18;
+  letter-spacing: -0.015em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.sol-de-tile-sub {
+  font-size: 10px;
+  color: var(--de-sub);
+  line-height: 1.2;
+  margin-top: 1px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Shade Footer Utility Bar */
+.sol-de-footer-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 14px 7px;
+  border-top: 1px solid var(--de-border);
+  background: var(--de-bg);
+  font-size: 10.5px;
+  color: var(--de-sub);
+  transition: opacity 120ms var(--de-ease);
+}
+
+.sol-de-pill-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 28px;
+  padding: 4px 11px;
+  border-radius: var(--radius-pill, 999px);
+  border: 1.5px solid var(--de-ink);
+  background: var(--de-bg);
+  color: var(--de-ink);
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 140ms var(--de-ease), color 140ms var(--de-ease);
+}
+
+.sol-de-pill-btn:hover {
+  background: var(--de-ink);
+  color: var(--de-bg);
+}
+
+.sol-de-pill-btn.is-solid {
+  background: var(--de-ink);
+  color: var(--de-bg);
+}
+
+.sol-de-pill-btn.is-solid:hover {
+  background: var(--de-dark-hover);
+}
+
+/* ==========================================================================
+   PERMUTATION D: Vertical Lockstep Thumb-Arc Spine & Edge Rail (.sol-pd-*)
+   ========================================================================== */
+.sol-pd-left-wrap {
+  display: grid;
+  grid-template-columns: 38px minmax(0, 1fr);
+  gap: 8px;
+  padding: 9px 10px 9px 8px;
+  min-width: 0;
+}
+
+/* Slim 38px Tactile Vertical Left-Edge Spine Rail */
+.sol-pd-spine {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  align-items: center;
+  padding: 3px 2px;
+  border-radius: 13px;
+  border: 1.5px solid var(--de-ink);
+  background: var(--de-well);
+  touch-action: none;
+  cursor: ns-resize;
+  overflow: hidden;
+}
+
+.sol-pd-spine-thumb {
+  position: absolute;
+  left: 2px;
+  right: 2px;
+  height: calc((100% - 6px) / 3);
+  top: 3px;
+  border-radius: 10px;
+  background: var(--de-ink);
+  transition: transform 220ms var(--de-ease);
+  pointer-events: none;
+  z-index: 1;
+}
+
+.sol-pd-spine.is-scrubbing .sol-pd-spine-thumb {
+  transition: none;
+}
+
+.sol-pd-spine-stop {
+  position: relative;
+  z-index: 2;
+  flex: 1;
+  width: 100%;
+  min-height: 44px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  border: none;
+  background: transparent;
+  color: var(--de-sub);
+  font-family: var(--font-mono, "ABC ROM Mono", ui-monospace, monospace);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  padding: 3px 1px;
+  cursor: pointer;
+  transition: color 140ms var(--de-ease);
+}
+
+.sol-pd-spine-stop.is-active {
+  color: var(--de-bg);
+}
+
+.sol-pd-spine-stop-text {
+  max-width: 34px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sol-pd-spine-count {
+  font-size: 10px;
+  line-height: 1;
+  padding: 1px 4px;
+  border-radius: 999px;
+  border: 1px solid currentColor;
+}
+
+/* Vertical 1:1 Lockstep Pager Stage inside Permutation D */
+.sol-pd-pager-col {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.sol-pd-vviewport {
+  position: relative;
+  overflow: hidden;
+  height: 196px;
+  touch-action: none;
+  border-radius: 10px;
+}
+
+.sol-pd-vtrack {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 300%;
+  transition: transform 230ms var(--de-ease);
+  will-change: transform;
+}
+
+.sol-pd-vtrack.is-dragging {
+  transition: none;
+}
+
+.sol-pd-vpage {
+  width: 100%;
+  height: 33.3333%;
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  padding: 1px;
+}
+
+/* Horizontal Swipe Pager Stage (used in Perm E) */
+.sol-pe-viewport {
+  position: relative;
+  overflow: hidden;
+  flex: 1;
+  touch-action: pan-y;
+  border-radius: 10px;
+}
+
+.sol-pe-track {
+  display: flex;
+  width: 300%;
+  height: 100%;
+  transition: transform 230ms var(--de-ease);
+  will-change: transform;
+}
+
+.sol-pe-track.is-dragging {
+  transition: none;
+}
+
+.sol-pe-page {
+  width: 33.3333%;
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  padding: 1px;
+}
+
+/* Bottom Quick-Tune Pill Strip (Permutation D Hero Feature) */
+.sol-pd-quicktune {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 12px;
+  border-top: 1px solid var(--de-border);
+  background: var(--de-surface);
+  overflow-x: auto;
+  scrollbar-width: none;
+  min-height: 46px;
+  transition: opacity 120ms var(--de-ease);
+}
+
+.sol-pd-quicktune::-webkit-scrollbar {
+  display: none;
+}
+
+.sol-pd-qt-empty {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 11px;
+  color: var(--de-sub);
+}
+
+.sol-pd-qt-hint {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.sol-pd-qt-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 4px 6px 4px 10px;
+  border-radius: var(--radius-pill, 999px);
+  border: 1.5px solid var(--de-ink);
+  background: var(--de-bg);
+  color: var(--de-ink);
+  flex-shrink: 0;
+}
+
+.sol-pd-qt-pill.is-hero {
+  background: var(--de-ink);
+  color: var(--de-bg);
+}
+
+.sol-pd-qt-info {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 11px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.sol-pd-qt-metrics {
+  font-family: var(--font-mono, "ABC ROM Mono", ui-monospace, monospace);
+  font-size: 10.5px;
+}
+
+.sol-pd-qt-controls {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.sol-pd-qt-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 28px;
+  height: 28px;
+  padding: 0 7px;
+  border-radius: 999px;
+  border: 1px solid currentColor;
+  background: transparent;
+  color: inherit;
+  font-family: var(--font-mono, "ABC ROM Mono", ui-monospace, monospace);
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: opacity 120ms var(--de-ease), transform 100ms var(--de-ease);
+}
+
+.sol-pd-qt-btn:hover {
+  opacity: 0.78;
+}
+
+.sol-pd-qt-btn:active {
+  transform: scale(0.94);
+}
+
+.sol-pd-qt-btn.is-off {
+  background: var(--de-bg);
+  color: var(--de-ink);
+  border-color: var(--de-bg);
+}
+
+.sol-pd-qt-pill:not(.is-hero) .sol-pd-qt-btn.is-off {
+  background: var(--de-ink);
+  color: var(--de-bg);
+  border-color: var(--de-ink);
+}
+
+/* ==========================================================================
+   PERMUTATION E: Ambient Dock + Zero-Modal Inline AI Forge (.sol-pe-*)
+   ========================================================================== */
+.sol-pe-left-wrap {
+  display: flex;
+  flex-direction: column;
+  padding: 8px 10px 8px 12px;
+  min-width: 0;
+}
+
+.sol-pe-tabs {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  background: var(--de-well);
+  padding: 2px;
+  border-radius: 999px;
+  border: 1px solid var(--de-tile-border);
+}
+
+.sol-pe-tab {
+  border: none;
+  background: transparent;
+  color: var(--de-sub);
+  font-family: var(--font-mono, "ABC ROM Mono", ui-monospace, monospace);
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  min-height: 26px;
+  padding: 3px 8px;
+  border-radius: 999px;
+  cursor: pointer;
+  transition: background 140ms var(--de-ease), color 140ms var(--de-ease);
+}
+
+.sol-pe-tab.is-active {
+  background: var(--de-ink);
+  color: var(--de-bg);
+}
+
+.sol-pe-reorder-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 26px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  border: 1px solid var(--de-tile-border);
+  background: var(--de-bg);
+  color: var(--de-sub);
+  font-family: var(--font-mono, "ABC ROM Mono", ui-monospace, monospace);
+  font-size: 10px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 140ms var(--de-ease);
+}
+
+.sol-pe-reorder-btn.is-active,
+.sol-pe-reorder-btn:hover {
+  border-color: var(--de-ink);
+  background: var(--de-ink);
+  color: var(--de-bg);
+}
+
+/* Slot numbers shown ONLY during Swap mode or when a Forged Card is ready to drop */
+.sol-pe-slot-num {
+  position: absolute;
+  bottom: 4px;
+  right: 6px;
+  font-family: var(--font-mono, "ABC ROM Mono", ui-monospace, monospace);
+  font-size: 10px;
+  font-weight: 700;
+  color: var(--de-sub);
+  pointer-events: none;
+}
+
+.sol-de-tile.is-active .sol-pe-slot-num {
+  color: var(--de-bg);
+}
+
+.sol-de-tile.is-dragging {
+  opacity: 0.45;
+  transform: scale(0.96);
+}
+
+.sol-de-tile.is-drop-target {
+  border: 2px dashed var(--de-ink-max) !important;
+  box-shadow: inset 0 0 0 2px var(--de-bg);
+}
+
+.sol-de-tile.is-swap-selected {
+  border: 2px solid var(--de-ink-max) !important;
+  box-shadow: 0 0 0 2px var(--de-bg), 0 0 0 3.5px var(--de-ink-max);
+}
+
+.sol-pe-swap-banner {
+  margin-bottom: 5px;
+  padding: 5px 9px;
+  border-radius: 8px;
+  border: 1px dashed var(--de-ink);
+  background: var(--de-well);
+  font-size: 10.5px;
+  color: var(--de-ink);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+/* Live-Peek Forge Bar (collapses upper grid while Try Live is active!) */
+.sol-pe-live-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 7px 12px;
+  background: var(--de-ink);
+  color: var(--de-bg);
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.sol-pe-live-banner-btn {
+  padding: 4px 10px;
+  min-height: 28px;
+  border-radius: 999px;
+  border: 1px solid var(--de-bg);
+  background: transparent;
+  color: var(--de-bg);
+  font-family: var(--font-mono, "ABC ROM Mono", ui-monospace, monospace);
+  font-size: 10px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+/* Zero-Modal Inline AI Forge Dock */
+.sol-pe-forge {
+  border-top: 1.5px solid var(--de-ink);
+  background: var(--de-surface);
+  padding: 8px 12px 9px;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  transition: opacity 120ms var(--de-ease);
+}
+
+.sol-pe-forge-bar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 4px 3px 10px;
+  border-radius: 12px;
+  border: 1.5px solid var(--de-ink);
+  background: var(--de-bg);
+}
+
+.sol-pe-forge-bar:focus-within {
+  box-shadow: 0 0 0 2px rgba(26, 26, 26, 0.16);
+}
+
+.sol-pe-forge-icon {
+  display: inline-flex;
+  align-items: center;
+  color: var(--de-ink);
+  flex-shrink: 0;
+}
+
+.sol-pe-forge-input {
+  flex: 1;
+  min-width: 0;
+  border: none;
+  background: transparent;
+  color: var(--de-ink-max);
+  font-family: inherit;
+  font-size: 12px;
+  outline: none;
+  padding: 5px 2px;
+}
+
+.sol-pe-forge-input::placeholder {
+  color: var(--de-sub);
+}
+
+.sol-pe-forge-submit {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 28px;
+  padding: 4px 11px;
+  border-radius: 8px;
+  border: 1px solid var(--de-ink);
+  background: var(--de-ink);
+  color: var(--de-bg);
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: background 140ms var(--de-ease);
+}
+
+.sol-pe-forge-submit:hover {
+  background: var(--de-dark-hover);
+}
+
+/* Progressive disclosure for suggestion chips */
+.sol-pe-chips {
+  display: none;
+  align-items: center;
+  gap: 5px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  padding-bottom: 1px;
+}
+
+.sol-pe-forge.is-expanded .sol-pe-chips {
+  display: flex;
+}
+
+.sol-pe-chips::-webkit-scrollbar {
+  display: none;
+}
+
+.sol-pe-chip {
+  flex-shrink: 0;
+  min-height: 28px;
+  padding: 4px 10px;
+  border-radius: var(--radius-pill, 999px);
+  border: 1px solid var(--de-tile-border);
+  background: var(--de-bg);
+  color: var(--de-ink);
+  font-size: 10.5px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: border-color 140ms var(--de-ease), background 140ms var(--de-ease), color 140ms var(--de-ease);
+}
+
+.sol-pe-chip:hover {
+  border-color: var(--de-ink);
+  background: var(--de-ink);
+  color: var(--de-bg);
+}
+
+/* Live Forged Inline Draggable/Placeable Shim Preview Card */
+.sol-pe-preview {
+  border: 1.5px solid var(--de-ink-max);
+  border-radius: 13px;
+  background: var(--de-bg);
+  padding: 9px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  animation: solDeSlideIn 160ms var(--de-ease);
+}
+
+@keyframes solDeSlideIn {
+  from {
+    opacity: 0;
+    transform: translateY(5px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.sol-pe-preview-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.sol-pe-preview-id {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+}
+
+.sol-pe-preview-grip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 7px;
+  border: 1px solid var(--de-tile-border);
+  background: var(--de-surface);
+  color: var(--de-sub);
+  cursor: grab;
+  flex-shrink: 0;
+}
+
+.sol-pe-preview-grip:active {
+  cursor: grabbing;
+}
+
+.sol-pe-preview-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 9px;
+  border: 1.5px solid var(--de-ink);
+  background: var(--de-surface);
+  color: var(--de-ink);
+  flex-shrink: 0;
+}
+
+.sol-pe-preview-title {
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--de-ink-max);
+  line-height: 1.18;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.sol-pe-preview-sub {
+  font-size: 10.5px;
+  color: var(--de-sub);
+  margin-top: 1px;
+}
+
+.sol-pe-preview-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.sol-pe-slot-drops {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex-wrap: wrap;
+}
+
+.sol-pe-drop-label {
+  font-family: var(--font-mono, "ABC ROM Mono", ui-monospace, monospace);
+  font-size: 10px;
+  color: var(--de-sub);
+  text-transform: uppercase;
+  margin-right: 2px;
+}
+
+.sol-pe-slot-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 28px;
+  height: 28px;
+  padding: 0 7px;
+  border-radius: 7px;
+  border: 1px solid var(--de-ink);
+  background: var(--de-bg);
+  color: var(--de-ink);
+  font-family: var(--font-mono, "ABC ROM Mono", ui-monospace, monospace);
+  font-size: 10.5px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 120ms var(--de-ease), color 120ms var(--de-ease);
+}
+
+.sol-pe-slot-btn:hover {
+  background: var(--de-ink);
+  color: var(--de-bg);
+}
+
+.sol-pe-slot-btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.sol-pe-json-box {
+  margin: 0;
+  padding: 8px 10px;
+  border-radius: 8px;
+  border: 1px solid var(--de-tile-border);
+  background: var(--de-well);
+  color: var(--de-ink);
+  font-family: var(--font-mono, "ABC ROM Mono", ui-monospace, monospace);
+  font-size: 10px;
+  line-height: 1.38;
+  max-height: 120px;
+  overflow: auto;
+  white-space: pre;
+  user-select: text;
+}
+
+/* ==========================================================================
+   MULTI-TURN AI ITERATION PRIMITIVES (Shared across Customize Modal & Perm E)
+   Revision Stack · Hold-to-Compare · Live Knobs + Lock · Tier 0–3 Nutrition
+   ========================================================================== */
+.sol-ai-rev-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.sol-ai-rev-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 2px;
+  border-radius: 999px;
+  border: 1px solid var(--os-200, #CCCCCC);
+  background: var(--os-150, #F5F5F5);
+}
+
+.sol-ai-rev-btn {
+  min-width: 28px;
+  height: 26px;
+  padding: 0 8px;
+  border-radius: 999px;
+  border: none;
+  background: transparent;
+  color: var(--os-400, #535353);
+  font-family: var(--font-mono, "ABC ROM Mono", ui-monospace, monospace);
+  font-size: 10px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.sol-ai-rev-btn.is-active {
+  background: var(--os-900, #1A1A1A);
+  color: var(--os-0, #FFFFFF);
+}
+
+.sol-ai-compare-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 28px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  border: 1px dashed var(--os-900, #1A1A1A);
+  background: var(--os-0, #FFFFFF);
+  color: var(--os-900, #1A1A1A);
+  font-family: var(--font-mono, "ABC ROM Mono", ui-monospace, monospace);
+  font-size: 10px;
+  font-weight: 700;
+  cursor: pointer;
+  touch-action: none;
+}
+
+.sol-ai-compare-btn.is-holding {
+  border-style: solid;
+  background: var(--os-900, #1A1A1A);
+  color: var(--os-0, #FFFFFF);
+}
+
+.sol-ai-diff-chip {
+  padding: 4px 8px;
+  border-radius: 7px;
+  border: 1px solid var(--os-200, #CCCCCC);
+  background: var(--os-150, #F5F5F5);
+  color: var(--os-900, #1A1A1A);
+  font-family: var(--font-mono, "ABC ROM Mono", ui-monospace, monospace);
+  font-size: 10px;
+  line-height: 1.3;
+}
+
+/* Auto-Generated Tactile Knobs Strip */
+.sol-ai-knobs {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.sol-ai-knob {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 6px 8px;
+  border-radius: 9px;
+  border: 1px solid var(--os-200, #CCCCCC);
+  background: var(--os-0, #FFFFFF);
+}
+
+.sol-ai-knob.is-locked {
+  border-color: var(--os-900, #1A1A1A);
+}
+
+.sol-ai-knob-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+  font-size: 10.5px;
+  font-weight: 600;
+  color: var(--os-900, #1A1A1A);
+}
+
+.sol-ai-knob-right {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-family: var(--font-mono, "ABC ROM Mono", ui-monospace, monospace);
+  font-size: 10px;
+  color: var(--os-400, #535353);
+}
+
+.sol-ai-lock-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 24px;
+  height: 24px;
+  padding: 0 5px;
+  border-radius: 6px;
+  border: 1px solid var(--os-200, #CCCCCC);
+  background: var(--os-50, #F7F7F7);
+  color: var(--os-400, #535353);
+  font-size: 10px;
+  cursor: pointer;
+}
+
+.sol-ai-lock-btn.is-locked {
+  border-color: var(--os-900, #1A1A1A);
+  background: var(--os-900, #1A1A1A);
+  color: var(--os-0, #FFFFFF);
+}
+
+.sol-ai-seg-group {
+  display: flex;
+  gap: 4px;
+  margin-top: 2px;
+}
+
+.sol-ai-seg-btn {
+  flex: 1;
+  min-height: 28px;
+  padding: 3px 6px;
+  border-radius: 6px;
+  border: 1px solid var(--os-200, #CCCCCC);
+  background: var(--os-50, #F7F7F7);
+  color: var(--os-900, #1A1A1A);
+  font-family: var(--font-mono, "ABC ROM Mono", ui-monospace, monospace);
+  font-size: 10px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.sol-ai-seg-btn.is-active {
+  background: var(--os-900, #1A1A1A);
+  color: var(--os-0, #FFFFFF);
+  border-color: var(--os-900, #1A1A1A);
+}
+
+/* Tier 0–3 Capability Nutrition Label */
+.sol-ai-nutrition {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 7px 9px;
+  border-radius: 9px;
+  border: 1px solid var(--os-200, #CCCCCC);
+  background: var(--os-50, #F7F7F7);
+}
+
+.sol-ai-tier-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.sol-ai-tier-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  border: 1.5px solid var(--os-900, #1A1A1A);
+  background: var(--os-0, #FFFFFF);
+  color: var(--os-900, #1A1A1A);
+  font-family: var(--font-mono, "ABC ROM Mono", ui-monospace, monospace);
+  font-size: 10px;
+  font-weight: 700;
+}
+
+.sol-ai-tier-pill.is-high-tier {
+  background: var(--os-900, #1A1A1A);
+  color: var(--os-0, #FFFFFF);
+}
+
+.sol-ai-tier-desc {
+  font-size: 10.5px;
+  color: var(--os-400, #535353);
+}
+
+.sol-ai-cap-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.sol-ai-cap-chip {
+  font-family: var(--font-mono, "ABC ROM Mono", ui-monospace, monospace);
+  font-size: 10px;
+  padding: 2px 6px;
+  border-radius: 5px;
+  border: 1px solid var(--os-200, #CCCCCC);
+  background: var(--os-0, #FFFFFF);
+  color: var(--os-900, #1A1A1A);
+}
+
+.sol-ai-consent-row {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 6px 8px;
+  border-radius: 8px;
+  border: 1px dashed var(--os-900, #1A1A1A);
+  background: var(--os-0, #FFFFFF);
+  font-size: 10.5px;
+  font-weight: 600;
+  color: var(--os-900, #1A1A1A);
+  cursor: pointer;
+}
+
+.sol-ai-consent-row input {
+  width: 16px;
+  height: 16px;
+  accent-color: #1A1A1A;
+  margin: 0;
+  cursor: pointer;
+}
+
+/* ==========================================================================
+   SHARED CUSTOMIZE / ASK DAYLIGHT AI / TUNE MODAL (.sol-cm-*)
+   Mounts inside #dc1-modal-mount · Live-Glass Vellum Peek Mode (NO :hover bug!)
+   ========================================================================== */
+.sol-cm-backdrop {
+  --cm-ease: var(--ease-livepaper, cubic-bezier(0.22, 0.61, 0.36, 1));
+  --cm-bg: var(--os-0, #FFFFFF);
+  --cm-surface: var(--os-50, #F7F7F7);
+  --cm-well: var(--os-150, #F5F5F5);
+  --cm-border: var(--os-200, #CCCCCC);
+  --cm-sub: var(--os-400, #535353);
+  --cm-dark-hover: var(--os-800, #343434);
+  --cm-ink: var(--os-900, #1A1A1A);
+  --cm-ink-max: var(--os-1000, #000000);
+
+  position: absolute;
+  inset: 0;
+  z-index: 80;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  align-items: center;
+  padding: 12px;
+  background: rgba(26, 26, 26, 0.44);
+  backdrop-filter: blur(2px);
+  animation: solCmFade 140ms var(--cm-ease);
+  pointer-events: auto;
+  font-family: var(--font-sans, "ABC Arizona Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif);
+}
+
+.sol-cm-backdrop.is-fixed {
+  position: fixed;
+}
+
+/* Live-Glass Vellum Dock when Peeking: 80%+ of Zoom & Light Ring 100% visible! */
+.sol-cm-backdrop.is-peeking {
+  background: transparent;
+  backdrop-filter: none;
+  pointer-events: none;
+  padding: 10px;
+}
+
+.sol-cm-backdrop.is-peeking .sol-cm-sheet {
+  pointer-events: auto;
+  max-height: 172px;
+  opacity: 0.98;
+  border-width: 2px;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.24);
+}
+
+@keyframes solCmFade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+.sol-cm-sheet {
+  width: 100%;
+  max-width: 560px;
+  max-height: 86%;
+  display: flex;
+  flex-direction: column;
+  background: var(--cm-bg);
+  color: var(--cm-ink);
+  border: 2px solid var(--cm-ink-max);
+  border-radius: var(--radius-lg, 20px);
+  box-shadow: 0 20px 44px rgba(0, 0, 0, 0.28);
+  overflow: hidden;
+  animation: solCmSheetUp 190ms var(--cm-ease);
+  transition: max-height 180ms var(--cm-ease), box-shadow 160ms var(--cm-ease);
+}
+
+@keyframes solCmSheetUp {
+  from {
+    opacity: 0;
+    transform: translateY(18px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* Compact Live-Glass Vellum Bar rendered inside .sol-cm-sheet when peeking */
+.sol-cm-vellum-bar {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 12px;
+  background: var(--cm-bg);
+}
+
+.sol-cm-vellum-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.sol-cm-vellum-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--cm-ink-max);
+}
+
+.sol-cm-vellum-sliders {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.sol-cm-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 11px 14px 9px;
+  border-bottom: 1px solid var(--cm-border);
+  background: var(--cm-bg);
+}
+
+.sol-cm-title-wrap {
+  min-width: 0;
+}
+
+.sol-cm-eyebrow {
+  font-family: var(--font-mono, "ABC ROM Mono", ui-monospace, monospace);
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--cm-sub);
+}
+
+.sol-cm-title {
+  font-family: var(--font-display, "ABC Arizona Flare", Georgia, serif);
+  font-size: 16.5px;
+  font-weight: 600;
+  letter-spacing: -0.03em;
+  color: var(--cm-ink-max);
+  margin: 2px 0 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.sol-cm-head-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.sol-cm-peek-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 30px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--cm-border);
+  background: var(--cm-surface);
+  color: var(--cm-ink);
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.sol-cm-peek-btn.is-active,
+.sol-cm-peek-btn:hover {
+  border-color: var(--cm-ink);
+  background: var(--cm-ink);
+  color: var(--cm-bg);
+}
+
+.sol-cm-close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 9px;
+  border: 1.5px solid var(--cm-ink);
+  background: var(--cm-bg);
+  color: var(--cm-ink);
+  cursor: pointer;
+  padding: 0;
+}
+
+.sol-cm-close:hover {
+  background: var(--cm-ink);
+  color: var(--cm-bg);
+}
+
+/* Modal Tab Bar */
+.sol-cm-tabs {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 4px;
+  padding: 7px 14px;
+  background: var(--cm-surface);
+  border-bottom: 1px solid var(--cm-border);
+}
+
+.sol-cm-tab {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-height: 34px;
+  padding: 6px 8px;
+  border-radius: 10px;
+  border: 1px solid var(--cm-border);
+  background: var(--cm-bg);
+  color: var(--cm-sub);
+  font-size: 11.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 140ms var(--cm-ease);
+}
+
+.sol-cm-tab:hover {
+  border-color: var(--cm-ink);
+  color: var(--cm-ink);
+}
+
+.sol-cm-tab.is-active {
+  background: var(--cm-ink);
+  color: var(--cm-bg);
+  border-color: var(--cm-ink-max);
+}
+
+/* Modal Body */
+.sol-cm-body {
+  padding: 12px 14px 14px;
+  overflow-y: auto;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 11px;
+}
+
+.sol-cm-section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+
+.sol-cm-section-title {
+  font-family: var(--font-mono, "ABC ROM Mono", ui-monospace, monospace);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  color: var(--cm-sub);
+}
+
+/* Swap List Cards */
+.sol-cm-list {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.sol-cm-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 9px 10px;
+  border-radius: 12px;
+  border: 1px solid var(--cm-border);
+  background: var(--cm-surface);
+  transition: border-color 140ms var(--cm-ease), background 140ms var(--cm-ease);
+}
+
+.sol-cm-item:hover {
+  border-color: var(--cm-ink);
+  background: var(--cm-bg);
+}
+
+.sol-cm-item-left {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  min-width: 0;
+  flex: 1;
+}
+
+.sol-cm-item-icon {
+  width: 32px;
+  height: 32px;
+  border-radius: 9px;
+  border: 1px solid var(--cm-ink);
+  background: var(--cm-bg);
+  color: var(--cm-ink);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.sol-cm-item-name {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--cm-ink-max);
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.sol-cm-badge {
+  font-family: var(--font-mono, "ABC ROM Mono", ui-monospace, monospace);
+  font-size: 10px;
+  font-weight: 600;
+  padding: 1px 6px;
+  border-radius: 4px;
+  border: 1px solid var(--cm-border);
+  background: var(--cm-bg);
+  color: var(--cm-sub);
+  text-transform: uppercase;
+}
+
+.sol-cm-item-desc {
+  font-size: 11px;
+  color: var(--cm-sub);
+  margin-top: 2px;
+  line-height: 1.32;
+}
+
+.sol-cm-item-actions {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  flex-shrink: 0;
+}
+
+/* Buttons inside Modal */
+.sol-cm-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-height: 32px;
+  padding: 5px 11px;
+  border-radius: 9px;
+  border: 1.5px solid var(--cm-ink);
+  background: var(--cm-bg);
+  color: var(--cm-ink);
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 140ms var(--cm-ease), color 140ms var(--cm-ease);
+  white-space: nowrap;
+}
+
+.sol-cm-btn:hover {
+  background: var(--cm-ink);
+  color: var(--cm-bg);
+}
+
+.sol-cm-btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.sol-cm-btn.is-primary {
+  background: var(--cm-ink);
+  color: var(--cm-bg);
+}
+
+.sol-cm-btn.is-primary:hover {
+  background: var(--cm-dark-hover);
+}
+
+.sol-cm-btn.is-ghost {
+  border-color: var(--cm-border);
+  color: var(--cm-sub);
+}
+
+.sol-cm-btn.is-ghost:hover {
+  border-color: var(--cm-ink);
+  background: var(--cm-surface);
+  color: var(--cm-ink);
+}
+
+/* AI Tab Composer */
+.sol-cm-prompt-box {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.sol-cm-textarea {
+  width: 100%;
+  min-height: 54px;
+  resize: vertical;
+  padding: 8px 11px;
+  border-radius: 12px;
+  border: 1.5px solid var(--cm-ink);
+  background: var(--cm-bg);
+  color: var(--cm-ink-max);
+  font-family: inherit;
+  font-size: 12.5px;
+  line-height: 1.38;
+  outline: none;
+}
+
+.sol-cm-textarea::placeholder {
+  color: var(--cm-sub);
+}
+
+.sol-cm-textarea:focus {
+  box-shadow: 0 0 0 2px rgba(26, 26, 26, 0.16);
+}
+
+.sol-cm-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.sol-cm-chip {
+  min-height: 28px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--cm-border);
+  background: var(--cm-surface);
+  color: var(--cm-ink);
+  font-size: 10.5px;
+  cursor: pointer;
+  transition: all 130ms var(--cm-ease);
+}
+
+.sol-cm-chip:hover {
+  border-color: var(--cm-ink);
+  background: var(--cm-ink);
+  color: var(--cm-bg);
+}
+
+/* Synthesized Live Spec Card */
+.sol-cm-spec {
+  border: 1.5px solid var(--cm-ink-max);
+  border-radius: 14px;
+  background: var(--cm-surface);
+  padding: 10px 11px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.sol-cm-spec-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.sol-cm-spec-meta {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-width: 0;
+}
+
+.sol-cm-json-pre {
+  margin: 0;
+  padding: 8px 10px;
+  border-radius: 10px;
+  border: 1px solid var(--cm-border);
+  background: var(--cm-bg);
+  color: var(--cm-ink);
+  font-family: var(--font-mono, "ABC ROM Mono", ui-monospace, monospace);
+  font-size: 10px;
+  line-height: 1.38;
+  max-height: 148px;
+  overflow: auto;
+  white-space: pre;
+  user-select: text;
+}
+
+.sol-cm-slot-picker {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.sol-cm-slot-pill {
+  min-height: 28px;
+  padding: 4px 9px;
+  border-radius: 8px;
+  border: 1px solid var(--cm-border);
+  background: var(--cm-bg);
+  color: var(--cm-ink);
+  font-family: var(--font-mono, "ABC ROM Mono", ui-monospace, monospace);
+  font-size: 10.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.sol-cm-slot-pill.is-selected {
+  background: var(--cm-ink);
+  color: var(--cm-bg);
+  border-color: var(--cm-ink-max);
+}
+
+.sol-cm-spec-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+/* Tune Parameters Tab */
+.sol-cm-tune-card {
+  border: 1.5px solid var(--cm-ink);
+  border-radius: 14px;
+  background: var(--cm-surface);
+  padding: 11px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.sol-cm-tune-row {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.sol-cm-tune-row-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--cm-ink);
+}
+
+.sol-cm-tune-val {
+  font-family: var(--font-mono, "ABC ROM Mono", ui-monospace, monospace);
+  font-size: 11px;
+  color: var(--cm-ink-max);
+  padding: 2px 7px;
+  border-radius: 6px;
+  border: 1px solid var(--cm-border);
+  background: var(--cm-bg);
+}
+
+.sol-cm-presets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.sol-cm-preset-chip {
+  min-height: 28px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  border: 1px solid var(--cm-border);
+  background: var(--cm-bg);
+  color: var(--cm-sub);
+  font-family: var(--font-mono, "ABC ROM Mono", ui-monospace, monospace);
+  font-size: 10.5px;
+  cursor: pointer;
+}
+
+.sol-cm-preset-chip.is-active,
+.sol-cm-preset-chip:hover {
+  border-color: var(--cm-ink);
+  background: var(--cm-ink);
+  color: var(--cm-bg);
+}
+
+.sol-cm-toggle-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  border: 1px solid var(--cm-border);
+  background: var(--cm-bg);
+}
+
+.sol-cm-toggle-text {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.sol-cm-toggle-title {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--cm-ink);
+}
+
+.sol-cm-toggle-sub {
+  font-size: 10.5px;
+  color: var(--cm-sub);
+}
+
+.sol-cm-switch {
+  position: relative;
+  width: 44px;
+  height: 26px;
+  border-radius: 999px;
+  border: 1.5px solid var(--cm-ink);
+  background: var(--cm-well);
+  cursor: pointer;
+  padding: 0;
+  flex-shrink: 0;
+  transition: background 140ms var(--cm-ease);
+}
+
+.sol-cm-switch::after {
+  content: "";
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 17px;
+  height: 17px;
+  border-radius: 50%;
+  background: var(--cm-ink);
+  transition: transform 160ms var(--cm-ease), background 140ms var(--cm-ease);
+}
+
+.sol-cm-switch.is-on {
+  background: var(--cm-ink);
+}
+
+.sol-cm-switch.is-on::after {
+  background: var(--cm-bg);
+  transform: translateX(18px);
+}
+
+.sol-cm-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 14px;
+  border-top: 1px solid var(--cm-border);
+  background: var(--cm-surface);
+}
+
+/* Native DC1 Fullscreen Scale (>=48dp physical ergonomics on 1184x1584 glass) */
+body.fullscreen-pwa .sol-de-grid {
+  grid-template-rows: repeat(3, minmax(76px, 1fr));
+  gap: 9px;
+}
+
+body.fullscreen-pwa .sol-de-tile {
+  min-height: 76px;
+  padding: 10px 12px;
+}
+
+body.fullscreen-pwa .sol-de-tile-label {
+  font-size: 14px;
+}
+
+body.fullscreen-pwa .sol-de-tile-sub {
+  font-size: 11.5px;
+}
+
+body.fullscreen-pwa .sol-pd-vviewport {
+  height: 256px;
+}
+
+body.fullscreen-pwa .sol-pd-left-wrap {
+  grid-template-columns: 48px minmax(0, 1fr);
+}
+
+body.fullscreen-pwa .sol-de-range {
+  height: 36px;
+}
+
+body.fullscreen-pwa .sol-de-range::-webkit-slider-thumb {
+  width: 22px;
+  height: 22px;
+  margin-top: -9px;
+}
+
+/* Responsive Narrow Mobile Viewports */
+@media (max-width: 460px) {
+  .sol-de-sliders {
+    grid-template-columns: 1fr;
+    gap: 5px;
+  }
+  .sol-de-split {
+    grid-template-columns: 1fr;
+  }
+  .sol-de-divider {
+    width: 100%;
+    height: 1px;
+  }
+  .sol-de-app-pill-tag {
+    display: none;
+  }
+  .sol-ai-knobs,
+  .sol-cm-vellum-sliders {
+    grid-template-columns: 1fr;
+  }
+}

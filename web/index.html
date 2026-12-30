@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#1A1A1A" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>Sol:OS Contextual Quick Settings — Daylight DC1 LivePaper Prototype</title>
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="./icons/icon.svg" />
+  <link rel="stylesheet" href="./styles/tokens.css" />
+  <link rel="stylesheet" href="./styles/base.css" />
+  <link rel="stylesheet" href="./styles/perm-abc.css" />
+  <link rel="stylesheet" href="./styles/perm-de.css" />
+  <link rel="stylesheet" href="./styles/ink-checklist.css" />
+</head>
+<body class="night-ambience">
+  <div class="proto-shell">
+    <!-- Top Prototype Workbench Controls -->
+    <header class="proto-bar" role="banner">
+      <div class="proto-brand">
+        <div class="proto-brand-mark">DC1</div>
+        <div>
+          <div class="proto-brand-title">Sol:OS Contextual Quick Settings</div>
+          <div class="proto-brand-sub">LivePaper 120Hz · 8-Bit Grayscale · 1184×1584</div>
+        </div>
+      </div>
+
+      <div class="proto-group" aria-label="UX Permutations">
+        <span class="proto-label">UX Perm</span>
+        <div class="proto-group" id="proto-perm-switcher"></div>
+      </div>
+
+      <div class="proto-group" aria-label="View Controls">
+        <button class="proto-pill is-active" id="proto-toggle-shade" type="button">Hide Shade</button>
+        <button class="proto-pill is-active" id="proto-toggle-night" type="button">Night Room</button>
+        <button class="proto-pill" id="proto-toggle-full" type="button">Fullscreen</button>
+      </div>
+    </header>
+
+    <!-- Active App Switcher + Permutation Tagline + Hero Test Shortcuts -->
+    <section class="proto-subbar" aria-label="Active Foreground App & Hero Tests">
+      <div class="proto-group">
+        <span class="proto-label">Active App</span>
+        <div class="proto-group" id="proto-app-switcher"></div>
+      </div>
+
+      <div class="proto-group">
+        <button class="proto-hero-cta" id="hero-test-zoom-ring" type="button" title="Hero Test #1: Watch 14 lux dark call ramp smoothly into Zoom Light Ring">
+          ✦ Test #1: Zoom Light Ring
+        </button>
+        <button class="proto-hero-cta" id="hero-test-todoist-ink" type="button" title="Hero Test #2: Todoist Wacom Stylus Ink Checklist → OCR + Diagram Attach">
+          ✦ Test #2: Todoist Ink
+        </button>
+        <button class="proto-hero-cta" id="hero-test-ai-forge" type="button" title="Hero Test #3: Multi-Turn AI Shim Forge + Live Knobs">
+          ✦ Test #3: AI Forge
+        </button>
+        <button class="proto-hero-cta" id="hero-reset-demo" type="button" title="Reset prototype state to fresh defaults">
+          ↺ Reset
+        </button>
+      </div>
+
+      <div class="proto-perm-tagline" id="proto-perm-tagline"></div>
+    </section>
+
+    <!-- Daylight Computer DC1 3:4 LivePaper Hardware Frame -->
+    <main class="dc1-stage">
+      <div class="dc1-device" aria-label="Daylight Computer DC1 LivePaper Viewport">
+        <div class="dc1-camera-dot" title="Front Camera"></div>
+
+        <div class="dc1-screen" id="dc1-screen" data-dc1-theme="light">
+          <!-- Top System Status Bar (drag down or tap pill to toggle Quick Settings) -->
+          <div class="dc1-status-bar" id="dc1-status-bar" title="Drag down or click Quick Settings pill">
+            <div class="dc1-status-left">
+              <strong>8:18</strong>
+              <span id="dc1-status-app">Zoom</span>
+            </div>
+            <button class="dc1-pull-pill" id="dc1-pull-pill" type="button">▾ Quick Settings</button>
+            <div class="dc1-status-right" id="dc1-status-shims">86%</div>
+          </div>
+
+          <!-- Active Simulated Foreground App -->
+          <div class="dc1-app-viewport" id="dc1-app-viewport"></div>
+
+          <!-- Executable ShimRuntime Overlay Layer (Light Ring, HUD Bars, Masks, Floating Drawers) -->
+          <div class="dc1-shim-layer" id="dc1-shim-layer"></div>
+
+          <!-- Pull-Down Contextual Quick Settings Shade -->
+          <div class="dc1-shade-backdrop" id="dc1-shade-backdrop"></div>
+          <aside class="dc1-shade-sheet" id="dc1-shade-sheet" aria-label="Sol:OS Contextual Quick Settings">
+            <div class="dc1-shade-mount" id="dc1-shade-mount"></div>
+            <div class="dc1-shade-grabber-bar" id="dc1-shade-grabber" title="Close Quick Settings">
+              <div class="dc1-shade-grabber"></div>
+            </div>
+          </aside>
+
+          <!-- Shared Modal Mount (Customize/Swap/AI Studio & Todoist Ink Checklist) -->
+          <div class="dc1-modal-mount" id="dc1-modal-mount"></div>
+
+          <!-- Optical LivePaper Frontlight / Amber Warmth Layer -->
+          <div class="dc1-frontlight-layer" id="dc1-frontlight-layer"></div>
+
+          <!-- Crisp Sol:OS Status Toast -->
+          <div class="dc1-toast" id="dc1-toast" role="status" aria-live="polite"></div>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <button class="dc1-fullscreen-exit" id="dc1-exit-fullscreen" type="button">✕ Exit Fullscreen</button>
+
+  <!-- Core PWA Modules -->
+  <script src="./js/icons.js"></script>
+  <script src="./js/ai-composer.js"></script>
+  <script src="./js/store.js"></script>
+  <script src="./js/shim-runtime.js"></script>
+  <script src="./js/app-simulator.js"></script>
+
+  <!-- Shared Modals (Customize/AI Studio + Todoist Stylus Ink Checklist) -->
+  <script src="./js/customize-modal.js"></script>
+  <script src="./js/ink-checklist-modal.js"></script>
+
+  <!-- 5 UX Permutations (register via window.SolOSProto.registerPermutation) -->
+  <script src="./js/permutations/perm-a-carousel.js"></script>
+  <script src="./js/permutations/perm-b-context-peek.js"></script>
+  <script src="./js/permutations/perm-c-card-widgets.js"></script>
+  <script src="./js/permutations/perm-d-thumb-spine.js"></script>
+  <script src="./js/permutations/perm-e-ambient-forge.js"></script>
+
+  <!-- App Bootstrap -->
+  <script src="./js/main.js"></script>
+</body>
+</html>

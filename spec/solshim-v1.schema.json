@@ -1,0 +1,1227 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://solos.daylightcomputer.com/schemas/solshim-v1.schema.json",
+  "title": "Sol:OS Contextual Shim Artifact (.solshim v1)",
+  "description": "Portable, declarative, capability-sandboxed personal software layer (Lamps, Subtractive Paper Mats, Vellum Slips, and Bridges) intermediate representation (IR) for Daylight Computer DC1 (LivePaper Reflective/Transflective LCD, 60-120Hz, 8-bit grayscale, 1184x1584 active logical viewport, Wacom EMR stylus). Supports both singular `ui` (v1) and stackable composable `surfaces[]` (4-plane Surface x Input x Hardware x Bridge graph).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion",
+    "metadata",
+    "target",
+    "lifecycle",
+    "capabilities",
+    "appearance",
+    "teardown"
+  ],
+  "anyOf": [
+    { "required": ["ui"] },
+    { "required": ["surfaces"] }
+  ],
+  "properties": {
+    "schemaVersion": {
+      "const": "solshim/1.0",
+      "description": "Artifact format version identifier."
+    },
+    "metadata": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "name", "shortLabel", "subtitle", "icon", "version", "provenance"],
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_.-]{2,63}$",
+          "description": "Globally unique stable shim identifier (e.g., 'zoom.light_ring.rachel_night')."
+        },
+        "name": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 64,
+          "description": "Full human-readable layer/tool name."
+        },
+        "shortLabel": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 18,
+          "description": "Concise 1-2 word label rendered inside a Quick Settings tile."
+        },
+        "subtitle": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 28,
+          "description": "Default secondary status line on the Quick Settings tile (e.g., 'Face fill · 44dp')."
+        },
+        "description": {
+          "type": "string",
+          "maxLength": 280,
+          "description": "Plain-language explanation shown in Customize sheet and capability consent dialog."
+        },
+        "icon": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_]{1,31}$",
+          "description": "Monochrome vector icon key resolved by Sol:OS icon registry (e.g., 'light_ring', 'stylus', 'shield', 'timer', 'layers', 'music')."
+        },
+        "stationeryKind": {
+          "type": "string",
+          "enum": ["lamp", "paper_mat", "vellum_slip", "bridge", "macro"],
+          "description": "User-facing Sol:OS Living Vellum taxonomy (Lamps, Subtractive Paper Mats, Vellum Slips, Bridges)."
+        },
+        "version": {
+          "type": "string",
+          "pattern": "^\\d+\\.\\d+\\.\\d+$",
+          "description": "Semantic version of this shim revision (incremented on every multi-turn refinement)."
+        },
+        "provenance": {
+          "type": "string",
+          "enum": ["preset", "alternate", "ai_synthesized", "ai", "community_signed"],
+          "description": "Origin classification used for trust badging and rollback ('ai' accepted as compact alias for 'ai_synthesized')."
+        },
+        "featured": {
+          "type": "boolean",
+          "default": false
+        },
+        "tags": {
+          "type": "array",
+          "items": { "type": "string", "maxLength": 24 },
+          "maxItems": 8,
+          "uniqueItems": true
+        },
+        "lockedParams": {
+          "type": "array",
+          "maxItems": 16,
+          "uniqueItems": true,
+          "items": { "type": "string", "maxLength": 64 },
+          "description": "User-adjusted paramPaths pinned as immutable constraints across subsequent AI refinement diffs (e.g., 'ui.thicknessDp', 'ui.edgeMultipliers.top')."
+        },
+        "templateVariables": {
+          "type": "array",
+          "maxItems": 8,
+          "description": "Placeholders used when exporting de-personalized Fork-and-Feel Recipe Cards (stripping personal names/PII/tokens).",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["key", "label", "paramPath"],
+            "properties": {
+              "key": { "type": "string", "pattern": "^[a-z][a-z0-9_]{1,31}$" },
+              "label": { "type": "string", "maxLength": 40 },
+              "paramPath": { "type": "string", "maxLength": 64 },
+              "placeholder": { "type": "string", "maxLength": 80 }
+            }
+          }
+        },
+        "author": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "kind": { "type": "string", "enum": ["system", "user_ai", "community"] },
+            "synthesizerModel": { "type": "string", "maxLength": 64 },
+            "originalPrompt": { "type": "string", "maxLength": 500 },
+            "refinementHistory": {
+              "type": "array",
+              "items": {
+                "oneOf": [
+                  { "type": "string", "maxLength": 240 },
+                  {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": ["version", "prompt"],
+                    "properties": {
+                      "version": { "type": "string", "pattern": "^\\d+\\.\\d+\\.\\d+$" },
+                      "prompt": { "type": "string", "maxLength": 240 },
+                      "diffSummary": { "type": "string", "maxLength": 160 },
+                      "channel": { "type": "string", "enum": ["prompt", "knob", "stylus_mark", "example_teach"] }
+                    }
+                  }
+                ]
+              },
+              "maxItems": 16
+            },
+            "createdAt": { "type": "string", "format": "date-time" },
+            "updatedAt": { "type": "string", "format": "date-time" }
+          }
+        }
+      }
+    },
+    "target": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["matchMode"],
+      "description": "Defines which foreground Android app(s) bind this shim to Contextual Quick Settings.",
+      "properties": {
+        "matchMode": {
+          "type": "string",
+          "enum": ["exact", "regex", "category", "any"]
+        },
+        "appId": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_-]{1,31}$",
+          "description": "Optional canonical Sol:OS catalog app key (e.g., 'zoom', 'kindle', 'todoist')."
+        },
+        "packages": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[a-zA-Z][a-zA-Z0-9_]*(\\.[a-zA-Z][a-zA-Z0-9_]*)+$"
+          },
+          "minItems": 1,
+          "maxItems": 16,
+          "uniqueItems": true,
+          "description": "Exact Android package names (used when matchMode is 'exact')."
+        },
+        "packageRegex": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 160,
+          "description": "Bounded RE2-compatible regular expression matching Android package names (used when matchMode is 'regex')."
+        },
+        "categories": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": [
+              "video_conferencing",
+              "tasks",
+              "calendar",
+              "email",
+              "audio",
+              "reading",
+              "ai_assistant",
+              "spaced_repetition",
+              "browser",
+              "notes",
+              "messaging"
+            ]
+          },
+          "minItems": 1,
+          "uniqueItems": true
+        },
+        "excludeActivities": {
+          "type": "array",
+          "items": { "type": "string", "maxLength": 128 },
+          "description": "Activity class suffixes where the shim must auto-suppress (e.g., payment/password/auth dialogs)."
+        }
+      },
+      "allOf": [
+        {
+          "if": { "properties": { "matchMode": { "const": "exact" } } },
+          "then": { "required": ["packages"] }
+        },
+        {
+          "if": { "properties": { "matchMode": { "const": "regex" } } },
+          "then": { "required": ["packageRegex"] }
+        },
+        {
+          "if": { "properties": { "matchMode": { "const": "category" } } },
+          "then": { "required": ["categories"] }
+        }
+      ]
+    },
+    "lifecycle": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["toggleable", "scope", "triggers"],
+      "properties": {
+        "toggleable": {
+          "type": "boolean",
+          "description": "true = stateful ON/OFF tile with teardown rollback; false = one-shot trigger."
+        },
+        "defaultActive": {
+          "type": "boolean",
+          "default": false
+        },
+        "scope": {
+          "type": "string",
+          "enum": ["app_session", "global_pinned", "one_shot", "screen_on"],
+          "description": "Determines whether the shim suspends/tears down when leaving the target app ('app_session' = Just for Tonight ephemeral default)."
+        },
+        "ephemeralSession": {
+          "type": "boolean",
+          "default": false,
+          "description": "When true, runs for this session without claiming a permanent slot; prompts '[Pin | Done]' quietly on exit."
+        },
+        "slotPlacement": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "page": { "type": "integer", "enum": [1, 2], "description": "1 = Active App Contextual page, 2 = Custom AI Shims page." },
+            "preferredSlotIndex": { "type": "integer", "minimum": 0, "maximum": 5 }
+          }
+        },
+        "triggers": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 4,
+          "items": { "$ref": "#/$defs/Trigger" }
+        },
+        "keepAliveOnShadeOpen": {
+          "type": "boolean",
+          "default": true,
+          "description": "Keep optical overlay active while user pulls down Quick Settings / Live-Glass Peek to tune parameters."
+        }
+      }
+    },
+    "capabilities": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 13,
+      "description": "Explicit least-privilege OS capabilities required by this shim. Verified statically by SolShimVerifier before preview or pin.",
+      "items": { "$ref": "#/$defs/CapabilityDeclaration" }
+    },
+    "appearance": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["displayProfile", "tokens", "forbidEpdWorkarounds"],
+      "description": "Enforces Daylight DC1 LivePaper Reflective LCD 8-bit grayscale tokens and fluid 60-120Hz motion.",
+      "properties": {
+        "displayProfile": {
+          "const": "dc1_livepaper_grayscale",
+          "description": "Daylight DC1 8-bit grayscale Reflective/Transflective LCD (1184x1584 active logical viewport)."
+        },
+        "forbidEpdWorkarounds": {
+          "const": true,
+          "description": "Hard invariant: never emit EPD refresh flashes, waveforms, or modal dismissal pauses."
+        },
+        "tokens": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["surface", "ink", "border"],
+          "properties": {
+            "surface": { "$ref": "#/$defs/SolOsGrayscaleColor" },
+            "ink": { "$ref": "#/$defs/SolOsGrayscaleColor" },
+            "secondaryInk": { "$ref": "#/$defs/SolOsGrayscaleColor" },
+            "border": { "$ref": "#/$defs/SolOsGrayscaleColor" },
+            "accentFill": { "$ref": "#/$defs/SolOsGrayscaleColor" }
+          }
+        },
+        "contrastMinRatio": {
+          "type": "number",
+          "minimum": 4.5,
+          "maximum": 21.0,
+          "default": 7.0,
+          "description": "Minimum WCAG luminance contrast verified by SolShimVerifier."
+        },
+        "honorDarkModeInversion": {
+          "type": "boolean",
+          "default": true,
+          "description": "Set false for optical shims like Light Ring whose #FFFFFF border must never invert to black."
+        },
+        "motion": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "targetRefreshHz": {
+              "type": "integer",
+              "enum": [60, 90, 120],
+              "default": 60
+            },
+            "enterDurationMs": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 420,
+              "default": 140
+            },
+            "opticalRampMs": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 600,
+              "default": 300,
+              "description": "Rotary-dimmer luminance ramp duration on optical overlays (280-350ms recommended to prevent dark-room flash shock)."
+            },
+            "easing": {
+              "type": "string",
+              "enum": ["solos_soft", "linear", "spring_snappy"],
+              "default": "solos_soft"
+            }
+          }
+        }
+      }
+    },
+    "ui": {
+      "description": "Primary declarative UI primitive or headless macro executed by the Sol:OS Shim Runtime (backwards-compatible v1 single-primitive form).",
+      "$ref": "#/$defs/UiPrimitive"
+    },
+    "surfaces": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 4,
+      "description": "Composable multi-surface stack (4-plane Surface x Input x Hardware x Bridge graph) enabling simultaneous layers such as Top-Biased Light Ring + Hide Self-View Paper Mat + Call Pace Pill.",
+      "items": { "$ref": "#/$defs/UiPrimitive" }
+    },
+    "compositionPlanes": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Optional explicit 4-plane metadata (Surface x Input x Hardware x Bridge) for composable runtime scheduling and AOSP Tier-B/C hooks.",
+      "properties": {
+        "input": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "mode": {
+              "type": "string",
+              "enum": ["touch_passthrough", "modal_focus", "non_modal_pill", "barrel_clutch_ink", "docked_margin_split"]
+            },
+            "preserveKeyboardSubFrameMs": { "const": true }
+          }
+        },
+        "hardware": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "frontlightLease": { "type": "boolean", "default": false },
+            "warmthLease": { "type": "boolean", "default": false },
+            "audioFade": { "type": "boolean", "default": false },
+            "vipNotificationFilter": { "type": "boolean", "default": false }
+          }
+        },
+        "bridges": {
+          "type": "array",
+          "maxItems": 4,
+          "items": {
+            "type": "string",
+            "enum": ["system_oauth_vault", "android_share_intent", "clipboard_ttl", "slip_roll_outbox", "ocr_spatial_tether", "media_session"]
+          },
+          "uniqueItems": true
+        }
+      }
+    },
+    "selfHealing": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Semantic selector fallbacks for Tier-3 Accessibility shims. Enforces split read-vs-write safety: silent fallback is permitted ONLY for reads; broken write/click anchors ALWAYS require 1-stroke stylus re-anchoring.",
+      "properties": {
+        "selectors": {
+          "type": "array",
+          "maxItems": 12,
+          "items": { "$ref": "#/$defs/SemanticSelector" }
+        },
+        "onReadSelectorMiss": {
+          "type": "string",
+          "enum": ["fallback_to_clipboard", "prompt_user_rebind", "graceful_toast"],
+          "default": "fallback_to_clipboard"
+        },
+        "onWriteSelectorMiss": {
+          "const": "prompt_user_rebind",
+          "description": "Hard safety invariant: never silently guess-click a moved third-party button; pause and ask the user to circle the moved control once with the Wacom stylus."
+        },
+        "onSelectorMiss": {
+          "type": "string",
+          "enum": ["fallback_to_clipboard", "prompt_user_rebind", "graceful_toast"],
+          "description": "Legacy alias for onReadSelectorMiss (retained for v1.0 compatibility)."
+        }
+      }
+    },
+    "teardown": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "restoreDisplayBrightness",
+        "restoreAmberWarmth",
+        "dismissOverlaysOnExit",
+        "onProcessDeathRestore",
+        "onAppBackgroundAction"
+      ],
+      "description": "Guaranteed state-restore invariants enforced by the persistent hardware lease journal and BootRestoreReceiver.",
+      "properties": {
+        "restoreDisplayBrightness": {
+          "type": "boolean",
+          "description": "Snapshot and atomically restore SCREEN_BRIGHTNESS / SCREEN_BRIGHTNESS_MODE and window brightness."
+        },
+        "restoreAmberWarmth": {
+          "type": "boolean",
+          "description": "Snapshot and atomically restore DC1 screen_brightness_amber_rate (256..511) with mandatory LightsService pokeBacklight."
+        },
+        "restoreSystemSettings": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": ["quiet", "dark", "rotation", "airplane", "media_volume", "notification_filter"]
+          },
+          "uniqueItems": true,
+          "default": []
+        },
+        "dismissOverlaysOnExit": {
+          "type": "boolean",
+          "default": true
+        },
+        "onProcessDeathRestore": {
+          "const": true,
+          "description": "Hard invariant: persisted pre-activation lease snapshot (SharedPreferences .commit()) is restored by ShimRuntimeHost / BootRestoreReceiver after SIGKILL, force-stop, or reboot."
+        },
+        "onAppBackgroundAction": {
+          "type": "string",
+          "enum": ["restore_and_pause", "pause_visual_keep_state", "keep_active", "teardown"]
+        },
+        "maxActiveDurationMinutes": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 480,
+          "description": "Optional safety auto-expire ceiling (e.g., 180 min for high-luminance frontlight boosts)."
+        },
+        "cleanupSteps": {
+          "type": "array",
+          "maxItems": 8,
+          "items": { "$ref": "#/$defs/MacroStep" }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "UiPrimitive": {
+      "oneOf": [
+        { "$ref": "#/$defs/UiLightRing" },
+        { "$ref": "#/$defs/UiOverlayBar" },
+        { "$ref": "#/$defs/UiFloatingDrawer" },
+        { "$ref": "#/$defs/UiFocusMask" },
+        { "$ref": "#/$defs/UiInkChecklistModal" },
+        { "$ref": "#/$defs/UiQuickAction" },
+        { "$ref": "#/$defs/UiActionMacro" },
+        { "$ref": "#/$defs/UiMicroWidget" }
+      ]
+    },
+    "SolOsGrayscaleColor": {
+      "type": "string",
+      "description": "Strictly limited to calibrated Daylight Sol:OS LivePaper 8-bit neutral tokens, brand grays, or transparent. Zero RGB accent leaks (e.g., #FFFBF0 is forbidden).",
+      "enum": [
+        "--os-0",
+        "--os-50",
+        "--os-100",
+        "--os-150",
+        "--os-200",
+        "--os-300",
+        "--os-400",
+        "--os-800",
+        "--os-900",
+        "--os-1000",
+        "#FFFFFF",
+        "#F7F7F7",
+        "#DCD5C9",
+        "rgba(0,0,0,0.08)",
+        "#F5F5F5",
+        "#CCCCCC",
+        "#858585",
+        "#535353",
+        "#343434",
+        "#1A1A1A",
+        "#000000",
+        "#CECECE",
+        "#9D9D9E",
+        "#6C6C6D",
+        "transparent"
+      ]
+    },
+    "Trigger": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kind"],
+      "properties": {
+        "kind": {
+          "type": "string",
+          "enum": ["manual_qs_tap", "stylus_barrel_clutch", "on_app_foreground", "on_ambient_dark", "on_schedule"]
+        },
+        "debounceMs": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 10000
+        },
+        "maxLuxThreshold": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 500,
+          "description": "Ambient light threshold in lux for 'on_ambient_dark' (e.g., <= 18 lux)."
+        },
+        "hysteresisLux": {
+          "type": "number",
+          "minimum": 1,
+          "maximum": 100,
+          "description": "Prevents oscillation near the lux threshold."
+        },
+        "afterLocalTime": {
+          "type": "string",
+          "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
+        },
+        "beforeLocalTime": {
+          "type": "string",
+          "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
+        },
+        "daysOfWeek": {
+          "type": "array",
+          "items": { "type": "string", "enum": ["mon", "tue", "wed", "thu", "fri", "sat", "sun"] },
+          "uniqueItems": true
+        },
+        "autoPromptConfirm": {
+          "type": "boolean",
+          "default": false,
+          "description": "When true, non-manual triggers show a calm 1-tap whisper pill rather than firing silently."
+        }
+      }
+    },
+    "CapabilityId": {
+      "type": "string",
+      "enum": [
+        "overlay.draw",
+        "display.brightness_override",
+        "display.frontlight_warmth",
+        "stylus.emr_capture",
+        "ocr.ink_extract",
+        "accessibility.node_read",
+        "accessibility.action_dispatch",
+        "media.session_control",
+        "notification.filter",
+        "clipboard.bridge",
+        "intent.launch",
+        "network.allowlisted_api",
+        "storage.local_kv"
+      ]
+    },
+    "CapabilityDeclaration": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["capability", "tier", "rationale"],
+      "properties": {
+        "capability": { "$ref": "#/$defs/CapabilityId" },
+        "tier": {
+          "type": "integer",
+          "enum": [0, 1, 2, 3],
+          "description": "0=Pure visual/local KV/EMR inside modal (auto-approve), 1=DC1 frontlight/media/local OCR (inline badge + auto-restore), 2=Clipboard/Intent/Notif filter/Allowlisted API (1-time confirm + Dry-Run staging), 3=A11y read/act (explicit per-app consent badge)."
+        },
+        "optional": {
+          "type": "boolean",
+          "default": false,
+          "description": "If true, shim degrades gracefully when capability is denied or unavailable on non-system builds."
+        },
+        "rationale": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 160
+        },
+        "scopeConstraints": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "allowedPackages": {
+              "type": "array",
+              "items": { "type": "string" },
+              "maxItems": 8
+            },
+            "allowedIntentSchemes": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "enum": ["https", "mailto", "todoist", "anki", "googlecalendar", "spotify", "zoomus"]
+              },
+              "maxItems": 8,
+              "description": "Strict URI scheme allowlist enforced by SolShimVerifier (blocks file://, content://, javascript:, arbitrary intent://)."
+            },
+            "allowedIntentActions": {
+              "type": "array",
+              "items": { "type": "string", "maxLength": 96 },
+              "maxItems": 8
+            },
+            "allowedDomains": {
+              "type": "array",
+              "items": { "type": "string", "maxLength": 128 },
+              "maxItems": 4,
+              "description": "Pinned HTTPS hostnames for network.allowlisted_api (e.g., 'api.todoist.com'). Never wildcards."
+            },
+            "oauthVaultProvider": {
+              "type": "string",
+              "enum": ["todoist", "anki_connect", "notion", "google_calendar"],
+              "description": "Optional Sol:OS System OAuth Bridge Vault key (tokens live in AndroidKeyStore, never inside .solshim JSON)."
+            },
+            "ocrMode": {
+              "type": "string",
+              "enum": ["on_device_only", "hybrid_with_consent", "cloud_vision_opt_in"],
+              "default": "on_device_only"
+            },
+            "redactPasswordFields": {
+              "type": "boolean",
+              "default": true
+            },
+            "maxBrightnessCap": {
+              "type": "number",
+              "minimum": 0.05,
+              "maximum": 1.0
+            },
+            "minAmberRate": {
+              "type": "integer",
+              "minimum": 256,
+              "maximum": 511,
+              "description": "Hardware floor is 256 (paper white); never below 256 on DC1 MTK LightsService."
+            },
+            "maxAmberRate": {
+              "type": "integer",
+              "minimum": 256,
+              "maximum": 511
+            },
+            "kvNamespace": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9_.-]{1,47}$"
+            }
+          }
+        }
+      }
+    },
+    "SemanticSelector": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["key", "semanticRole"],
+      "properties": {
+        "key": { "type": "string", "pattern": "^[a-z][a-z0-9_]{1,31}$" },
+        "semanticRole": {
+          "type": "string",
+          "enum": ["selected_text", "primary_text_body", "toolbar_button", "search_input", "list_item", "dialog_action", "media_title", "sender_header"]
+        },
+        "accessKind": {
+          "type": "string",
+          "enum": ["read", "write_action"],
+          "default": "read"
+        },
+        "classNameHint": { "type": "string", "maxLength": 96 },
+        "contentDescRegex": { "type": "string", "maxLength": 120 },
+        "textRegex": { "type": "string", "maxLength": 120 },
+        "viewIdSuffix": { "type": "string", "maxLength": 64 }
+      }
+    },
+    "LiveControl": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["paramPath", "label", "controlType"],
+      "properties": {
+        "paramPath": { "type": "string", "maxLength": 64 },
+        "label": { "type": "string", "maxLength": 24 },
+        "controlType": { "type": "string", "enum": ["slider", "toggle", "segmented"] },
+        "min": { "type": "number" },
+        "max": { "type": "number" },
+        "step": { "type": "number", "exclusiveMinimum": 0 },
+        "unit": { "type": "string", "maxLength": 8 },
+        "options": {
+          "type": "array",
+          "items": { "type": "string", "maxLength": 24 },
+          "maxItems": 4
+        },
+        "unlockedOnImport": {
+          "type": "boolean",
+          "default": true,
+          "description": "Opens this knob unlocked when imported as a shared Fork-and-Feel Recipe Card."
+        }
+      }
+    },
+    "LiveControlsList": {
+      "type": "array",
+      "maxItems": 4,
+      "items": { "$ref": "#/$defs/LiveControl" },
+      "description": "2-4 auto-generated 120Hz tactile knobs exposed on the AI Preview Card and Live-Glass Sculpt Strip."
+    },
+    "BoundsDp": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Normalized dp rectangle or edge-anchored cutout on the 1184x1584 active logical viewport (used by custom_rect Subtractive Paper Mats).",
+      "properties": {
+        "x": { "type": "number", "minimum": 0, "maximum": 1200 },
+        "y": { "type": "number", "minimum": 0, "maximum": 1600 },
+        "width": { "type": "number", "minimum": 16, "maximum": 1200 },
+        "height": { "type": "number", "minimum": 16, "maximum": 1600 },
+        "left": { "type": "number", "minimum": 0, "maximum": 1200 },
+        "top": { "type": "number", "minimum": 0, "maximum": 1600 },
+        "right": { "type": "number", "minimum": 0, "maximum": 1200 },
+        "bottom": { "type": "number", "minimum": 0, "maximum": 1600 },
+        "chromeAnchor": {
+          "type": "string",
+          "enum": ["top_toolbar", "bottom_nav_bar", "bottom_right_pip", "left_sidebar", "right_sidebar", "feed_below_fold"]
+        }
+      }
+    },
+    "UiLightRing": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["primitive", "touchPassthrough", "thicknessDp", "fillToken", "opacity"],
+      "properties": {
+        "primitive": { "const": "light_ring" },
+        "touchPassthrough": {
+          "const": true,
+          "description": "Light Ring MUST set FLAG_NOT_TOUCHABLE | FLAG_NOT_FOCUSABLE so the underlying app stays 100% interactive."
+        },
+        "thicknessDp": { "type": "number", "minimum": 12, "maximum": 120 },
+        "minThicknessDp": { "type": "number", "minimum": 8, "maximum": 64, "default": 16 },
+        "maxThicknessDp": { "type": "number", "minimum": 32, "maximum": 144, "default": 96 },
+        "edgeMultipliers": {
+          "type": "object",
+          "additionalProperties": false,
+          "description": "Per-edge thickness multipliers (e.g., top: 1.6 for stronger webcam fill, bottom: 0.55 to clear call toolbars).",
+          "properties": {
+            "top": { "type": "number", "minimum": 0, "maximum": 2.5, "default": 1.0 },
+            "bottom": { "type": "number", "minimum": 0, "maximum": 2.5, "default": 1.0 },
+            "left": { "type": "number", "minimum": 0, "maximum": 2.5, "default": 1.0 },
+            "right": { "type": "number", "minimum": 0, "maximum": 2.5, "default": 1.0 }
+          }
+        },
+        "archCutoutDp": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 144,
+          "default": 0,
+          "description": "Bottom control safe-zone cutout / Arch Mode height in dp so Zoom Mute/Video/Leave bars stay 100% legible beneath the ring."
+        },
+        "innerCornerRadiusDp": { "type": "number", "minimum": 0, "maximum": 64, "default": 24 },
+        "innerFeatherDp": { "type": "number", "minimum": 0, "maximum": 48, "default": 0 },
+        "fillToken": { "type": "string", "enum": ["--os-0", "#FFFFFF", "--os-50", "#F7F7F7"] },
+        "innerStrokeToken": { "$ref": "#/$defs/SolOsGrayscaleColor" },
+        "opacity": { "type": "number", "minimum": 0.2, "maximum": 1.0 },
+        "opticalRampMs": { "type": "integer", "minimum": 0, "maximum": 600, "default": 300 },
+        "frontlight": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "boostBrightness": { "type": "boolean", "default": true },
+            "targetBrightness": { "type": "number", "minimum": 0.1, "maximum": 1.0, "default": 1.0 },
+            "preferPaperWhiteFrontlight": { "type": "boolean", "default": true },
+            "amberRateTarget": { "type": "integer", "minimum": 256, "maximum": 511, "default": 256 }
+          }
+        },
+        "liveControls": { "$ref": "#/$defs/LiveControlsList" }
+      }
+    },
+    "UiOverlayBar": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["primitive", "position", "mode", "labelPrefix"],
+      "properties": {
+        "primitive": { "const": "overlay_bar" },
+        "position": {
+          "type": "string",
+          "enum": ["top_pill", "bottom_pill", "top_strip", "bottom_strip", "bottom_bar", "floating_corner"],
+          "description": "Canonical bottom value is 'bottom_pill' ('bottom_bar' accepted as v1 catalog alias)."
+        },
+        "mode": {
+          "type": "string",
+          "enum": ["call_timer", "pomodoro", "reading_pacer", "meeting_countdown", "card_pace", "sleep_fade", "sleep_timer", "daily_goal", "podcast_controls", "custom_hud"]
+        },
+        "labelPrefix": { "type": "string", "minLength": 1, "maxLength": 36 },
+        "durationMinutes": { "type": "integer", "minimum": 1, "maximum": 240 },
+        "warnRemainingMinutes": { "type": "integer", "minimum": 0, "maximum": 60 },
+        "targetWpm": { "type": "integer", "minimum": 80, "maximum": 800 },
+        "targetSecondsPerCard": { "type": "integer", "minimum": 3, "maximum": 120 },
+        "showControls": { "type": "boolean", "default": true },
+        "draggable": { "type": "boolean", "default": true },
+        "touchPassthroughOutside": { "const": true },
+        "onCompleteSteps": {
+          "type": "array",
+          "maxItems": 8,
+          "items": { "$ref": "#/$defs/MacroStep" }
+        },
+        "actions": {
+          "type": "array",
+          "maxItems": 3,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["id", "label", "steps"],
+            "properties": {
+              "id": { "type": "string", "maxLength": 24 },
+              "label": { "type": "string", "maxLength": 16 },
+              "icon": { "type": "string", "maxLength": 24 },
+              "steps": {
+                "type": "array",
+                "minItems": 1,
+                "maxItems": 6,
+                "items": { "$ref": "#/$defs/MacroStep" }
+              }
+            }
+          }
+        },
+        "liveControls": { "$ref": "#/$defs/LiveControlsList" }
+      }
+    },
+    "UiFloatingDrawer": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["primitive", "drawerKind", "title", "persistKey"],
+      "properties": {
+        "primitive": { "const": "floating_drawer" },
+        "drawerKind": {
+          "type": "string",
+          "enum": [
+            "meeting_notes",
+            "quick_task",
+            "quick_reply",
+            "quote_clipper",
+            "prompt_library",
+            "prompt_templates",
+            "agenda_peek",
+            "anki_cloze_builder",
+            "card_scratchpad",
+            "scratchpad"
+          ]
+        },
+        "anchor": { "type": "string", "enum": ["bottom", "right", "left", "docked_margin_right"], "default": "bottom" },
+        "title": { "type": "string", "minLength": 1, "maxLength": 48 },
+        "placeholder": { "type": "string", "maxLength": 120 },
+        "presets": {
+          "type": "array",
+          "items": { "type": "string", "maxLength": 96 },
+          "maxItems": 8
+        },
+        "fields": {
+          "type": "array",
+          "maxItems": 6,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["key", "label", "fieldType"],
+            "properties": {
+              "key": { "type": "string", "pattern": "^[a-z][a-z0-9_]{1,31}$" },
+              "label": { "type": "string", "maxLength": 32 },
+              "fieldType": { "type": "string", "enum": ["text", "multiline", "chips", "toggle"] },
+              "defaultValue": { "type": ["string", "boolean"] },
+              "options": { "type": "array", "items": { "type": "string", "maxLength": 32 }, "maxItems": 8 }
+            }
+          }
+        },
+        "persistKey": { "type": "string", "pattern": "^[a-z][a-z0-9_.-]{1,47}$" },
+        "allowStylusInk": { "type": "boolean", "default": false },
+        "allowDraw": { "type": "boolean", "description": "v1 catalog alias for allowStylusInk." },
+        "onOpenSteps": {
+          "type": "array",
+          "maxItems": 6,
+          "items": { "$ref": "#/$defs/MacroStep" }
+        },
+        "submitAction": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["label", "steps"],
+          "properties": {
+            "label": { "type": "string", "maxLength": 24 },
+            "dismissAfterSubmit": { "type": "boolean", "default": true },
+            "steps": {
+              "type": "array",
+              "minItems": 1,
+              "maxItems": 8,
+              "items": { "$ref": "#/$defs/MacroStep" }
+            }
+          }
+        },
+        "liveControls": { "$ref": "#/$defs/LiveControlsList" }
+      }
+    },
+    "UiFocusMask": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["primitive", "maskKind", "maskRegion", "fillToken", "opacity", "touchPassthrough"],
+      "properties": {
+        "primitive": { "const": "focus_mask" },
+        "maskKind": {
+          "type": "string",
+          "enum": [
+            "paper_mat",
+            "privacy_curtain",
+            "reading_ruler",
+            "distraction_blinder",
+            "hide_self_view",
+            "hide_sidebar",
+            "answer_mask",
+            "answer_reveal_mask",
+            "dim_veil",
+            "peripheral_dim",
+            "vip_curtain"
+          ]
+        },
+        "maskRegion": {
+          "type": "string",
+          "enum": [
+            "full",
+            "top_half",
+            "bottom_half",
+            "bottom_third",
+            "center_band",
+            "bottom_right_pip",
+            "peripheral_vignette",
+            "peripheral_edges",
+            "top_and_bottom_chrome",
+            "top_toolbar",
+            "bottom_nav_bar",
+            "feed_below_fold",
+            "custom_rect"
+          ]
+        },
+        "boundsDp": {
+          "$ref": "#/$defs/BoundsDp",
+          "description": "Explicit coordinates or chrome anchor for custom_rect Subtractive Paper Mats."
+        },
+        "fillToken": { "$ref": "#/$defs/SolOsGrayscaleColor" },
+        "opacity": { "type": "number", "minimum": 0.05, "maximum": 1.0 },
+        "windowHeightDp": { "type": "integer", "minimum": 40, "maximum": 480 },
+        "headline": { "type": "string", "maxLength": 64 },
+        "subtext": { "type": "string", "maxLength": 120 },
+        "vipAllowlist": {
+          "type": "array",
+          "items": { "type": "string", "maxLength": 96 },
+          "maxItems": 24,
+          "description": "Sender names/domains allowed to punch through a VIP quiet curtain."
+        },
+        "draggable": { "type": "boolean", "default": false },
+        "touchPassthrough": { "type": "boolean" },
+        "tapToDismiss": { "type": "boolean", "default": false },
+        "companionSteps": {
+          "type": "array",
+          "maxItems": 6,
+          "items": { "$ref": "#/$defs/MacroStep" },
+          "description": "Optional OS actions paired with the mask (e.g., enabling notification VIP filter)."
+        },
+        "liveControls": { "$ref": "#/$defs/LiveControlsList" }
+      },
+      "allOf": [
+        {
+          "if": { "properties": { "maskRegion": { "const": "custom_rect" } } },
+          "then": { "required": ["boundsDp"] }
+        }
+      ]
+    },
+    "UiInkChecklistModal": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["primitive", "title", "paperStyle", "stylus", "pipeline", "dispatch"],
+      "description": "Wacom EMR stylus lined checklist notebook modal (Vellum Slip) with stroke segmentation (text rows vs diagram clusters), OCR, 2-second visual staging + 1-tap diagram re-assign, spatial proximity diagram-to-task attachment, and third-party task/API dispatch.",
+      "properties": {
+        "primitive": { "const": "ink_checklist_modal" },
+        "touchPassthrough": { "const": false, "default": false },
+        "title": { "type": "string", "minLength": 1, "maxLength": 48 },
+        "placement": {
+          "type": "string",
+          "enum": ["centered_modal", "docked_margin_right", "bottom_sheet"],
+          "default": "centered_modal"
+        },
+        "paperStyle": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["ruling", "lineSpacingDp"],
+          "properties": {
+            "ruling": { "type": "string", "enum": ["ruled_checklist", "lined_checklist", "dot_grid", "blank"] },
+            "lineSpacingDp": { "type": "integer", "minimum": 24, "maximum": 64, "default": 44 },
+            "showCheckboxMargin": { "type": "boolean", "default": true },
+            "surfaceToken": { "$ref": "#/$defs/SolOsGrayscaleColor" },
+            "ruleLineToken": { "$ref": "#/$defs/SolOsGrayscaleColor" },
+            "inkToken": { "$ref": "#/$defs/SolOsGrayscaleColor" }
+          }
+        },
+        "stylus": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["palmRejection", "pressureSensitive", "eraserToolSupport"],
+          "properties": {
+            "palmRejection": { "type": "boolean", "default": true },
+            "pressureSensitive": { "type": "boolean", "default": true },
+            "eraserToolSupport": { "type": "boolean", "default": true },
+            "barrelClutchErase": { "type": "boolean", "default": true },
+            "minStrokeWidthDp": { "type": "number", "minimum": 0.5, "maximum": 4.0, "default": 1.2 },
+            "maxStrokeWidthDp": { "type": "number", "minimum": 1.5, "maximum": 12.0, "default": 4.5 },
+            "allowTouchFallback": { "type": "boolean", "default": true },
+            "slipRollPersist": {
+              "type": "boolean",
+              "default": true,
+              "description": "Sacred Ink invariant: persist every stroke in <5ms locally before OCR or network dispatch."
+            }
+          }
+        },
+        "pipeline": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["classifyStrokes", "ocrBackend", "spatialDiagramAttachment"],
+          "properties": {
+            "classifyStrokes": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["textVsDiagram", "allowManualLassoOverride"],
+              "properties": {
+                "textVsDiagram": { "type": "boolean", "default": true },
+                "detectCheckboxGlyphs": { "type": "boolean", "default": true },
+                "protectCollinearTextRows": { "type": "boolean", "default": true },
+                "allowManualLassoOverride": { "type": "boolean", "default": true }
+              }
+            },
+            "ocrBackend": {
+              "type": "string",
+              "enum": ["local_heuristic_fallback", "on_device_mlkit", "gemini_vision_hybrid"]
+            },
+            "visualStagingDefault": {
+              "type": "boolean",
+              "default": true,
+              "description": "Shows 2-second visual staging preview with editable OCR text, dashed diagram tether arrows, 1-tap task re-assign, and example-based rule teaching."
+            },
+            "spatialDiagramAttachment": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["enabled", "distanceMetric", "cropFormat", "cropPaddingDp"],
+              "properties": {
+                "enabled": { "type": "boolean", "default": true },
+                "distanceMetric": {
+                  "type": "string",
+                  "enum": ["bbox_euclidean_weighted_y", "bbox_min_euclidean", "vertical_band_nearest"]
+                },
+                "cropFormat": { "type": "string", "enum": ["png_grayscale_8bit"] },
+                "cropPaddingDp": { "type": "integer", "minimum": 4, "maximum": 48, "default": 16 },
+                "maxAttachmentWidthPx": { "type": "integer", "minimum": 256, "maximum": 1600, "default": 960 }
+              }
+            }
+          }
+        },
+        "dispatch": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["targetAdapter", "fallbackMode", "persistOutboxKey"],
+          "properties": {
+            "targetAdapter": {
+              "type": "string",
+              "enum": ["todoist_api_v1", "todoist_rest_v2", "android_share_intent", "local_notes_kv"],
+              "description": "Canonical Todoist adapter is 'todoist_api_v1' (https://api.todoist.com/api/v1/{tasks,uploads,comments}); 'todoist_rest_v2' retained as legacy alias."
+            },
+            "authSource": {
+              "type": "string",
+              "enum": ["system_oauth_vault", "local_keystore_token", "none"],
+              "default": "system_oauth_vault"
+            },
+            "uploadAttachmentsAsComments": { "type": "boolean", "default": true },
+            "fallbackMode": { "type": "string", "enum": ["local_outbox_and_share", "clipboard_markdown"] },
+            "persistOutboxKey": { "type": "string", "pattern": "^[a-z][a-z0-9_.-]{1,47}$" }
+          }
+        },
+        "liveControls": { "$ref": "#/$defs/LiveControlsList" }
+      }
+    },
+    "UiQuickAction": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["primitive", "actionKind"],
+      "description": "Instant one-shot headless action (deep-link intent, voice capture, MediaSession action, timestamp bookmark).",
+      "properties": {
+        "primitive": { "const": "quick_action" },
+        "actionKind": {
+          "type": "string",
+          "enum": ["android_intent", "voice_capture", "media_action", "timestamp_bookmark", "clipboard_capture"]
+        },
+        "intentAction": { "type": "string", "maxLength": 96 },
+        "intentUri": { "type": "string", "maxLength": 256 },
+        "packageName": { "type": "string", "maxLength": 128 },
+        "mediaAction": { "type": "string", "maxLength": 32 },
+        "persistKey": { "type": "string", "maxLength": 48 },
+        "prefix": { "type": "string", "maxLength": 48 },
+        "feedbackToast": { "type": "string", "maxLength": 120 },
+        "liveControls": { "$ref": "#/$defs/LiveControlsList" }
+      }
+    },
+    "MicroWidgetNode": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["nodeType"],
+      "properties": {
+        "nodeType": {
+          "type": "string",
+          "enum": ["row", "column", "text", "metric", "progress_bar", "chip_button", "slider", "divider", "spacer"]
+        },
+        "text": { "type": "string", "maxLength": 120 },
+        "bindKey": { "type": "string", "maxLength": 48 },
+        "textRole": { "type": "string", "enum": ["display", "body", "meta", "mono_eyebrow"] },
+        "colorToken": { "$ref": "#/$defs/SolOsGrayscaleColor" },
+        "min": { "type": "number" },
+        "max": { "type": "number" },
+        "gapDp": { "type": "integer", "minimum": 0, "maximum": 32 },
+        "onTapSteps": {
+          "type": "array",
+          "maxItems": 6,
+          "items": { "$ref": "#/$defs/MacroStep" }
+        },
+        "children": {
+          "type": "array",
+          "maxItems": 8,
+          "items": { "$ref": "#/$defs/MicroWidgetNode" }
+        }
+      }
+    },
+    "UiMicroWidget": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["primitive", "runtimeGate", "anchor", "maxWidthDp", "maxHeightDp", "root", "touchPassthroughOutside"],
+      "description": "Experimental v2 bounded-card declarative micro-widget tree. Gated from v1 LLM decoding unless the host advertises runtimeGate='v2_bounded_card' so v1 Android/PWA runtimes never reject or crash on unimplemented primitives.",
+      "properties": {
+        "primitive": { "const": "micro_widget" },
+        "runtimeGate": {
+          "const": "v2_bounded_card",
+          "description": "Requires v2 bounded-card renderer; excluded from v1 constrained LLM grammars."
+        },
+        "anchor": {
+          "type": "string",
+          "enum": ["top_start", "top_end", "bottom_start", "bottom_end", "top_center", "bottom_center"]
+        },
+        "maxWidthDp": { "type": "integer", "minimum": 96, "maximum": 560 },
+        "maxHeightDp": { "type": "integer", "minimum": 48, "maximum": 420 },
+        "draggable": { "type": "boolean", "default": true },
+        "touchPassthroughOutside": { "const": true },
+        "initialState": {
+          "type": "object",
+          "additionalProperties": { "type": ["string", "number", "boolean"] }
+        },
+        "root": { "$ref": "#/$defs/MicroWidgetNode" },
+        "liveControls": { "$ref": "#/$defs/LiveControlsList" }
+      }
+    },
+    "MacroStep": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["op", "params"],
+      "properties": {
+        "op": {
+          "type": "string",
+          "enum": [
+            "set_system_setting",
+            "set_display",
+            "activate_ui",
+            "activate_shim",
+            "deactivate_ui",
+            "read_a11y_node",
+            "dispatch_a11y_action",
+            "clipboard_copy",
+            "clipboard_read",
+            "media_control",
+            "volume_fade",
+            "notification_filter",
+            "launch_intent",
+            "store_kv_append",
+            "transform_template",
+            "delay_ms",
+            "toast"
+          ]
+        },
+        "outputVar": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_]{1,31}$",
+          "description": "Optional scoped variable capturing step output for downstream template substitution ({{var}})."
+        },
+        "params": {
+          "type": "object",
+          "description": "Typed parameter map validated per operation by SolShimVerifier."
+        }
+      }
+    },
+    "UiActionMacro": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["primitive", "summaryBadge", "steps"],
+      "properties": {
+        "primitive": {
+          "type": "string",
+          "enum": ["action_macro", "automation"],
+          "description": "Canonical 'action_macro' ('automation' accepted as v1 catalog alias)."
+        },
+        "summaryBadge": { "type": "string", "minLength": 1, "maxLength": 24 },
+        "timeoutMs": { "type": "integer", "minimum": 500, "maximum": 30000, "default": 8000 },
+        "rollbackOnDisable": { "type": "boolean", "default": true },
+        "steps": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 16,
+          "items": { "$ref": "#/$defs/MacroStep" }
+        },
+        "liveControls": { "$ref": "#/$defs/LiveControlsList" }
+      }
+    }
+  }
+}

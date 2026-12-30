@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="os_0">#FFFFFF</color>
+    <color name="os_50">#F7F7F7</color>
+    <color name="os_100">#DCD5C9</color>
+    <color name="os_150">#F5F5F5</color>
+    <color name="os_200">#CCCCCC</color>
+    <color name="os_300">#858585</color>
+    <color name="os_400">#535353</color>
+    <color name="os_800">#343434</color>
+    <color name="os_900">#1A1A1A</color>
+    <color name="os_1000">#000000</color>
+</resources>

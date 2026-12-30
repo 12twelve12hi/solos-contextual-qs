@@ -1,0 +1,2379 @@
+{
+  "schemaVersion": "1.0.0",
+  "hardware": {
+    "device": "Daylight Computer DC1",
+    "os": "Sol:OS",
+    "displayTechnology": "LivePaper Reflective/Transflective LCD",
+    "refreshRateHz": [60, 120],
+    "colorDepthBits": 8,
+    "physicalWidth": 1200,
+    "physicalHeight": 1600,
+    "logicalWidth": 1184,
+    "logicalHeight": 1584,
+    "bezelInsetPx": 8,
+    "tokens": {
+      "os0": "#FFFFFF",
+      "os50": "#F7F7F7",
+      "os100": "#DCD5C9",
+      "os100Alpha": "rgba(0,0,0,0.08)",
+      "os150": "#F5F5F5",
+      "os200": "#CCCCCC",
+      "os300": "#858585",
+      "os400": "#535353",
+      "os800": "#343434",
+      "os900": "#1A1A1A",
+      "os1000": "#000000"
+    }
+  },
+  "pinnedApps": [
+    {
+      "id": "pin_zoom",
+      "appId": "zoom",
+      "packageName": "us.zoom.videomeetings",
+      "label": "Zoom",
+      "subtitle": "Video calls",
+      "icon": "video",
+      "actionType": "launch_app"
+    },
+    {
+      "id": "pin_todoist",
+      "appId": "todoist",
+      "packageName": "com.todoist",
+      "label": "Todoist",
+      "subtitle": "Tasks",
+      "icon": "check_circle",
+      "actionType": "launch_app"
+    },
+    {
+      "id": "pin_calendar",
+      "appId": "calendar",
+      "packageName": "com.google.android.calendar",
+      "label": "Calendar",
+      "subtitle": "Schedule",
+      "icon": "calendar",
+      "actionType": "launch_app"
+    },
+    {
+      "id": "pin_email",
+      "appId": "email",
+      "packageName": "com.google.android.gm",
+      "label": "Email",
+      "subtitle": "Inbox",
+      "icon": "mail",
+      "actionType": "launch_app"
+    },
+    {
+      "id": "pin_spotify",
+      "appId": "spotify",
+      "packageName": "com.spotify.music",
+      "label": "Spotify",
+      "subtitle": "Audio",
+      "icon": "music",
+      "actionType": "launch_app"
+    },
+    {
+      "id": "pin_kindle",
+      "appId": "kindle",
+      "packageName": "com.amazon.kindle",
+      "label": "Kindle",
+      "subtitle": "Reading",
+      "icon": "book",
+      "actionType": "launch_app"
+    }
+  ],
+  "systemSettings": [
+    {
+      "id": "sys_wifi",
+      "settingKey": "wifi",
+      "label": "Wi-Fi",
+      "icon": "wifi",
+      "defaultActive": true,
+      "defaultSubtitle": "Off",
+      "activeSubtitle": "Daylight-5G",
+      "supportsLongPress": true,
+      "description": "Toggle Wi-Fi radio or long-press to pick a network."
+    },
+    {
+      "id": "sys_bluetooth",
+      "settingKey": "bluetooth",
+      "label": "Bluetooth",
+      "icon": "bluetooth",
+      "defaultActive": true,
+      "defaultSubtitle": "Off",
+      "activeSubtitle": "AirPods Pro",
+      "supportsLongPress": true,
+      "description": "Toggle Bluetooth or long-press to switch audio devices."
+    },
+    {
+      "id": "sys_quiet",
+      "settingKey": "quiet",
+      "label": "Quiet",
+      "icon": "moon_quiet",
+      "defaultActive": false,
+      "defaultSubtitle": "Notifications on",
+      "activeSubtitle": "Do Not Disturb",
+      "supportsLongPress": true,
+      "description": "Silence interruptions and banners across Sol:OS."
+    },
+    {
+      "id": "sys_dark",
+      "settingKey": "dark",
+      "label": "Dark",
+      "icon": "contrast",
+      "defaultActive": false,
+      "defaultSubtitle": "Day paper",
+      "activeSubtitle": "Night invert",
+      "supportsLongPress": false,
+      "description": "Switch Sol:OS between Day ink-on-paper and Night inverted polarity."
+    },
+    {
+      "id": "sys_rotation",
+      "settingKey": "rotation",
+      "label": "Rotation",
+      "icon": "rotate_lock",
+      "defaultActive": true,
+      "defaultSubtitle": "Auto-rotate",
+      "activeSubtitle": "Portrait lock",
+      "supportsLongPress": false,
+      "description": "Lock DC1 orientation to portrait or allow auto-rotation."
+    },
+    {
+      "id": "sys_airplane",
+      "settingKey": "airplane",
+      "label": "Airplane",
+      "icon": "airplane",
+      "defaultActive": false,
+      "defaultSubtitle": "Radios active",
+      "activeSubtitle": "Offline",
+      "supportsLongPress": true,
+      "description": "Disable all wireless radios for deep offline focus."
+    }
+  ],
+  "apps": {
+    "zoom": {
+      "id": "zoom",
+      "name": "Zoom",
+      "packageName": "us.zoom.videomeetings",
+      "category": "Video Conferencing",
+      "icon": "video",
+      "accentTag": "In Call · Coach Rachel",
+      "aiPromptChips": [
+        "Thick 64dp studio light ring for night calls",
+        "15 min coaching pace bar at top",
+        "Floating action-item pad for Rachel"
+      ],
+      "defaults": [
+        {
+          "id": "zoom_light_ring",
+          "label": "Light Ring",
+          "subtitle": "Face fill · 36dp",
+          "icon": "light_ring",
+          "description": "Draws a pure-white (#FFFFFF) illumination ring around all 4 edges with touch-passthrough and frontlight boost so Coach Rachel can clearly see your face on night calls.",
+          "featured": true,
+          "toggleable": true,
+          "defaultActive": false,
+          "shim": {
+            "type": "light_ring",
+            "androidSurface": "overlay_window",
+            "touchPassthrough": true,
+            "config": {
+              "thicknessDp": 36,
+              "minThicknessDp": 16,
+              "maxThicknessDp": 96,
+              "innerCornerRadiusDp": 24,
+              "innerFeatherDp": 6,
+              "archCutoutDp": 84,
+              "edgeMultipliers": { "top": 1.35, "right": 1.0, "bottom": 0.45, "left": 1.0 },
+              "color": "#FFFFFF",
+              "opacity": 1.0,
+              "boostBrightness": true,
+              "targetBrightness": 1.0,
+              "preferPaperWhiteFrontlight": true,
+              "amberRateTarget": 256,
+              "restoreOnDisable": true,
+              "adjustableControls": ["thicknessDp", "innerFeatherDp", "targetBrightness", "amberRateTarget"]
+            }
+          }
+        },
+        {
+          "id": "zoom_privacy_guard",
+          "label": "Privacy Guard",
+          "subtitle": "Cam/mic veil",
+          "icon": "shield",
+          "description": "Drops a calm Sol:OS privacy curtain over the call canvas with instant away indicator when stepping away or sharing nearby.",
+          "toggleable": true,
+          "defaultActive": false,
+          "shim": {
+            "type": "focus_mask",
+            "androidSurface": "overlay_window",
+            "touchPassthrough": false,
+            "config": {
+              "maskKind": "privacy_curtain",
+              "color": "#F7F7F7",
+              "opacity": 0.94,
+              "headline": "Privacy Guard Active",
+              "subtext": "Tap dismiss to return to your Zoom call",
+              "maskRegion": "full",
+              "draggable": false,
+              "touchPassthrough": false
+            }
+          }
+        },
+        {
+          "id": "zoom_audio_only",
+          "label": "Audio-Only",
+          "subtitle": "Calm voice call",
+          "icon": "headphones",
+          "description": "Enables Quiet DND, dims screen brightness to calm reading level, and softens visual video noise for voice-first calls.",
+          "toggleable": true,
+          "defaultActive": false,
+          "shim": {
+            "type": "automation",
+            "androidSurface": "service_macro",
+            "touchPassthrough": true,
+            "config": {
+              "summaryBadge": "Voice-First",
+              "rollbackOnDisable": true,
+              "steps": [
+                { "op": "set_system_setting", "params": { "key": "quiet", "value": true } },
+                { "op": "set_display", "params": { "brightness": 0.35, "warmth": 0.7 } },
+                {
+                  "op": "activate_shim",
+                  "params": {
+                    "shimType": "focus_mask",
+                    "config": {
+                      "maskKind": "dim_veil",
+                      "color": "#1A1A1A",
+                      "opacity": 0.45,
+                      "maskRegion": "full",
+                      "touchPassthrough": true
+                    }
+                  }
+                }
+              ]
+            }
+          }
+        },
+        {
+          "id": "zoom_meeting_notes",
+          "label": "Meeting Notes",
+          "subtitle": "Slide-over pad",
+          "icon": "note_pad",
+          "description": "Opens a calm Sol:OS floating scratchpad with one-tap timestamped coaching bullets right over Zoom.",
+          "toggleable": true,
+          "defaultActive": false,
+          "shim": {
+            "type": "floating_drawer",
+            "androidSurface": "overlay_sheet",
+            "touchPassthrough": false,
+            "config": {
+              "drawerKind": "meeting_notes",
+              "title": "Zoom Session Notes",
+              "placeholder": "Jot coaching takeaways or next actions...",
+              "presets": [
+                "[Action] Follow up with Rachel",
+                "[Insight] Key reflection from call",
+                "[Decision] Confirmed next milestone"
+              ],
+              "persistKey": "notes_zoom_session",
+              "allowDraw": false
+            }
+          }
+        },
+        {
+          "id": "zoom_call_pace",
+          "label": "Call Pace Bar",
+          "subtitle": "45m countdown",
+          "icon": "timer",
+          "description": "Pins a sleek top HUD bar tracking elapsed call time and remaining session minutes with a gentle 5-minute wrap cue.",
+          "toggleable": true,
+          "defaultActive": false,
+          "shim": {
+            "type": "overlay_bar",
+            "androidSurface": "overlay_pill",
+            "touchPassthrough": false,
+            "config": {
+              "position": "top_pill",
+              "mode": "call_timer",
+              "durationMinutes": 45,
+              "warnRemainingMinutes": 5,
+              "labelPrefix": "Call Pace",
+              "showControls": true
+            }
+          }
+        },
+        {
+          "id": "zoom_recap_bookmark",
+          "label": "Recap Mark",
+          "subtitle": "Pin timestamp",
+          "icon": "bookmark",
+          "description": "Drops a timestamped moment marker into your session notes log with a single tap so you can revisit key parts later.",
+          "toggleable": false,
+          "defaultActive": false,
+          "shim": {
+            "type": "quick_action",
+            "androidSurface": "action_dispatch",
+            "touchPassthrough": true,
+            "config": {
+              "actionKind": "timestamp_bookmark",
+              "persistKey": "notes_zoom_session",
+              "prefix": "Recap Bookmark",
+              "feedbackToast": "Timestamped moment saved to Zoom Notes"
+            }
+          }
+        }
+      ],
+      "alternates": [
+        {
+          "id": "zoom_warm_softbox",
+          "label": "Warm Softbox",
+          "subtitle": "64dp wide ring",
+          "icon": "sun_ring",
+          "description": "Extra-wide 64dp illumination border with gentle warm amber balance for close-up evening calls.",
+          "toggleable": true,
+          "defaultActive": false,
+          "shim": {
+            "type": "light_ring",
+            "androidSurface": "overlay_window",
+            "touchPassthrough": true,
+            "config": {
+              "thicknessDp": 64,
+              "minThicknessDp": 24,
+              "maxThicknessDp": 112,
+              "innerCornerRadiusDp": 32,
+              "innerFeatherDp": 14,
+              "archCutoutDp": 84,
+              "edgeMultipliers": { "top": 1.3, "right": 1.0, "bottom": 0.45, "left": 1.0 },
+              "color": "#FFFFFF",
+              "opacity": 0.96,
+              "boostBrightness": true,
+              "targetBrightness": 0.92,
+              "preferPaperWhiteFrontlight": false,
+              "amberRateTarget": 340,
+              "restoreOnDisable": true,
+              "adjustableControls": ["thicknessDp", "targetBrightness", "amberRateTarget"]
+            }
+          }
+        },
+        {
+          "id": "zoom_hide_self_view",
+          "label": "Hide Self-View",
+          "subtitle": "Mask corner",
+          "icon": "eye_off",
+          "description": "Covers the bottom-right self-view tile with a calm paper card to eliminate video self-monitoring fatigue.",
+          "toggleable": true,
+          "defaultActive": false,
+          "shim": {
+            "type": "focus_mask",
+            "androidSurface": "overlay_window",
+            "touchPassthrough": true,
+            "config": {
+              "maskKind": "hide_self_view",
+              "color": "#F7F7F7",
+              "opacity": 1.0,
+              "maskRegion": "bottom_right_pip",
+              "headline": "Self-View Masked",
+              "draggable": false,
+              "touchPassthrough": true
+            }
+          }
+        },
+        {
+          "id": "zoom_quick_followup",
+          "label": "Follow-Up Pad",
+          "subtitle": "Post-call tasks",
+          "icon": "send",
+          "description": "Capture follow-up tasks and messages to send right after the Zoom call wraps.",
+          "toggleable": true,
+          "defaultActive": false,
+          "shim": {
+            "type": "floating_drawer",
+            "androidSurface": "overlay_sheet",
+            "touchPassthrough": false,
+            "config": {
+              "drawerKind": "quick_task",
+              "title": "Post-Call Follow-Ups",
+              "placeholder": "Send summary to Rachel, schedule next session...",
+              "presets": [
+                "Email recap notes",
+                "Book next coaching slot",
+                "Share doc link"
+              ],
+              "persistKey": "notes_zoom_followup",
+              "allowDraw": false
+            }
+          }
+        },
+        {
+          "id": "zoom_step_away",
+          "label": "BRB 3 Min",
+          "subtitle": "Veil + timer",
+          "icon": "pause_circle",
+          "description": "Shows a brief away curtain and starts a 3-minute return timer.",
+          "toggleable": true,
+          "defaultActive": false,
+          "shim": {
+            "type": "automation",
+            "androidSurface": "service_macro",
+            "touchPassthrough": true,
+            "config": {
+              "summaryBadge": "Away 3m",
+              "rollbackOnDisable": true,
+              "steps": [
+                {
+                  "op": "activate_shim",
+                  "params": {
+                    "shimType": "overlay_bar",
+                    "config": {
+                      "position": "top_pill",
+                      "mode": "pomodoro",
+                      "durationMinutes": 3,
+                      "labelPrefix": "Back in",
+                      "showControls": true
+                    }
+                  }
+                },
+                { "op": "toast", "params": { "message": "3-minute BRB timer started" } }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "todoist": {
+      "id": "todoist",
+      "name": "Todoist",
+      "packageName": "com.todoist",
+      "category": "Tasks",
+      "icon": "check_circle",
+      "accentTag": "Today · 5 Tasks",
+      "aiPromptChips": [
+        "Stylus ink checklist with diagram OCR",
+        "25 min pomodoro focus bar",
+        "Blinder hiding tasks below top 3"
+      ],
+      "defaults": [
+        {
+          "id": "todoist-ink-checklist",
+          "label": "Ink Checklist",
+          "subtitle": "Stylus OCR + draw",
+          "icon": "edit",
+          "description": "Opens a calm lined Sol:OS Wacom EMR stylus notebook modal over Todoist. Handwrite tasks and sketch diagrams; Convert & Send runs OCR and automatically crops & attaches each diagram PNG to the spatially closest Todoist task.",
+          "featured": true,
+          "toggleable": true,
+          "defaultActive": false,
+          "shim": {
+            "type": "ink_checklist_modal",
+            "androidSurface": "overlay_sheet",
+            "touchPassthrough": false,
+            "config": {
+              "title": "Todoist Ink Checklist",
+              "paperStyle": "lined_checklist",
+              "lineSpacingDp": 38,
+              "palmRejection": true,
+              "enablePressureWidth": true,
+              "autoAttachDiagrams": true,
+              "ocrMode": "hybrid",
+              "targetPackage": "com.todoist",
+              "persistKey": "todoist_ink_checklist_outbox"
+            }
+          }
+        },
+        {
+          "id": "todoist_focus_sprint",
+          "label": "Focus Sprint",
+          "subtitle": "25m Pomodoro",
+          "icon": "timer",
+          "description": "Docks a calm 25-minute Pomodoro timer pill above your task list to lock onto one task at a time.",
+          "toggleable": true,
+          "defaultActive": false,
+          "shim": {
+            "type": "overlay_bar",
+            "androidSurface": "overlay_pill",
+            "touchPassthrough": false,
+            "config": {
+              "position": "top_pill",
+              "mode": "pomodoro",
+              "durationMinutes": 25,
+              "labelPrefix": "Sprint",
+              "showControls": true
+            }
+          }
+        },
+        {
+          "id": "todoist_voice_inbox",
+          "label": "Voice Inbox",
+          "subtitle": "Speak a task",
+          "icon": "mic",
+          "description": "Triggers rapid voice-to-text capture straight into your Todoist Inbox.",
+          "toggleable": false,
+          "defaultActive": false,
+          "shim": {
+            "type": "quick_action",
+            "androidSurface": "action_dispatch",
+            "touchPassthrough": true,
+            "config": {
+              "actionKind": "voice_capture",
+              "intentAction": "android.speech.action.RECOGNIZE_SPEECH",
+              "feedbackToast": "Listening for new Todoist task..."
+            }
+          }
+        },
+        {
+          "id": "todoist_top3_blinder",
+          "label": "Top-3 Blinder",
+          "subtitle": "Hide backlog",
+          "icon": "layers",
+          "description": "Softly masks the bottom half of your task list so only your top 3 priorities remain visible.",
+          "toggleable": true,
+          "defaultActive": false,
+          "shim": {
+            "type": "focus_mask",
+            "androidSurface": "overlay_window",
+            "touchPassthrough": true,
+            "config": {
+              "maskKind": "distraction_blinder",
+              "color": "#F7F7F7",
+              "opacity": 0.92,
+              "maskRegion": "bottom_half",
+              "headline": "Focus on Top 3 First",
+              "draggable": true,
+              "touchPassthrough": true
+            }
+          }
+        },
+        {
+          "id": "todoist_today_triage",
+          "label": "Morning Triage",
+          "subtitle": "Quiet + 10m",
+          "icon": "sparkles",
+          "description": "Enables Quiet DND, opens the Top-3 Blinder, and starts a crisp 10-minute planning sprint.",
+          "toggleable": true,
+          "defaultActive": false,
+          "shim": {
+            "type": "automation",
+            "androidSurface": "service_macro",
+            "touchPassthrough": true,
+            "config": {
+              "summaryBadge": "Triage 10m",
+              "rollbackOnDisable": true,
+              "steps": [
+                { "op": "set_system_setting", "params": { "key": "quiet", "value": true } },
+                {
+                  "op": "activate_shim",
+                  "params": {
+                    "shimType": "focus_mask",
+                    "config": {
+                      "maskKind": "distraction_blinder",
+                      "color": "#F7F7F7",
+                      "opacity": 0.92,
+                      "maskRegion": "bottom_half",
+                      "headline": "Focus on Top 3 First",
+                      "draggable": true,
+                      "touchPassthrough": true
+                    }
+                  }
+                },
+                {
+                  "op": "activate_shim",
+                  "params": {
+                    "shimType": "overlay_bar",
+                    "config": {
+                      "position": "top_pill",
+                      "mode": "pomodoro",
+                      "durationMinutes": 10,
+                      "labelPrefix": "Triage",
+                      "showControls": true
+                    }
+                  }
+                }
+              ]
+            }
+          }
+        },
+        {
+          "id": "todoist_jump_today",
+          "label": "Jump Today",
+          "subtitle": "Today filter",
+          "icon": "target",
+          "description": "Deep-links straight to the Todoist Today view (`todoist://today`).",
+          "toggleable": false,
+          "defaultActive": false,
+          "shim": {
+            "type": "quick_action",
+            "androidSurface": "action_dispatch",
+            "touchPassthrough": true,
+            "config": {
+              "actionKind": "android_intent",
+              "intentAction": "android.intent.action.VIEW",
+              "intentUri": "todoist://today",
+              "feedbackToast": "Opened Todoist Today view"
+            }
+          }
+        }
+      ],
+      "alternates": [
+        {
+          "id": "todoist_quick_capture",
+          "label": "Quick Capture",
+          "subtitle": "Add task fast",
+          "icon": "plus_square",
+          "description": "Slide-over task entry drawer with priority and due-date chips so thoughts land in Todoist in 3 seconds.",
+          "toggleable": true,
+          "defaultActive": false,
+          "shim": {
+            "type": "floating_drawer",
+            "androidSurface": "overlay_sheet",
+            "touchPassthrough": false,
+            "config": {
+              "drawerKind": "quick_task",
+              "title": "Todoist Quick Capture",
+              "placeholder": "e.g. Prep coaching questions tomorrow 7pm p1",
+              "presets": [
+                "p1 Today · ",
+                "Tomorrow 9am · ",
+                "#Personal · "
+              ],
+              "persistKey": "todoist_inbox_drafts",
+              "allowDraw": false
+            }
+          }
+        },
+        {
+          "id": "todoist_standup_pad",
+          "label": "Standup Pad",
+          "subtitle": "Done / Next",
+          "icon": "list",
+          "description": "Structured 3-line reflection drawer for daily planning.",
+          "toggleable": true,
+          "defaultActive": false,
+          "shim": {
+            "type": "floating_drawer",
+            "androidSurface": "overlay_sheet",
+            "touchPassthrough": false,
+            "config": {
+              "drawerKind": "meeting_notes",
+              "title": "Daily Standup Check-In",
+              "placeholder": "1. Completed yesterday  2. Top priority today  3. Blocker",
+              "presets": ["Done: ", "Next: ", "Blocked: "],
+              "persistKey": "todoist_standup",
+              "allowDraw": false
+            }
+          }
+        },
+        {
+          "id": "todoist_evening_rollover",
+          "label": "Evening Wrap",
+          "subtitle": "Warm + review",
+          "icon": "sunset",
+          "description": "Shifts DC1 frontlight to warm amber and starts a 5-minute overdue task rollover check.",
+          "toggleable": true,
+          "defaultActive": false,
+          "shim": {
+            "type": "automation",
+            "androidSurface": "service_macro",
+            "touchPassthrough": true,
+            "config": {
+              "summaryBadge": "Evening Wrap",
+              "rollbackOnDisable": true,
+              "steps": [
+                { "op": "set_display", "params": { "brightness": 0.45, "warmth": 0.9 } },
+                {
+                  "op": "activate_shim",
+                  "params": {
+                    "shimType": "overlay_bar",
+                    "config": {
+                      "position": "top_pill",
+                      "mode": "pomodoro",
+                      "durationMinutes": 5,
+                      "labelPrefix": "Rollover",
+                      "showControls": true
+                    }
+                  }
+                }
+              ]
+            }
+          }
+        },
+        {
+          "id": "todoist_deadline_bar",
+          "label": "Deadline Bar",
+          "subtitle": "60m countdown",
+          "icon": "clock",
+          "description": "Pinned 60-minute countdown strip for hard delivery windows.",
+          "toggleable": true,
+          "defaultActive": false,
+          "shim": {
+            "type": "overlay_bar",
+            "androidSurface": "overlay_pill",
+            "touchPassthrough": false,
+            "config": {
+              "position": "top_pill",
+              "mode": "meeting_countdown",
+              "durationMinutes": 60,
+              "labelPrefix": "Deadline",
+              "showControls": true
+            }
+          }
+        }
+      ]
+    },
+    "calendar": {
+      "id": "calendar",
+      "name": "Calendar",
+      "packageName": "com.google.android.calendar",
+      "category": "Schedule",
+      "icon": "calendar",
+      "accentTag": "Next in 12m · Rachel",
+      "aiPromptChips": [
+        "Countdown pill to next meeting",
+        "45 min timeblock focus lock",
+        "Quick agenda drawer for today"
+      ],
+      "defaults": [
+        {
+          "id": "cal_next_up",
+          "label": "Next-Up Pill",
+          "subtitle": "12m to Rachel",
+          "icon": "clock",
+          "description": "Floating top countdown strip showing your next calendar event and quick join cue.",
+          "featured": true,
+          "toggleable": true,
+          "defaultActive": false,
+          "shim": {
+            "type": "overlay_bar",
+            "androidSurface": "overlay_pill",
+            "touchPassthrough": false,
+            "config": {
+              "position": "top_pill",
+              "mode": "meeting_countdown",
+              "durationMinutes": 12,
+              "labelPrefix": "Next · Coaching w/ Rachel",
+              "showControls": true
+            }
+          }
+        },
+        {
+          "id": "cal_quick_event",
+          "label": "Quick Event",
+          "subtitle": "Natural entry",
+          "icon": "plus_square",
+          "description": "Fast natural-language event drawer (`\"Lunch w/ Sam Thu 12:30pm\"`) without leaving your current view.",
+          "toggleable": true,
+          "defaultActive": false,
+          "shim": {
+            "type": "floating_drawer",
+            "androidSurface": "overlay_sheet",
+            "touchPassthrough": false,
+            "config": {
+              "drawerKind": "agenda_peek",
+              "title": "Quick Schedule Event",
+              "placeholder": "e.g. Deep Work Block tomorrow 9-11am",
+              "presets": [
+                "30m Sync · Tomorrow 10:00",
+                "60m Deep Work · Today 2:00",
+                "45m Coaching · Next Tue 8:00pm"
+              ],
+              "persistKey": "calendar_quick_events",
+              "allowDraw": false
+            }
+          }
+        },
+        {
+          "id": "cal_timeblock_lock",
+          "label": "Timeblock Lock",
+          "subtitle": "Quiet + 50m",
+          "icon": "lock",
+          "description": "Activates Quiet DND and locks a 50-minute focus block matching your calendar slot.",
+          "toggleable": true,
+          "defaultActive": false,
+          "shim": {
+            "type": "automation",
+            "androidSurface": "service_macro",
+            "touchPassthrough": true,
+            "config": {
+              "summaryBadge": "Timeblock 50m",
+              "rollbackOnDisable": true,
+              "steps": [
+                { "op": "set_system_setting", "params": { "key": "quiet", "value": true } },
+                {
+                  "op": "activate_shim",
+                  "params": {
+                    "shimType": "overlay_bar",
+                    "config": {
+                      "position": "top_pill",
+                      "mode": "pomodoro",
+                      "durationMinutes": 50,
+                      "labelPrefix": "Timeblock",
+                      "showControls": true
+                    }
+                  }
+                }
+              ]
+            }
+          }
+        },
+        {
+          "id": "cal_agenda_peek",
+          "label": "Day Agenda",
+          "subtitle": "Clean schedule",
+          "icon": "list",
+          "description": "Displays a crisp monochrome paper list of today's remaining blocks and free slots.",
+          "toggleable": true,
+          "defaultActive": false,
+          "shim": {
+            "type": "floating_drawer",
+            "androidSurface": "overlay_sheet",
+            "touchPassthrough": false,
+            "config": {
+              "drawerKind": "agenda_peek",
+              "title": "Today's Agenda",
+              "placeholder": "Add a quick schedule note...",
+              "presets": [
+                "09:00 · Deep Design Review (60m)",
+                "13:30 · Open Focus Window (90m)",
+                "20:00 · Coach Rachel on Zoom (45m)"
+              ],
+              "persistKey": "calendar_agenda_notes",
+              "allowDraw": false
+            }
+          }
+        },
+        {
+          "id": "cal_jump_today",
+          "label": "Jump Today",
+          "subtitle": "Reset to now",
+          "icon": "target",
+          "description": "Snaps Calendar directly back to the current date and hour.",
+          "toggleable": false,
+          "defaultActive": false,
+          "shim": {
+            "type": "quick_action",
+            "androidSurface": "action_dispatch",
+            "touchPassthrough": true,
+            "config": {
+              "actionKind": "android_intent",
+              "intentAction": "android.intent.action.VIEW",
+              "intentUri": "content://com.android.calendar/time/",
+              "feedbackToast": "Calendar snapped to Today"
+            }
+          }
+        },
+        {
+          "id": "cal_buffer_guard",
+          "label": "Buffer Guard",
+          "subtitle": "5m transition",
+          "icon": "bell",
+          "description": "Starts a 5-minute transition buffer strip between back-to-back calls to stretch and hydrate.",
+          "toggleable": true,
+          "defaultActive": false,
+          "shim": {
+            "type": "overlay_bar",
+            "androidSurface": "overlay_pill",
+            "touchPassthrough": false,
+            "config": {
+              "position": "top_pill",
+              "mode": "pomodoro",
+              "durationMinutes": 5,
+              "labelPrefix": "Reset Buffer",
+              "showControls": true
+            }
+          }
+        }
+      ],
+      "alternates": [
+        {
+          "id": "cal_free_slots",
+          "label": "Free Slots",
+          "subtitle": "Copy openings",
+          "icon": "copy",
+          "description": "Lists open 30m/60m windows today ready to copy into an email or message.",
+          "toggleable": true,
+          "defaultActive": false,
+          "shim": {
+            "type": "floating_drawer",
+            "androidSurface": "overlay_sheet",
+            "touchPassthrough": false,
+            "config": {
+              "drawerKind": "inbox_reply_snippets",
+              "title": "Available Windows",
+              "placeholder": "Custom availability note...",
+              "presets": [
+                "Today 1:30–3:00 PM PT",
+                "Tomorrow 10:00–11:30 AM PT",
+                "Thursday 2:00–4:00 PM PT"
+              ],
+              "persistKey": "calendar_free_slots",
+              "allowDraw": false
+            }
+          }
+        },
+        {
+          "id": "cal_meeting_prep",
+          "label": "Meeting Prep",
+          "subtitle": "3-bullet brief",
+          "icon": "note_pad",
+          "description": "Quickly jot 3 agenda points before joining your next call.",
+          "toggleable": true,
+          "defaultActive": false,
+          "shim": {
+            "type": "floating_drawer",
+            "androidSurface": "overlay_sheet",
+            "touchPassthrough": false,
+            "config": {
+              "drawerKind": "meeting_notes",
+              "title": "Next Meeting Prep",
+              "placeholder": "Goal, questions, and desired outcome...",
+              "presets": ["Goal: ", "Ask about: ", "Decision needed: "],
+              "persistKey": "calendar_prep",
+              "allowDraw": false
+            }
+          }
+        },
+        {
+          "id": "cal_quiet_hours_mask",
+          "label": "After-Hours Veil",
+          "subtitle": "Protect night",
+          "icon": "moon_quiet",
+          "description": "Visually dims late-evening calendar slots to protect recovery time.",
+          "toggleable": true,
+          "defaultActive": false,
+          "shim": {
+            "type": "focus_mask",
+            "androidSurface": "overlay_window",
+            "touchPassthrough": true,
+            "config": {
+              "maskKind": "distraction_blinder",
+              "color": "#1A1A1A",
+              "opacity": 0.28,
+              "maskRegion": "bottom_third",
+              "headline": "Protected Evening Hours",
+              "draggable": false,
+              "touchPassthrough": true
+            }
+          }
+        }
+      ]
+    },
+    "email": {
+      "id": "email",
+      "name": "Email",
+      "packageName": "com.google.android.gm",
+      "category": "Communication",
+      "icon": "mail",
+      "accentTag": "Inbox · 3 Unread",
+      "aiPromptChips": [
+        "15 min inbox zero timer bar",
+        "Quick reply snippets drawer",
+        "Reading ruler for long newsletters"
+      ],
+      "defaults": [
+        {
+          "id": "email_quick_replies",
+          "label": "Quick Replies",
+          "subtitle": "1-tap snippets",
+          "icon": "message_square",
+          "description": "Slide-over drawer of crisp, human reply templates ready to tap and copy or insert.",
+          "featured": true,
+          "toggleable": true,
+          "defaultActive": false,
+          "shim": {
+            "type": "floating_drawer",
+            "androidSurface": "overlay_sheet",
+            "touchPassthrough": false,
+            "config": {
+              "drawerKind": "inbox_reply_snippets",
+              "title": "Quick Reply Snippets",
+              "placeholder": "Write a custom reusable snippet...",
+              "presets": [
+                "Got it — will review tonight and follow up.",
+                "Thanks for sending! Let's sync Thursday afternoon.",
+                "Sounds great, confirmed on my calendar."
+              ],
+              "persistKey": "email_reply_snippets",
+              "allowDraw": false
+            }
+          }
+        },
+        {
+          "id": "email_inbox_timer",
+          "label": "Inbox Timer",
+          "subtitle": "15m batch cap",
+          "icon": "timer",
+          "description": "Bounds email checking to a focused 15-minute sprint pill so your inbox doesn't eat the morning.",
+          "toggleable": true,
+          "defaultActive": false,
+          "shim": {
+            "type": "overlay_bar",
+            "androidSurface": "overlay_pill",
+            "touchPassthrough": false,
+            "config": {
+              "position": "top_pill",
+              "mode": "pomodoro",
+              "durationMinutes": 15,
+              "labelPrefix": "Inbox Sprint",
+              "showControls": true
+            }
+          }
+        },
+        {
+          "id": "email_vip_mask",
+          "label": "Thread Focus",
+          "subtitle": "Dim chrome",
+          "icon": "eye",
+          "description": "Softly masks inbox chrome and promo edges so you read and write one message calmly.",
+          "toggleable": true,
+          "defaultActive": false,
+          "shim": {
+            "type": "focus_mask",
+            "androidSurface": "overlay_window",
+            "touchPassthrough": true,
+            "config": {
+              "maskKind": "hide_sidebar",
+              "color": "#F7F7F7",
+              "opacity": 0.88,
+              "maskRegion": "top_and_bottom_chrome",
+              "draggable": false,
+              "touchPassthrough": true
+            }
+          }
+        },
+        {
+          "id": "email_save_task",
+          "label": "Clip to Task",
+          "subtitle": "Send to Todoist",
+          "icon": "check_circle",
+          "description": "Captures the active thread as a follow-up bookmark in your task inbox.",
+          "toggleable": false,
+          "defaultActive": false,
+          "shim": {
+            "type": "quick_action",
+            "androidSurface": "action_dispatch",
+            "touchPassthrough": true,
+            "config": {
+              "actionKind": "clipboard_capture",
+              "persistKey": "todoist_inbox_drafts",
+              "prefix": "Email Follow-Up",
+              "feedbackToast": "Thread clipped to Todoist follow-ups"
+            }
+          }
+        },
+        {
+          "id": "email_compose_now",
+          "label": "Compose Now",
+          "subtitle": "Skip inbox",
+          "icon": "edit",
+          "description": "Opens a clean outbound compose sheet (`mailto:`) without scrolling through unread noise.",
+          "toggleable": false,
+          "defaultActive": false,
+          "shim": {
+            "type": "quick_action",
+            "androidSurface": "action_dispatch",
+            "touchPassthrough": true,
+            "config": {
+              "actionKind": "android_intent",
+              "intentAction": "android.intent.action.SENDTO",
+              "intentUri": "mailto:",
+              "feedbackToast": "Opened distraction-free compose"
+            }
+          }
+        },
+        {
+          "id": "email_batch_digest",
+          "label": "Digest Mode",
+          "subtitle": "Quiet + warm",
+          "icon": "sparkles",
+          "description": "Sets Quiet DND, warm paper reading light, and a 15-minute batch triage bar.",
+          "toggleable": true,
+          "defaultActive": false,
+          "shim": {
+            "type": "automation",
+            "androidSurface": "service_macro",
+            "touchPassthrough": true,
+            "config": {
+              "summaryBadge": "Digest 15m",
+              "rollbackOnDisable": true,
+              "steps": [
+                { "op": "set_system_setting", "params": { "key": "quiet", "value": true } },
+                { "op": "set_display", "params": { "brightness": 0.65, "warmth": 0.6 } },
+                {
+                  "op": "activate_shim",
+                  "params": {
+                    "shimType": "overlay_bar",
+                    "config": {
+                      "position": "top_pill",
+                      "mode": "pomodoro",
+                      "durationMinutes": 15,
+                      "labelPrefix": "Digest",
+                      "showControls": true
+                    }
+                  }
+                }
+              ]
+            }
+          }
+        }
+      ],
+      "alternates": [
+        {
+          "id": "email_reading_ruler",
+          "label": "Newsletter Ruler",
+          "subtitle": "Line focus",
+          "icon": "align_left",
+          "description": "Draggable horizontal reading band for scanning long-form newsletters comfortably.",
+          "toggleable": true,
+          "defaultActive": false,
+          "shim": {
+            "type": "focus_mask",
+            "androidSurface": "overlay_window",
+            "touchPassthrough": true,
+            "config": {
+              "maskKind": "reading_ruler",
+              "color": "#1A1A1A",
+              "opacity": 0.22,
+              "windowHeightDp": 110,
+              "draggable": true,
+              "touchPassthrough": true
+            }
+          }
+        },
+        {
+          "id": "email_draft_pad",
+          "label": "Draft Paper",
+          "subtitle": "Calm composer",
+          "icon": "note_pad",
+          "description": "Compose thoughtful replies on a clean Sol:OS sheet before sending.",
+          "toggleable": true,
+          "defaultActive": false,
+          "shim": {
+            "type": "floating_drawer",
+            "androidSurface": "overlay_sheet",
+            "touchPassthrough": false,
+            "config": {
+              "drawerKind": "meeting_notes",
+              "title": "Calm Email Draft",
+              "placeholder": "Draft your reply without inbox distractions...",
+              "presets": ["Hi Rachel,\n\n", "Key points:\n- ", "Best,\nAnjan"],
+              "persistKey": "email_drafts",
+              "allowDraw": false
+            }
+          }
+        },
+        {
+          "id": "email_followup_48h",
+          "label": "48h Ping",
+          "subtitle": "Log nudge",
+          "icon": "bookmark",
+          "description": "Saves a 48-hour follow-up reminder marker so important threads never slip.",
+          "toggleable": false,
+          "defaultActive": false,
+          "shim": {
+            "type": "quick_action",
+            "androidSurface": "action_dispatch",
+            "touchPassthrough": true,
+            "config": {
+              "actionKind": "timestamp_bookmark",
+              "persistKey": "email_drafts",
+              "prefix": "48h Follow-Up",
+              "feedbackToast": "48-hour follow-up reminder logged"
+            }
+          }
+        }
+      ]
+    },
+    "spotify": {
+      "id": "spotify",
+      "name": "Spotify",
+      "packageName": "com.spotify.music",
+      "category": "Audio",
+      "icon": "music",
+      "accentTag": "Now Playing · Ambient",
+      "aiPromptChips": [
+        "30 min bedtime sleep timer",
+        "Podcast timestamp note catcher",
+        "Night dimmer veil for listening"
+      ],
+      "defaults": [
+        {
+          "id": "spotify_sleep_timer",
+          "label": "Sleep Timer",
+          "subtitle": "30m fadeout",
+          "icon": "moon_quiet",
+          "description": "Starts a 30-minute bedtime listening countdown that pauses playback and eases screen brightness.",
+          "featured": true,
+          "toggleable": true,
+          "defaultActive": false,
+          "shim": {
+            "type": "overlay_bar",
+            "androidSurface": "overlay_pill",
+            "touchPassthrough": false,
+            "config": {
+              "position": "top_pill",
+              "mode": "sleep_timer",
+              "durationMinutes": 30,
+              "labelPrefix": "Sleep Fade",
+              "showControls": true
+            }
+          }
+        },
+        {
+          "id": "spotify_like_track",
+          "label": "Like Track",
+          "subtitle": "Save to Liked",
+          "icon": "heart",
+          "description": "Triggers Spotify's MediaSession favorite action in one tap without unlocking the player UI.",
+          "toggleable": true,
+          "defaultActive": false,
+          "shim": {
+            "type": "quick_action",
+            "androidSurface": "action_dispatch",
+            "touchPassthrough": true,
+            "config": {
+              "actionKind": "media_control",
+              "mediaAction": "toggle_favorite",
+              "activeLabel": "Saved ♥",
+              "feedbackToast": "Track saved to Liked Songs"
+            }
+          }
+        },
+        {
+          "id": "spotify_skip_bar",
+          "label": "Skip ±15s Bar",
+          "subtitle": "Podcast scrub",
+          "icon": "rewind",
+          "description": "Pins large, tactile -15s / Play-Pause / +30s LivePaper audio buttons at the bottom edge.",
+          "toggleable": true,
+          "defaultActive": false,
+          "shim": {
+            "type": "overlay_bar",
+            "androidSurface": "overlay_pill",
+            "touchPassthrough": false,
+            "config": {
+              "position": "bottom_bar",
+              "mode": "podcast_controls",
+              "skipBackSeconds": 15,
+              "skipForwardSeconds": 30,
+              "labelPrefix": "Audio",
+              "showControls": true
+            }
+          }
+        },
+        {
+          "id": "spotify_podcast_notes",
+          "label": "Podcast Notes",
+          "subtitle": "Clip quotes",
+          "icon": "note_pad",
+          "description": "Slide-over quote & idea drawer with one-tap playback timestamps while listening.",
+          "toggleable": true,
+          "defaultActive": false,
+          "shim": {
+            "type": "floating_drawer",
+            "androidSurface": "overlay_sheet",
+            "touchPassthrough": false,
+            "config": {
+              "drawerKind": "quote_clipper",
+              "title": "Podcast & Audio Notes",
+              "placeholder": "Capture a quote or timestamped insight...",
+              "presets": [
+                "[Quote] ",
+                "[Book Mentioned] ",
+                "[Revisit Timestamp] "
+              ],
+              "persistKey": "spotify_podcast_notes",
+              "allowDraw": false
+            }
+          }
+        },
+        {
+          "id": "spotify_focus_audio",
+          "label": "Focus Audio",
+          "subtitle": "Quiet + 45%",
+          "icon": "headphones",
+          "description": "Enables Quiet DND, balances playback volume to 45%, and starts a 45-minute deep work soundtrack session.",
+          "toggleable": true,
+          "defaultActive": false,
+          "shim": {
+            "type": "automation",
+            "androidSurface": "service_macro",
+            "touchPassthrough": true,
+            "config": {
+              "summaryBadge": "Focus Audio",
+              "rollbackOnDisable": true,
+              "steps": [
+                { "op": "set_system_setting", "params": { "key": "quiet", "value": true } },
+                { "op": "set_media_volume", "params": { "percent": 45 } },
+                {
+                  "op": "activate_shim",
+                  "params": {
+                    "shimType": "overlay_bar",
+                    "config": {
+                      "position": "top_pill",
+                      "mode": "pomodoro",
+                      "durationMinutes": 45,
+                      "labelPrefix": "Deep Audio",
+                      "showControls": true
+                    }
+                  }
+                }
+              ]
+            }
+          }
+        },
+        {
+          "id": "spotify_night_dimmer",
+          "label": "Night Dimmer",
+          "subtitle": "Calm audio veil",
+          "icon": "contrast",
+          "description": "Applies a serene dark grayscale veil over album art for late-night listening.",
+          "toggleable": true,
+          "defaultActive": false,
+          "shim": {
+            "type": "focus_mask",
+            "androidSurface": "overlay_window",
+            "touchPassthrough": true,
+            "config": {
+              "maskKind": "dim_veil",
+              "color": "#000000",
+              "opacity": 0.62,
+              "maskRegion": "full",
+              "draggable": false,
+              "touchPassthrough": true
+            }
+          }
+        }
+      ],
+      "alternates": [
+        {
+          "id": "spotify_queue_pad",
+          "label": "Listen Later",
+          "subtitle": "Save recs",
+          "icon": "list",
+          "description": "Jot down album or episode recommendations to queue up later.",
+          "toggleable": true,
+          "defaultActive": false,
+          "shim": {
+            "type": "floating_drawer",
+            "androidSurface": "overlay_sheet",
+            "touchPassthrough": false,
+            "config": {
+              "drawerKind": "queue_dock",
+              "title": "Listen Later List",
+              "placeholder": "Album, artist, or podcast episode...",
+              "presets": ["Podcast: ", "Album: ", "Focus Playlist: "],
+              "persistKey": "spotify_listen_later",
+              "allowDraw": false
+            }
+          }
+        },
+        {
+          "id": "spotify_interval_pill",
+          "label": "Interval Bar",
+          "subtitle": "20m workout",
+          "icon": "timer",
+          "description": "Clean 20-minute movement timer pill docked above Spotify.",
+          "toggleable": true,
+          "defaultActive": false,
+          "shim": {
+            "type": "overlay_bar",
+            "androidSurface": "overlay_pill",
+            "touchPassthrough": false,
+            "config": {
+              "position": "top_pill",
+              "mode": "pomodoro",
+              "durationMinutes": 20,
+              "labelPrefix": "Interval",
+              "showControls": true
+            }
+          }
+        },
+        {
+          "id": "spotify_output_switch",
+          "label": "Audio Output",
+          "subtitle": "Switch speaker",
+          "icon": "bluetooth",
+          "description": "Opens Android Bluetooth / audio output selector immediately.",
+          "toggleable": false,
+          "defaultActive": false,
+          "shim": {
+            "type": "quick_action",
+            "androidSurface": "action_dispatch",
+            "touchPassthrough": true,
+            "config": {
+              "actionKind": "audio_route",
+              "intentAction": "android.settings.BLUETOOTH_SETTINGS",
+              "feedbackToast": "Opened audio output switcher"
+            }
+          }
+        }
+      ]
+    },
+    "kindle": {
+      "id": "kindle",
+      "name": "Kindle",
+      "packageName": "com.amazon.kindle",
+      "category": "Reading",
+      "icon": "book",
+      "accentTag": "Reading · Ch. 4",
+      "aiPromptChips": [
+        "Draggable reading ruler for 2 lines",
+        "Reading pacer at 260 wpm",
+        "Quote clipper drawer for highlights"
+      ],
+      "defaults": [
+        {
+          "id": "kindle_reading_ruler",
+          "label": "Reading Ruler",
+          "subtitle": "Line guide",
+          "icon": "align_left",
+          "description": "Soft grayscale focus band that keeps your eyes locked cleanly on 2–3 lines with smooth 60-120Hz dragging and touch-passthrough.",
+          "featured": true,
+          "toggleable": true,
+          "defaultActive": false,
+          "shim": {
+            "type": "focus_mask",
+            "androidSurface": "overlay_window",
+            "touchPassthrough": true,
+            "config": {
+              "maskKind": "reading_ruler",
+              "color": "#1A1A1A",
+              "opacity": 0.24,
+              "windowHeightDp": 96,
+              "draggable": true,
+              "touchPassthrough": true
+            }
+          }
+        },
+        {
+          "id": "kindle_reading_pacer",
+          "label": "Reading Pacer",
+          "subtitle": "260 WPM · ETA",
+          "icon": "timer",
+          "description": "Minimal top bar tracking active reading time, steady WPM cadence, and chapter finish ETA.",
+          "toggleable": true,
+          "defaultActive": false,
+          "shim": {
+            "type": "overlay_bar",
+            "androidSurface": "overlay_pill",
+            "touchPassthrough": false,
+            "config": {
+              "position": "top_pill",
+              "mode": "reading_pacer",
+              "durationMinutes": 25,
+              "targetWpm": 260,
+              "labelPrefix": "Pacer · 260 WPM",
+              "showControls": true
+            }
+          }
+        },
+        {
+          "id": "kindle_quote_clipper",
+          "label": "Quote Clipper",
+          "subtitle": "Marginalia",
+          "icon": "note_pad",
+          "description": "Slide-over paper card to collect favorite quotes, page numbers, and personal reflections.",
+          "toggleable": true,
+          "defaultActive": false,
+          "shim": {
+            "type": "floating_drawer",
+            "androidSurface": "overlay_sheet",
+            "touchPassthrough": false,
+            "config": {
+              "drawerKind": "quote_clipper",
+              "title": "Kindle Highlights & Marginalia",
+              "placeholder": "Save a quote or thought from this chapter...",
+              "presets": [
+                "\"Quote\" — Ch. 4",
+                "Reflection: ",
+                "Connects to: "
+              ],
+              "persistKey": "kindle_quotes",
+              "allowDraw": false
+            }
+          }
+        },
+        {
+          "id": "kindle_night_paper",
+          "label": "Night Paper",
+          "subtitle": "Pure amber",
+          "icon": "moon_quiet",
+          "description": "Tunes the DC1 frontlight to pure warm amber (511), lowers brightness to 24%, locks rotation, and enables Quiet DND.",
+          "toggleable": true,
+          "defaultActive": false,
+          "shim": {
+            "type": "automation",
+            "androidSurface": "service_macro",
+            "touchPassthrough": true,
+            "config": {
+              "summaryBadge": "Night Paper",
+              "rollbackOnDisable": true,
+              "steps": [
+                { "op": "set_display", "params": { "brightness": 0.24, "warmth": 1.0 } },
+                { "op": "set_system_setting", "params": { "key": "quiet", "value": true } },
+                { "op": "set_system_setting", "params": { "key": "rotation", "value": true } }
+              ]
+            }
+          }
+        },
+        {
+          "id": "kindle_vocab_card",
+          "label": "Vocab Notes",
+          "subtitle": "Word bank",
+          "icon": "book_open",
+          "description": "Quick glossary scratchpad to collect unfamiliar words and concepts to turn into Anki cards later.",
+          "toggleable": true,
+          "defaultActive": false,
+          "shim": {
+            "type": "floating_drawer",
+            "androidSurface": "overlay_sheet",
+            "touchPassthrough": false,
+            "config": {
+              "drawerKind": "card_scratchpad",
+              "title": "Reading Vocabulary Bank",
+              "placeholder": "Term — definition or context sentence...",
+              "presets": ["Term: ", "Send to Anki: "],
+              "persistKey": "kindle_vocab",
+              "allowDraw": false
+            }
+          }
+        },
+        {
+          "id": "kindle_chapter_goal",
+          "label": "Chapter Goal",
+          "subtitle": "20m session",
+          "icon": "target",
+          "description": "Gentle 20-minute distraction-free reading countdown at the top edge.",
+          "toggleable": true,
+          "defaultActive": false,
+          "shim": {
+            "type": "overlay_bar",
+            "androidSurface": "overlay_pill",
+            "touchPassthrough": false,
+            "config": {
+              "position": "top_pill",
+              "mode": "pomodoro",
+              "durationMinutes": 20,
+              "labelPrefix": "Read Goal",
+              "showControls": true
+            }
+          }
+        }
+      ],
+      "alternates": [
+        {
+          "id": "kindle_margin_light",
+          "label": "Margin Glow",
+          "subtitle": "Soft 18dp frame",
+          "icon": "light_ring",
+          "description": "Subtle 18dp pure-white frame border that crisps up page margins in dim ambient light.",
+          "toggleable": true,
+          "defaultActive": false,
+          "shim": {
+            "type": "light_ring",
+            "androidSurface": "overlay_window",
+            "touchPassthrough": true,
+            "config": {
+              "thicknessDp": 18,
+              "minThicknessDp": 10,
+              "maxThicknessDp": 48,
+              "innerCornerRadiusDp": 12,
+              "color": "#FFFFFF",
+              "opacity": 0.72,
+              "boostBrightness": false,
+              "targetBrightness": 0.55,
+              "preferPaperWhiteFrontlight": false,
+              "amberRateTarget": 440,
+              "restoreOnDisable": true,
+              "adjustableControls": ["thicknessDp", "targetBrightness"]
+            }
+          }
+        },
+        {
+          "id": "kindle_page_lock",
+          "label": "Reading Lock",
+          "subtitle": "Quiet + portrait",
+          "icon": "lock",
+          "description": "Locks portrait orientation and silences alerts so page turns stay uninterrupted.",
+          "toggleable": true,
+          "defaultActive": false,
+          "shim": {
+            "type": "automation",
+            "androidSurface": "service_macro",
+            "touchPassthrough": true,
+            "config": {
+              "summaryBadge": "Reading Lock",
+              "rollbackOnDisable": true,
+              "steps": [
+                { "op": "set_system_setting", "params": { "key": "rotation", "value": true } },
+                { "op": "set_system_setting", "params": { "key": "quiet", "value": true } }
+              ]
+            }
+          }
+        },
+        {
+          "id": "kindle_book_summary",
+          "label": "Chapter Log",
+          "subtitle": "Running takeaways",
+          "icon": "list",
+          "description": "Keep a concise bullet per chapter as you finish each section.",
+          "toggleable": true,
+          "defaultActive": false,
+          "shim": {
+            "type": "floating_drawer",
+            "androidSurface": "overlay_sheet",
+            "touchPassthrough": false,
+            "config": {
+              "drawerKind": "meeting_notes",
+              "title": "Chapter Summary Log",
+              "placeholder": "Ch. 4 main thesis in 2 sentences...",
+              "presets": ["Ch. 4: ", "Core Argument: ", "Open Question: "],
+              "persistKey": "kindle_chapter_log",
+              "allowDraw": false
+            }
+          }
+        }
+      ]
+    },
+    "chatgpt": {
+      "id": "chatgpt",
+      "name": "ChatGPT",
+      "packageName": "com.openai.chatgpt",
+      "category": "AI Assistant",
+      "icon": "sparkles",
+      "accentTag": "Active Thread",
+      "aiPromptChips": [
+        "Prompt library drawer for Socratic coaching",
+        "Clean reader mask hiding UI clutter",
+        "20 min research sprint bar"
+      ],
+      "defaults": [
+        {
+          "id": "chatgpt_prompt_snippets",
+          "label": "Prompt Kit",
+          "subtitle": "Saved prompts",
+          "icon": "sparkles",
+          "description": "One-tap slide-over library of your best thinking, writing, and Socratic coaching prompts.",
+          "featured": true,
+          "toggleable": true,
+          "defaultActive": false,
+          "shim": {
+            "type": "floating_drawer",
+            "androidSurface": "overlay_sheet",
+            "touchPassthrough": false,
+            "config": {
+              "drawerKind": "prompt_templates",
+              "title": "Prompt Template Kit",
+              "placeholder": "Add a custom prompt template...",
+              "presets": [
+                "Challenge my assumptions in 3 sharp questions.",
+                "Distill the above into 5 crisp bullet takeaways.",
+                "Act as an executive coach — what am I avoiding?"
+              ],
+              "persistKey": "chatgpt_prompts",
+              "allowDraw": false
+            }
+          }
+        },
+        {
+          "id": "chatgpt_voice_session",
+          "label": "Voice Mode",
+          "subtitle": "Talk hands-free",
+          "icon": "mic",
+          "description": "Triggers an instant voice conversation handoff for thinking out loud.",
+          "toggleable": false,
+          "defaultActive": false,
+          "shim": {
+            "type": "quick_action",
+            "androidSurface": "action_dispatch",
+            "touchPassthrough": true,
+            "config": {
+              "actionKind": "voice_capture",
+              "intentAction": "android.intent.action.VOICE_COMMAND",
+              "feedbackToast": "Starting hands-free ChatGPT voice session"
+            }
+          }
+        },
+        {
+          "id": "chatgpt_response_clipper",
+          "label": "Clip Answer",
+          "subtitle": "Save to notes",
+          "icon": "bookmark",
+          "description": "Opens a calm Sol:OS research clipper to save the best parts of a thread with tags.",
+          "toggleable": true,
+          "defaultActive": false,
+          "shim": {
+            "type": "floating_drawer",
+            "androidSurface": "overlay_sheet",
+            "touchPassthrough": false,
+            "config": {
+              "drawerKind": "quote_clipper",
+              "title": "Clipped AI Insights",
+              "placeholder": "Paste or summarize the keeper insight...",
+              "presets": ["#Architecture · ", "#Writing · ", "#Decision · "],
+              "persistKey": "chatgpt_clips",
+              "allowDraw": false
+            }
+          }
+        },
+        {
+          "id": "chatgpt_deep_think",
+          "label": "Deep Think",
+          "subtitle": "Quiet + 20m",
+          "icon": "lock",
+          "description": "Silences notifications and starts a 20-minute structured inquiry sprint.",
+          "toggleable": true,
+          "defaultActive": false,
+          "shim": {
+            "type": "automation",
+            "androidSurface": "service_macro",
+            "touchPassthrough": true,
+            "config": {
+              "summaryBadge": "Deep Think",
+              "rollbackOnDisable": true,
+              "steps": [
+                { "op": "set_system_setting", "params": { "key": "quiet", "value": true } },
+                {
+                  "op": "activate_shim",
+                  "params": {
+                    "shimType": "overlay_bar",
+                    "config": {
+                      "position": "top_pill",
+                      "mode": "pomodoro",
+                      "durationMinutes": 20,
+                      "labelPrefix": "Deep Think",
+                      "showControls": true
+                    }
+                  }
+                }
+              ]
+            }
+          }
+        },
+        {
+          "id": "chatgpt_session_bar",
+          "label": "Session Bar",
+          "subtitle": "Timebox chat",
+          "icon": "timer",
+          "description": "Keeps AI research bounded with a subtle 15-minute top timer pill.",
+          "toggleable": true,
+          "defaultActive": false,
+          "shim": {
+            "type": "overlay_bar",
+            "androidSurface": "overlay_pill",
+            "touchPassthrough": false,
+            "config": {
+              "position": "top_pill",
+              "mode": "pomodoro",
+              "durationMinutes": 15,
+              "labelPrefix": "AI Timebox",
+              "showControls": true
+            }
+          }
+        },
+        {
+          "id": "chatgpt_clean_reader",
+          "label": "Reader Mask",
+          "subtitle": "Focus essay",
+          "icon": "align_left",
+          "description": "Masks top/bottom composer chrome while reading long responses on LivePaper.",
+          "toggleable": true,
+          "defaultActive": false,
+          "shim": {
+            "type": "focus_mask",
+            "androidSurface": "overlay_window",
+            "touchPassthrough": true,
+            "config": {
+              "maskKind": "hide_sidebar",
+              "color": "#FFFFFF",
+              "opacity": 0.9,
+              "maskRegion": "top_and_bottom_chrome",
+              "draggable": false,
+              "touchPassthrough": true
+            }
+          }
+        }
+      ],
+      "alternates": [
+        {
+          "id": "chatgpt_context_blocks",
+          "label": "Context Bank",
+          "subtitle": "Bio & specs",
+          "icon": "copy",
+          "description": "Reusable background context snippets (hardware rules, writing voice, project specs).",
+          "toggleable": true,
+          "defaultActive": false,
+          "shim": {
+            "type": "floating_drawer",
+            "androidSurface": "overlay_sheet",
+            "touchPassthrough": false,
+            "config": {
+              "drawerKind": "prompt_templates",
+              "title": "Reusable Context Blocks",
+              "placeholder": "Store recurring project or persona context...",
+              "presets": [
+                "Context: Designing for Daylight DC1 LivePaper (60-120Hz reflective LCD, 8-bit grayscale).",
+                "Tone: Calm, concise, first-principles."
+              ],
+              "persistKey": "chatgpt_context_bank",
+              "allowDraw": false
+            }
+          }
+        },
+        {
+          "id": "chatgpt_brainstorm_10",
+          "label": "10m Jam",
+          "subtitle": "Idea sprint",
+          "icon": "clock",
+          "description": "Fast 10-minute divergent brainstorming countdown pill.",
+          "toggleable": true,
+          "defaultActive": false,
+          "shim": {
+            "type": "overlay_bar",
+            "androidSurface": "overlay_pill",
+            "touchPassthrough": false,
+            "config": {
+              "position": "top_pill",
+              "mode": "pomodoro",
+              "durationMinutes": 10,
+              "labelPrefix": "Brainstorm",
+              "showControls": true
+            }
+          }
+        },
+        {
+          "id": "chatgpt_share_email",
+          "label": "Send Summary",
+          "subtitle": "Share via mail",
+          "icon": "send",
+          "description": "Dispatches an Android share intent to email your clipped thread summary.",
+          "toggleable": false,
+          "defaultActive": false,
+          "shim": {
+            "type": "quick_action",
+            "androidSurface": "action_dispatch",
+            "touchPassthrough": true,
+            "config": {
+              "actionKind": "android_intent",
+              "intentAction": "android.intent.action.SEND",
+              "feedbackToast": "Opened share sheet for AI summary"
+            }
+          }
+        }
+      ]
+    },
+    "anki": {
+      "id": "anki",
+      "name": "Anki",
+      "packageName": "com.ichi2.anki",
+      "category": "Spaced Repetition",
+      "icon": "layers",
+      "accentTag": "Due · 42 Cards",
+      "aiPromptChips": [
+        "8s per card review pace bar",
+        "Bottom answer occlusion mask",
+        "Recall scratchpad for writing answers"
+      ],
+      "defaults": [
+        {
+          "id": "anki_card_pace",
+          "label": "Card Pace Bar",
+          "subtitle": "8s / card · ETA",
+          "icon": "timer",
+          "description": "Live spaced-repetition pacer bar tracking seconds per card and estimated deck completion time.",
+          "featured": true,
+          "toggleable": true,
+          "defaultActive": false,
+          "shim": {
+            "type": "overlay_bar",
+            "androidSurface": "overlay_pill",
+            "touchPassthrough": false,
+            "config": {
+              "position": "top_pill",
+              "mode": "card_pace",
+              "durationMinutes": 12,
+              "targetSecondsPerCard": 8,
+              "cardsRemaining": 42,
+              "labelPrefix": "Anki Pace · 8s/card",
+              "showControls": true
+            }
+          }
+        },
+        {
+          "id": "anki_scratchpad",
+          "label": "Recall Pad",
+          "subtitle": "Write before flip",
+          "icon": "edit",
+          "description": "Slide-over active-recall scratchpad to write equations, vocab, or Kanji before revealing the back of the card.",
+          "toggleable": true,
+          "defaultActive": false,
+          "shim": {
+            "type": "floating_drawer",
+            "androidSurface": "overlay_sheet",
+            "touchPassthrough": false,
+            "config": {
+              "drawerKind": "card_scratchpad",
+              "title": "Active Recall Scratchpad",
+              "placeholder": "Type or sketch your answer before flipping...",
+              "presets": ["Recall: ", "Hard — review: ", "Mnemonic: "],
+              "persistKey": "anki_scratchpad",
+              "allowDraw": true,
+              "allowStylusInk": true
+            }
+          }
+        },
+        {
+          "id": "anki_answer_mask",
+          "label": "Answer Veil",
+          "subtitle": "Occlude hints",
+          "icon": "eye_off",
+          "description": "Covers the lower card region with a paper occlusion veil until you're ready to test recall.",
+          "toggleable": true,
+          "defaultActive": false,
+          "shim": {
+            "type": "focus_mask",
+            "androidSurface": "overlay_window",
+            "touchPassthrough": true,
+            "config": {
+              "maskKind": "answer_reveal_mask",
+              "color": "#F5F5F5",
+              "opacity": 0.96,
+              "maskRegion": "bottom_half",
+              "headline": "Recall Answer · Toggle Off to Reveal",
+              "draggable": true,
+              "touchPassthrough": true
+            }
+          }
+        },
+        {
+          "id": "anki_study_lock",
+          "label": "Study Lock",
+          "subtitle": "Quiet + 15m",
+          "icon": "lock",
+          "description": "Turns on Quiet DND, locks portrait orientation, and launches a 15-minute uninterrupted review sprint.",
+          "toggleable": true,
+          "defaultActive": false,
+          "shim": {
+            "type": "automation",
+            "androidSurface": "service_macro",
+            "touchPassthrough": true,
+            "config": {
+              "summaryBadge": "Study Lock",
+              "rollbackOnDisable": true,
+              "steps": [
+                { "op": "set_system_setting", "params": { "key": "quiet", "value": true } },
+                { "op": "set_system_setting", "params": { "key": "rotation", "value": true } },
+                {
+                  "op": "activate_shim",
+                  "params": {
+                    "shimType": "overlay_bar",
+                    "config": {
+                      "position": "top_pill",
+                      "mode": "card_pace",
+                      "durationMinutes": 15,
+                      "targetSecondsPerCard": 8,
+                      "cardsRemaining": 42,
+                      "labelPrefix": "Study Sprint",
+                      "showControls": true
+                    }
+                  }
+                }
+              ]
+            }
+          }
+        },
+        {
+          "id": "anki_leech_notes",
+          "label": "Leech Notes",
+          "subtitle": "Fix hard cards",
+          "icon": "note_pad",
+          "description": "Log confusing leech cards and fresh mnemonics during review without breaking flow.",
+          "toggleable": true,
+          "defaultActive": false,
+          "shim": {
+            "type": "floating_drawer",
+            "androidSurface": "overlay_sheet",
+            "touchPassthrough": false,
+            "config": {
+              "drawerKind": "meeting_notes",
+              "title": "Leech & Mnemonic Queue",
+              "placeholder": "Card front + better mnemonic to edit later...",
+              "presets": ["Split card: ", "Mnemonic: ", "Add example: "],
+              "persistKey": "anki_leeches",
+              "allowDraw": false
+            }
+          }
+        },
+        {
+          "id": "anki_daily_goal",
+          "label": "Streak Goal",
+          "subtitle": "42 / 50 due",
+          "icon": "target",
+          "description": "Compact streak progress pill showing today's review goal completion.",
+          "toggleable": true,
+          "defaultActive": false,
+          "shim": {
+            "type": "overlay_bar",
+            "androidSurface": "overlay_pill",
+            "touchPassthrough": false,
+            "config": {
+              "position": "bottom_bar",
+              "mode": "daily_goal",
+              "durationMinutes": 10,
+              "cardsDone": 8,
+              "cardsTarget": 50,
+              "labelPrefix": "Daily Goal · 8/50",
+              "showControls": true
+            }
+          }
+        }
+      ],
+      "alternates": [
+        {
+          "id": "anki_pomodoro_20",
+          "label": "Study 20/5",
+          "subtitle": "Interval bar",
+          "icon": "clock",
+          "description": "20-minute review block followed by a 5-minute consolidation rest.",
+          "toggleable": true,
+          "defaultActive": false,
+          "shim": {
+            "type": "overlay_bar",
+            "androidSurface": "overlay_pill",
+            "touchPassthrough": false,
+            "config": {
+              "position": "top_pill",
+              "mode": "pomodoro",
+              "durationMinutes": 20,
+              "labelPrefix": "Anki 20/5",
+              "showControls": true
+            }
+          }
+        },
+        {
+          "id": "anki_night_review",
+          "label": "Night Review",
+          "subtitle": "Amber + dim",
+          "icon": "moon_quiet",
+          "description": "Full warm amber frontlight + low brightness + Quiet DND for pre-sleep memory consolidation.",
+          "toggleable": true,
+          "defaultActive": false,
+          "shim": {
+            "type": "automation",
+            "androidSurface": "service_macro",
+            "touchPassthrough": true,
+            "config": {
+              "summaryBadge": "Night Review",
+              "rollbackOnDisable": true,
+              "steps": [
+                { "op": "set_display", "params": { "brightness": 0.25, "warmth": 1.0 } },
+                { "op": "set_system_setting", "params": { "key": "quiet", "value": true } }
+              ]
+            }
+          }
+        },
+        {
+          "id": "anki_quick_add",
+          "label": "Draft Card",
+          "subtitle": "Front / Back",
+          "icon": "plus_square",
+          "description": "Quickly capture a new Front/Back flashcard idea while reviewing.",
+          "toggleable": true,
+          "defaultActive": false,
+          "shim": {
+            "type": "floating_drawer",
+            "androidSurface": "overlay_sheet",
+            "touchPassthrough": false,
+            "config": {
+              "drawerKind": "card_scratchpad",
+              "title": "New Card Draft",
+              "placeholder": "Front :: Back",
+              "presets": ["Q:  :: A: ", "Cloze: {{c1::}}"],
+              "persistKey": "anki_new_cards",
+              "allowDraw": false
+            }
+          }
+        }
+      ]
+    }
+  },
+  "aiRecipes": [
+    {
+      "id": "recipe_light_ring",
+      "name": "Light Ring / Edge Illumination",
+      "keywords": ["light", "ring", "border", "glow", "bright", "illuminate", "face", "softbox", "frame", "flash", "lamp", "rachel", "webcam", "night call"],
+      "defaultLabel": "Custom Light Ring",
+      "icon": "light_ring",
+      "extractParams": {
+        "thicknessDp": { "regex": "(\\d{2,3})\\s*(?:dp|px)", "default": 44, "min": 16, "max": 96 },
+        "warm": { "keywords": ["warm", "amber", "soft"], "amberRateWhenTrue": 380, "amberRateWhenFalse": 256 }
+      },
+      "template": {
+        "toggleable": true,
+        "defaultActive": false,
+        "shim": {
+          "type": "light_ring",
+          "androidSurface": "overlay_window",
+          "touchPassthrough": true,
+          "config": {
+            "thicknessDp": 44,
+            "minThicknessDp": 16,
+            "maxThicknessDp": 96,
+            "innerCornerRadiusDp": 26,
+            "color": "#FFFFFF",
+            "opacity": 1.0,
+            "boostBrightness": true,
+            "targetBrightness": 1.0,
+            "preferPaperWhiteFrontlight": true,
+            "amberRateTarget": 256,
+            "restoreOnDisable": true,
+            "adjustableControls": ["thicknessDp", "targetBrightness", "amberRateTarget"]
+          }
+        }
+      }
+    },
+    {
+      "id": "recipe_reading_pacer",
+      "name": "Reading / Study Pacer Bar",
+      "keywords": ["pacer", "wpm", "words per minute", "speed", "pace", "cards per", "sec/card"],
+      "defaultLabel": "Custom Pacer",
+      "icon": "timer",
+      "extractParams": {
+        "targetWpm": { "regex": "(\\d{2,3})\\s*wpm", "default": 280, "min": 120, "max": 600 },
+        "durationMinutes": { "regex": "(\\d{1,3})\\s*(?:m|min|minute)", "default": 20, "min": 1, "max": 120 }
+      },
+      "template": {
+        "toggleable": true,
+        "defaultActive": false,
+        "shim": {
+          "type": "overlay_bar",
+          "androidSurface": "overlay_pill",
+          "touchPassthrough": false,
+          "config": {
+            "position": "top_pill",
+            "mode": "reading_pacer",
+            "durationMinutes": 20,
+            "targetWpm": 280,
+            "labelPrefix": "AI Pacer",
+            "showControls": true
+          }
+        }
+      }
+    },
+    {
+      "id": "recipe_pomodoro_pill",
+      "name": "Floating Timer / Pomodoro Pill",
+      "keywords": ["timer", "pomodoro", "countdown", "sprint", "minutes", "min", "stopwatch", "sleep", "clock", "alarm", "bar", "pill"],
+      "defaultLabel": "Focus Timer",
+      "icon": "timer",
+      "extractParams": {
+        "durationMinutes": { "regex": "(\\d{1,3})\\s*(?:m|min|minute)", "default": 25, "min": 1, "max": 180 }
+      },
+      "template": {
+        "toggleable": true,
+        "defaultActive": false,
+        "shim": {
+          "type": "overlay_bar",
+          "androidSurface": "overlay_pill",
+          "touchPassthrough": false,
+          "config": {
+            "position": "top_pill",
+            "mode": "pomodoro",
+            "durationMinutes": 25,
+            "labelPrefix": "AI Timer",
+            "showControls": true
+          }
+        }
+      }
+    },
+    {
+      "id": "recipe_floating_scratchpad",
+      "name": "Floating Scratchpad / Drawer",
+      "keywords": ["note", "notes", "scratchpad", "pad", "drawer", "jot", "clip", "quote", "prompt", "snippet", "checklist", "todo", "write", "capture", "journal"],
+      "defaultLabel": "AI Scratchpad",
+      "icon": "note_pad",
+      "extractParams": {},
+      "template": {
+        "toggleable": true,
+        "defaultActive": false,
+        "shim": {
+          "type": "floating_drawer",
+          "androidSurface": "overlay_sheet",
+          "touchPassthrough": false,
+          "config": {
+            "drawerKind": "meeting_notes",
+            "title": "Custom Sol:OS Drawer",
+            "placeholder": "Capture notes, snippets, or actions...",
+            "presets": ["Note: ", "Action: ", "Follow-up: "],
+            "persistKey": "ai_custom_drawer",
+            "allowDraw": false
+          }
+        }
+      }
+    },
+    {
+      "id": "recipe_reading_ruler",
+      "name": "Reading Ruler / Line Focus Band",
+      "keywords": ["ruler", "line", "guide", "highlight line", "track lines", "dyslexia", "reading band"],
+      "defaultLabel": "Reading Ruler",
+      "icon": "align_left",
+      "extractParams": {
+        "windowHeightDp": { "regex": "(\\d{2,3})\\s*(?:dp|px)", "default": 96, "min": 48, "max": 240 }
+      },
+      "template": {
+        "toggleable": true,
+        "defaultActive": false,
+        "shim": {
+          "type": "focus_mask",
+          "androidSurface": "overlay_window",
+          "touchPassthrough": true,
+          "config": {
+            "maskKind": "reading_ruler",
+            "color": "#1A1A1A",
+            "opacity": 0.24,
+            "windowHeightDp": 96,
+            "draggable": true,
+            "touchPassthrough": true
+          }
+        }
+      }
+    },
+    {
+      "id": "recipe_screen_dimmer_mask",
+      "name": "Screen Dimmer / Focus Blinder Mask",
+      "keywords": ["dim", "dimmer", "veil", "mask", "hide", "blinder", "curtain", "privacy", "occlude", "cover", "dark", "shade"],
+      "defaultLabel": "Focus Veil",
+      "icon": "shield",
+      "extractParams": {
+        "opacityPercent": { "regex": "(\\d{1,3})\\s*%", "default": 55, "min": 15, "max": 98 }
+      },
+      "template": {
+        "toggleable": true,
+        "defaultActive": false,
+        "shim": {
+          "type": "focus_mask",
+          "androidSurface": "overlay_window",
+          "touchPassthrough": true,
+          "config": {
+            "maskKind": "dim_veil",
+            "color": "#1A1A1A",
+            "opacity": 0.55,
+            "maskRegion": "full",
+            "draggable": false,
+            "touchPassthrough": true
+          }
+        }
+      }
+    },
+    {
+      "id": "recipe_voice_capture",
+      "name": "Quick Voice Capture",
+      "keywords": ["voice", "mic", "speak", "dictate", "dictation", "audio memo", "record"],
+      "defaultLabel": "Voice Capture",
+      "icon": "mic",
+      "extractParams": {},
+      "template": {
+        "toggleable": false,
+        "defaultActive": false,
+        "shim": {
+          "type": "quick_action",
+          "androidSurface": "action_dispatch",
+          "touchPassthrough": true,
+          "config": {
+            "actionKind": "voice_capture",
+            "intentAction": "android.speech.action.RECOGNIZE_SPEECH",
+            "feedbackToast": "Voice capture triggered for active app"
+          }
+        }
+      }
+    },
+    {
+      "id": "recipe_night_focus_automation",
+      "name": "Calm Focus / Night Macro",
+      "keywords": ["mode", "macro", "automate", "routine", "bedtime", "night", "dnd", "quiet", "deep work", "study", "amber"],
+      "defaultLabel": "Calm Macro",
+      "icon": "sparkles",
+      "extractParams": {
+        "durationMinutes": { "regex": "(\\d{1,3})\\s*(?:m|min|minute)", "default": 25, "min": 5, "max": 120 }
+      },
+      "template": {
+        "toggleable": true,
+        "defaultActive": false,
+        "shim": {
+          "type": "automation",
+          "androidSurface": "service_macro",
+          "touchPassthrough": true,
+          "config": {
+            "summaryBadge": "AI Macro",
+            "rollbackOnDisable": true,
+            "steps": [
+              { "op": "set_system_setting", "params": { "key": "quiet", "value": true } },
+              { "op": "set_display", "params": { "brightness": 0.4, "warmth": 0.85 } },
+              {
+                "op": "activate_shim",
+                "params": {
+                  "shimType": "overlay_bar",
+                  "config": {
+                    "position": "top_pill",
+                    "mode": "pomodoro",
+                    "durationMinutes": 25,
+                    "labelPrefix": "Calm Macro",
+                    "showControls": true
+                  }
+                }
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": "recipe_custom_intent",
+      "name": "Custom App Action / Intent Shortcut",
+      "keywords": ["open", "launch", "intent", "shortcut", "link", "url", "jump", "bookmark", "send", "share"],
+      "defaultLabel": "Quick Action",
+      "icon": "target",
+      "extractParams": {},
+      "template": {
+        "toggleable": false,
+        "defaultActive": false,
+        "shim": {
+          "type": "quick_action",
+          "androidSurface": "action_dispatch",
+          "touchPassthrough": true,
+          "config": {
+            "actionKind": "android_intent",
+            "intentAction": "android.intent.action.VIEW",
+            "intentUri": "",
+            "feedbackToast": "Custom action executed"
+          }
+        }
+      }
+    },
+    {
+      "id": "recipe_ink_checklist_modal",
+      "name": "Stylus Ink Checklist & Diagram OCR Modal",
+      "keywords": ["ink", "stylus", "handwrite", "handwriting", "wacom", "sketch", "diagram", "ocr", "notebook", "draw checklist"],
+      "defaultLabel": "Ink Checklist",
+      "icon": "edit",
+      "extractParams": {},
+      "template": {
+        "toggleable": true,
+        "defaultActive": false,
+        "shim": {
+          "type": "ink_checklist_modal",
+          "androidSurface": "overlay_sheet",
+          "touchPassthrough": false,
+          "config": {
+            "title": "Stylus Ink Checklist",
+            "paperStyle": "lined_checklist",
+            "lineSpacingDp": 38,
+            "palmRejection": true,
+            "enablePressureWidth": true,
+            "autoAttachDiagrams": true,
+            "ocrMode": "hybrid",
+            "persistKey": "ai_ink_checklist_outbox"
+          }
+        }
+      }
+    }
+  ]
+}

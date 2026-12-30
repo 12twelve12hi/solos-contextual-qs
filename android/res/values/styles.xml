@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.SolOs.Paper" parent="android:Theme.DeviceDefault.Light.NoActionBar">
+        <item name="android:windowBackground">@color/os_0</item>
+        <item name="android:colorBackground">@color/os_0</item>
+        <item name="android:statusBarColor">@color/os_0</item>
+        <item name="android:navigationBarColor">@color/os_0</item>
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:windowLightNavigationBar">true</item>
+        <item name="android:textColorPrimary">@color/os_900</item>
+        <item name="android:textColorSecondary">@color/os_400</item>
+        <item name="android:colorAccent">@color/os_900</item>
+    </style>
+
+    <style name="Theme.SolOs.Translucent" parent="android:Theme.DeviceDefault.Light.NoActionBar">
+        <item name="android:windowIsTranslucent">true</item>
+        <item name="android:windowBackground">@android:color/transparent</item>
+        <item name="android:windowNoTitle">true</item>
+        <item name="android:backgroundDimEnabled">false</item>
+        <item name="android:windowAnimationStyle">@null</item>
+    </style>
+</resources>

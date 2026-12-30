@@ -1,0 +1,125 @@
+/**
+ * Sol:OS & Daylight Computer DC1 — Official Design Tokens
+ * LivePaper Reflective/Transflective LCD (60–120Hz, 8-bit 256-level grayscale)
+ * STRICT MONOCHROME — ZERO color accents inside DC1 UI.
+ */
+
+@font-face {
+  font-family: "ABC Arizona Sans";
+  src: url("../fonts/ABCArizonaSansVariable.ttf") format("truetype");
+  font-weight: 100 900;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "ABC Arizona Flare";
+  src: url("../fonts/ABCArizonaFlareVariable.ttf") format("truetype");
+  font-weight: 100 900;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "ABC ROM Mono";
+  src: url("../fonts/ABCROMMono-Regular.otf") format("opentype");
+  font-weight: 400;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "ABC ROM Mono";
+  src: url("../fonts/ABCROMMono-Medium.otf") format("opentype");
+  font-weight: 500 700;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "PP Editorial New";
+  src: url("../fonts/PPEditorialNew-Regular.otf") format("opentype");
+  font-weight: 400;
+  font-display: swap;
+}
+
+:root {
+  /* Official Sol:OS Neutral Scale (Day / Reflective Paper Polarity) */
+  --os-0: #FFFFFF;
+  --os-50: #F7F7F7;
+  --os-100: rgba(0, 0, 0, 0.1);
+  --os-100-solid: #DCD5C9;
+  --os-150: #F5F5F5;
+  --os-200: #CCCCCC;
+  --os-300: #858585;
+  --os-400: #535353;
+  --os-800: #343434;
+  --os-900: #1A1A1A;
+  --os-1000: #000000;
+
+  /* Calibrated Brand Grays (evenly spaced by 49 levels) */
+  --os-brand-yellow: #CECECE;
+  --os-brand-amber: #9D9D9E;
+  --os-brand-orange: #6C6C6D;
+
+  /* Semantic surfaces (overrideable in DC1 Dark Mode) */
+  --dc-bg: var(--os-0);
+  --dc-surface: var(--os-50);
+  --dc-surface-recessed: var(--os-150);
+  --dc-border: rgba(0, 0, 0, 0.12);
+  --dc-border-strong: var(--os-900);
+  --dc-ink: var(--os-900);
+  --dc-ink-max: var(--os-1000);
+  --dc-ink-secondary: var(--os-400);
+  --dc-ink-tertiary: var(--os-300);
+  --dc-active-bg: var(--os-900);
+  --dc-active-ink: var(--os-0);
+
+  /* Typography */
+  --font-sans: "ABC Arizona Sans", -apple-system, BlinkMacSystemFont, "Inter", "Helvetica Neue", sans-serif;
+  --font-display: "ABC Arizona Flare", Georgia, "Times New Roman", serif;
+  --font-mono: "ABC ROM Mono", ui-monospace, "SF Mono", Menlo, monospace;
+  --font-editorial: "PP Editorial New", Georgia, "Times New Roman", serif;
+
+  /* Spacing & Radii */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 20px;
+  --radius-pill: 999px;
+
+  /* Fluid LivePaper Motion (60–120Hz Reflective LCD — ZERO EPD flashes) */
+  --ease-livepaper: cubic-bezier(0.22, 0.61, 0.36, 1);
+  --ease-spring: cubic-bezier(0.18, 0.89, 0.32, 1.04);
+  --duration-fast: 130ms;
+  --duration-base: 220ms;
+  --duration-slow: 360ms;
+}
+
+/* Sol:OS Night Polarity (when Dark Mode system toggle is ON) */
+[data-dc1-theme="dark"] {
+  --os-0: #121212;
+  --os-50: #1E1E1E;
+  --os-100: rgba(255, 255, 255, 0.22);
+  --os-100-solid: #444444;
+  --os-150: #2A2A2A;
+  --os-200: #555555;
+  --os-300: #9E9E9E;
+  --os-400: #CCCCCC;
+  --os-800: #E6E6E6;
+  --os-900: #F5F5F5;
+  --os-1000: #FFFFFF;
+
+  --dc-bg: #111111;
+  --dc-surface: #1D1D1D;
+  --dc-surface-recessed: #2A2A2A;
+  --dc-border: rgba(255, 255, 255, 0.22);
+  --dc-border-strong: #FFFFFF;
+  --dc-ink: #F5F5F5;
+  --dc-ink-max: #FFFFFF;
+  --dc-ink-secondary: #CFCFCF;
+  --dc-ink-tertiary: #9A9A9A;
+  --dc-active-bg: #FFFFFF;
+  --dc-active-ink: #111111;
+}

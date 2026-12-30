@@ -1,0 +1,91 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    package="com.daylight.solos.contextual">
+
+    <!-- Guarded Sol:OS IPC permission for SystemUI <-> ContextualSlotProvider -->
+    <permission
+        android:name="com.daylight.solos.permission.ACCESS_CONTEXTUAL_SLOTS"
+        android:protectionLevel="signature|privileged" />
+
+    <uses-permission android:name="com.daylight.solos.permission.ACCESS_CONTEXTUAL_SLOTS" />
+    <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
+    <uses-permission android:name="android.permission.WRITE_SETTINGS" />
+    <uses-permission android:name="android.permission.WRITE_SECURE_SETTINGS" />
+    <uses-permission android:name="android.permission.PACKAGE_USAGE_STATS" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+    <uses-permission android:name="android.permission.MEDIA_CONTENT_CONTROL" />
+    <uses-permission android:name="android.permission.START_ACTIVITIES_FROM_BACKGROUND" />
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
+    <uses-permission android:name="android.permission.BLUETOOTH" />
+    <uses-permission android:name="android.permission.ACCESS_NOTIFICATION_POLICY" />
+    <uses-permission android:name="android.permission.QUERY_ALL_PACKAGES" />
+
+    <!-- allowBackup=false protects stored Todoist/Gemini tokens from cloud backup leakage -->
+    <application
+        android:allowBackup="false"
+        android:hardwareAccelerated="true"
+        android:icon="@drawable/ic_solos_qs"
+        android:label="@string/app_name"
+        android:supportsRtl="false"
+        android:theme="@style/Theme.SolOs.Paper">
+
+        <activity
+            android:name=".shade.MainActivity"
+            android:exported="true"
+            android:launchMode="singleTask">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+
+        <service
+            android:name=".shade.ContextualShadeService"
+            android:exported="false" />
+
+        <service
+            android:name=".shade.ShadeTileService"
+            android:exported="true"
+            android:icon="@drawable/ic_solos_qs"
+            android:label="@string/qs_tile_label"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE" />
+            </intent-filter>
+        </service>
+
+        <service
+            android:name=".core.ForegroundAppObserverService"
+            android:exported="true"
+            android:label="@string/a11y_service_label"
+            android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
+            <intent-filter>
+                <action android:name="android.accessibilityservice.AccessibilityService" />
+            </intent-filter>
+            <meta-data
+                android:name="android.accessibilityservice"
+                android:resource="@xml/accessibility_foreground_observer" />
+        </service>
+
+        <!-- Auth enforced programmatically via Binder.getCallingUid() + ACCESS_CONTEXTUAL_SLOTS inside ContextualSlotProvider
+             (allows SHELL_UID=2000 adb smoke tests while blocking all unauthorized 3rd-party UIDs). -->
+        <provider
+            android:name=".ipc.ContextualSlotProvider"
+            android:authorities="com.daylight.solos.contextual.provider"
+            android:exported="true" />
+
+        <receiver
+            android:name=".engine.BootRestoreReceiver"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+            </intent-filter>
+        </receiver>
+
+    </application>
+</manifest>

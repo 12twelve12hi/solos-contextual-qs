@@ -1,0 +1,22 @@
+# Temporary build artifacts
+android/build/
+dist/*.idsig
+
+# OS & editor files
+.DS_Store
+Thumbs.db
+*.swp
+*.swo
+.idea/
+.vscode/
+
+# Node & temporary QA / capture scripts
+node_modules/
+web/qa_*.js
+*.tmp
+*.log
+
+# Python caches
+*.pyc
+__pycache__/
+.pytest_cache/

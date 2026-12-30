@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Sol:OS Contextual QS</string>
+    <string name="a11y_service_label">Sol:OS Contextual App Observer</string>
+    <string name="a11y_service_description">Detects the active foreground app on Display 0 (TYPE_WINDOW_STATE_CHANGED only, zero screen scraping, zero input filtering) so Sol:OS Quick Settings shows contextual shortcuts and shims.</string>
+    <string name="qs_tile_label">Contextual QS</string>
+    <string name="notif_channel_name">Sol:OS Contextual Quick Settings</string>
+</resources>
