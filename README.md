@@ -1,14 +1,75 @@
-# Sol:OS Universal Third-Party App I/O & Contextual Quick Settings (V2)
+# Sol:OS Contextual Quick Settings — Astra V3 (`exp/astra-focused-v3`)
 
-> **The Post-App-Silo Operating System Layer for Daylight Computer DC1 (`vext_jagar`).**  
-> Wraps unmodified third-party Android apps in an OS-owned personal I/O membrane across **Four Equal Pillars** — **`⇥ New Input`** · **`◫ New View / Transform`** · **`⊞ Bounded MicroApplets`** · **`↗ Cross-App Output Pipes + Personal OS MemoryVault`** — built natively for DC1's **60–120 Hz Reflective/Transflective LivePaper LCD** (`1184 × 1584` active logical viewport, 8-bit 256-level grayscale `--os-0`..`--os-1000`, dual paper-white + pure-amber frontlight `256..511`, Wacom EMR stylus — **zero E-Ink / EPD workarounds**).
+> ### Branch & Version Switcher (Side-by-Side Live Previews)
 >
-> **Final Carbon V2 Holistic Audit (Un-Averaged):** **`9.5 / 10` Positive-Sum Vision** · **`8.8 / 10` Execution & Cross-Model Honesty** · **`9.6 / 10` Strategic Clarity** — **`APPROVED FOR GITHUB V2 RELEASE`** ([read audit](docs/reviews/FINAL_CARBON_HOLISTIC_AUDIT_V2.md))  
-> **Verified Builds & Tests:** `589 / 589` Android JVM assertions · `172 / 172` `.solshim/2.0` Draft 2020-12 schema compliance (Java + JS) · `17 / 17` live 2× Retina Playwright E2E checks · **Signed APK:** [`dist/solos-contextual-qs.apk`](dist/solos-contextual-qs.apk) (`333 KB` / `340,710 bytes`, `47` Java 11 source files / `49` compiled)
+> | Version / Git Ref | Focus | Live Interactive PWA | GitHub Tree / Tag |
+> | :--- | :--- | :--- | :--- |
+> | **`exp/astra-focused-v3`** *(This Branch — Astra 6.3 Council Edition)* | **Depth over breadth:** Perm B Zero-Swipe + Live-Glass Sculpt Bar, Toggleable Privacy Mode, Immutable `CapturedArtifact` + `solos://doc-anchor/v1`, 15s PDF→Anki Image Occlusion, Todoist `EditDelta → teachingRules[]`, Truthful 5-State Receipts, Thin SystemUI + Narrow Broker AOSP v3 | **[Launch Astra V3 Preview (`/astra/`)](https://12twelve12hi.github.io/solos-contextual-qs/astra/)** | [`exp/astra-focused-v3`](https://github.com/12twelve12hi/solos-contextual-qs/tree/exp/astra-focused-v3) · [3-Version Changelog](docs/ASTRA_V3_CHANGELOG.md) |
+> | **`v2-universal-io` (`main`)** *(Preserved Research Reference)* | Broad 4-Pillar Universal App I/O, 5 UX Permutations (A–E), 10 App Archetypes, 172 `.solshim/2.0` tiles | **[Launch V2 Preview (`/`)](https://12twelve12hi.github.io/solos-contextual-qs/)** | [`main`](https://github.com/12twelve12hi/solos-contextual-qs/tree/main) · [`v2-universal-io` tag](https://github.com/12twelve12hi/solos-contextual-qs/tree/v2-universal-io) |
+> | **`v1-contextual-qs`** *(Original Baseline)* | Original Split 6+6 Contextual QS Carousel + Zoom Night Light Ring + Todoist Wacom Ink Checklist | — | [`v1-contextual-qs` tag](https://github.com/12twelve12hi/solos-contextual-qs/tree/v1-contextual-qs) |
+
+> **Built natively for Daylight Computer DC1 (`vext_jagar`):** Custom **60–120 Hz Reflective/Transflective LivePaper LCD** (`1184 × 1584` active logical viewport, 8-bit 256-level grayscale `--os-0`..`--os-1000`, dual paper-white + pure-amber frontlight `256..511`, Wacom EMR stylus — **zero E-Ink / EPD workarounds**).
+>
+> **Independent ChatGPT Astra 6.3 V3 Re-Audit (`gpt-6.3-astra`, high reasoning):** **`B` Overall Prototype** (`B− → B` Architecture/Schema · `C → C+` Android · `B → B+` PWA · `C− → B−` AOSP Handoff · `B+` Interaction / `C−` Enforcement Privacy Mode · **`BLOCKED`** Physical-Silicon Production Gate) — **Recommendation:** *Adopt `exp/astra-focused-v3` as Daylight's primary development baseline; retain `v2-universal-io` as a frozen research reference; resolve reproduced P0/P1 trust & semantic defects before production SystemUI merge* ([read full verbatim re-audit](docs/reviews/ASTRA_V3_REAUDIT.md)).  
+> **Verified Builds & Automated Suites:** **`671 / 671`** Android JVM assertions · **`180 / 180`** `.solshim/2.0` Draft 2020-12 schema compliance (`11` archetypes incl. `exam_qbank`) · **`11 / 11`** live 2× Retina Playwright E2E checks · **`58 / 58`** adversarial PWA checks ([watchdog ledger](docs/reviews/v3-carbon-watchdog-audit.md)) · **Signed APK:** [`dist/solos-contextual-qs.apk`](dist/solos-contextual-qs.apk) (`361 KB` / `369,382 bytes`, `51` Java 11 source files)
 
 ---
 
-## Why V2 Exists: Breaking the 15-Year Sealed Appliance Model
+## Astra V3 Showcase — Focused Depth on LivePaper Glass
+
+<p align="center">
+  <a href="https://12twelve12hi.github.io/solos-contextual-qs/astra/">
+    <img src="docs/media/demo-astra-v3-focused.gif" alt="Sol:OS Astra V3 Focused Animated Demo: Perm B Zero-Swipe, Live-Glass Sculpting, Privacy Toggle, PDF Image Occlusion, and Todoist Teaching Rules" width="460" />
+  </a>
+</p>
+
+| 1. Perm B Zero-Swipe + Live-Glass Sculpt Bar + Privacy Toggle | 2. 15s Wacom PDF→Anki Image Occlusion + `↗ Source p.142` Jump-Back | 3. Todoist `EditDelta → teachingRules[]` + Truthful 5-State Receipts |
+| :---: | :---: | :---: |
+| ![Perm B Live-Glass Sculpt Bar and Privacy Toggle](docs/media/13-v3-permb-live-sculpt-privacy.png) | ![15s Wacom PDF Image Occlusion and Doc-Anchor Jump-Back](docs/media/14-v3-pdf-image-occlusion-jumpback.png) | ![Todoist Teaching Rules and Truthful 5-State Receipts](docs/media/15-v3-todoist-teaching-rules-receipts.png) |
+| Committed Perm B calm switchboard + docked Live-Glass Sculpt Bar (`Hold: Compare v1`, auto-locked knobs) + live `Local-First Strict` ↔ `Cloud AI (Consent)` toggle | HiDPI Wacom canvas masking (`[? 1]`..`[? N]`, Auto-Mask, barrel erase) committing real masked PNG cards in `<16 ms` with live `solos://doc-anchor/v1` jump-back | Inline `[R] → @Rachel` & sketch edits whisper `Rule learned? [Save]` persisted in `TeachingRulesStore`, paired with truthful 5-state `ExecutionReceipt` feedback |
+
+---
+
+## What Changed in Astra V3 (`exp/astra-focused-v3`)
+
+Cut directly in response to the **[ChatGPT Astra 6.3 4-Archetype Council](docs/reviews/ASTRA_4_ARCHETYPE_COUNCIL.md)** and Anjan's requested **Toggleable Privacy Mode** (see full V1 vs. V2 vs. V3 matrix in [`docs/ASTRA_V3_CHANGELOG.md`](docs/ASTRA_V3_CHANGELOG.md)):
+
+- **Perm B (`Zero-Swipe Calm Switchboard`) Flagship + Live-Glass Sculpt Bar:** Perm B is now the default V3 UX (Perm A/C/D/E demoted to `Compare A–E ▾`), with the slot-6 vanish bug resolved and creation streamlined into a docked Live-Glass Sculpt Bar (`Ask / Refine → Try Live → ✎ Draw / Knobs → Hold: Compare v1 → Keep`).
+- **Toggleable Privacy Mode (`Local-First Strict` Default ↔ `Cloud AI (Consent)`):** Live 1-tap stance toggle synchronized across PWA (`Perm B` header, top workbench, Sculpt Bar) and Android (`MainActivity`, `PrivacyModeController`, `METHOD_SET_PRIVACY_MODE` / `URI_PRIVACY_MODE`, and `StylusChecklistOverlay` `Allow Once` / `Stay Local` OCR consent).
+- **Immutable `CapturedArtifact` (`artifact/1.0`) + Working `solos://doc-anchor/v1` Jump-Back:** Frozen artifact identity/provenance (`CapturedArtifact.java` / `captured-artifact.js`), reviewed-stage ledger in `ContextualSlotProvider`, and live `↗ Source p.142` jump-back (`DocAnchorResolver.java` / `SolOSArtifact.jumpToAnchor()`).
+- **15-Second Wacom PDF → Anki Image Occlusion (`SolOSImageOcclusion`):** Real HiDPI canvas masking (`web/js/io/image-occlusion-modal.js`), instant `<16 ms` masked PNG commit (eliminated `720 ms` dead wait), improved domain-term cloze extraction, **`exam_qbank` Archetype #11** (`UWorld`, `AMBOSS`, `Kaplan`), and single-logged `anki_hesitation_coach` (`CARD_SHOWN → ANSWER_REVEALED → GRADED` + `"clamp"` op).
+- **Todoist Ink `EditDelta → teachingRules[]` + Stylus Hardening:** Re-assigning sketches or editing `[R] → @Rachel` whispers a 1-tap `Rule learned? [Save]` rule persisted in `TeachingRulesStore`, plus `<= 280 px` max-distance diagram cutoff, `ACTION_CANCEL` stroke rollback, and `1200 ms` timed palm-rejection recovery.
+- **Truthful 5-State Receipts (`ExecutionReceipt`):** `Previewed · Applied · Queued · Needs your action · Unavailable` — deleted all `75` silent prose-only `"applied note"` fallbacks (`75 → 0`), fixed zero-match voice mutations (`"after 10pm"` returns `Unavailable`), required explicit timestamps for Calendar, preserved `<16`-char legal negations (`"Do not file."`), and aligned MS Word redline schema with explicit `READ-ONLY PREVIEW` badges.
+- **Thin SystemUI + Narrow Capability Broker 3-Sprint AOSP v3 Prompt:** Rewrote [`docs/AOSP_BUILD_SERVER_PROMPT.md`](docs/AOSP_BUILD_SERVER_PROMPT.md) around Option B Thin SystemUI + zero-`net_domain` `SolosCapabilityBroker` + restricted runtime + `AndroidKeyStore` AES-256-GCM store, source-built `Android.bp`, `PRODUCT_SYSTEM_EXT_PRIVATE_SEPOLICY_DIRS`, 4-edge / trusted Light Ring + IBinder-atomic display lease, and a concrete 3-Sprint `vext_jagar` plan + explicit v1 cut list.
+
+---
+
+## ChatGPT Astra 6.3 V3 Re-Audit Scorecard (Unvarnished Honesty)
+
+After our internal Carbon watchdog reported `100% PASS`, we ran an independent read-only **ChatGPT Astra 6.3 (`gpt-6.3-astra`, high reasoning)** re-audit against the real working tree and committed the **full verbatim report** to [`docs/reviews/ASTRA_V3_REAUDIT.md`](docs/reviews/ASTRA_V3_REAUDIT.md):
+
+| Dimension | V2 Grade | V3 Grade | Astra 6.3 Assessment |
+| :--- | :---: | :---: | :--- |
+| **Architecture / Schema** | `B−` | **`B`** | Artifact, receipt, and privacy abstractions are real improvements; semantic interchange & authorization remain incomplete. |
+| **Android Implementation** | `C` | **`C+`** | Real repairs to OCR gating, ink cancellation, scheduling, and feedback; delivery, storage, and lifecycle defects remain. |
+| **PWA Prototype** | `B` | **`B+`** | Stronger, more coherent product demonstration; Image Occlusion and live sculpting deserve continued investment. |
+| **AOSP Handoff Readiness** | `C−` | **`B−`** | Considerably better engineering specification; contains a reproducible 4-file contract compile defect & harness contradictions. |
+| **Toggleable Privacy Mode** | — | **`B+` design · `C−` enforcement** | Right product toggle & discoverability; enforcement gaps block production gate. |
+| **Overall Prototype** | `B−` | **`B`** | **GO for focused corrective engineering · Adopt V3 as primary dev baseline; keep V2 as frozen research reference.** |
+| **Physical-Silicon Production Gate** | `BLOCKED` | **`BLOCKED`** | **NO-GO for production SystemUI merge** until dual-DC1 (`JMBR00380` / `JMBR00405`) silicon qualification passes. |
+
+> **Why Astra 6.3 Rejected Carbon Watchdog's `100% PASS` (7 Reproduced P0/P1 Items Queued Next):**
+> 1. **PWA OCR consent revocation race:** Switching Cloud → Strict while an approval modal is pending still lets the mocked fetch proceed (`captured-artifact.js:983–1034`, `ink-checklist-modal.js:1140–1173`).
+> 2. **PWA Memory-off retention leak:** `saveToMemory: false` suppresses receipts, but `captured-artifact.js:1153–1162` still persists 3/3 artifacts and in-memory history.
+> 3. **`CapturedArtifact` contract gaps:** `sha256:` (Java) vs. `fnv64:` (JS) digest mismatch, empty `allowedSinks` default-deny skipped in `CrossAppPipeEngine.java:920`, dual-alias stage replay, and source-override substitution.
+> 4. **Word recipe round-trip semantic loss:** `SolShimCodec.java:501–559` preserves `outputPipes[]` structurally but drops extraction/schema/mapping semantics.
+> 5. **Teaching rule type mismatch:** Composer-generated `prefix_tag` rule (`ai-composer.js:1683–1688`) is a no-op compared to the working learned `tag_expand` path (`captured-artifact.js:1338–1380`).
+> 6. **AOSP 4-file contract split compile defect:** `AOSP_BUILD_SERVER_PROMPT.md:285–295` omits `PrivacyModeController` needed by `CapturedArtifact`.
+> 7. **Remaining false success receipts & fallback storage:** Automatic clipboard fallback (`CrossAppPipeEngine.java`), plaintext failed-Todoist outbox writes, and remaining unverified `Applied` / `Sent ✓` paths.
+
+---
+
+## Why V2 & V3 Exist: Breaking the 15-Year Sealed Appliance Model
 
 In Iteration 1, we entered through an immediate hardware door—the **Zoom Night Light Ring** and **Todoist Wacom Ink Checklist**. Those remain signature DC1 anchor experiences. But even on a hypothetical device with a bright emissive screen and no stylus, third-party mobile software is still trapped in a **Sealed Appliance Model** that locks a great sync engine inside one thumb-centric input form, one noisy vendor view, one frozen feature set, and one copy-paste data silo.
 
@@ -21,26 +82,24 @@ V2 escapes hardware deficit-patching into a **Universal Third-Party App I/O & Tr
 
 ## Try It in 60 Seconds (3 Entrypoints)
 
-### 1. Try the Live Interactive 10-App DC1 LivePaper PWA
-👉 **Launch Live Prototype:** **[https://12twelve12hi.github.io/solos-contextual-qs/](https://12twelve12hi.github.io/solos-contextual-qs/)**
+### 1. Try the Live Interactive DC1 LivePaper PWA (V3 Side-by-Side with V2)
+👉 **Launch Astra V3 Focused Preview:** **[https://12twelve12hi.github.io/solos-contextual-qs/astra/](https://12twelve12hi.github.io/solos-contextual-qs/astra/)** *(Perm B default + Live-Glass Sculpting + Toggleable Privacy Mode + PDF Image Occlusion)*  
+👉 **Compare V2 Broad Universal I/O (`main`):** **[https://12twelve12hi.github.io/solos-contextual-qs/](https://12twelve12hi.github.io/solos-contextual-qs/)**
 
-- **Jump straight into any of the 5 UX permutations:**  
-  [**Perm A** (Carousel)](https://12twelve12hi.github.io/solos-contextual-qs/?perm=a) · [**Perm B** (Zero-Swipe Switchboard ★ Rec)](https://12twelve12hi.github.io/solos-contextual-qs/?perm=b) · [**Perm C** (Live Micro-Widgets)](https://12twelve12hi.github.io/solos-contextual-qs/?perm=c) · [**Perm D** (Thumb-Arc Spine)](https://12twelve12hi.github.io/solos-contextual-qs/?perm=d) · [**Perm E** (Inline AI Forge)](https://12twelve12hi.github.io/solos-contextual-qs/?perm=e)
-- **Jump straight into the 2 Generalized Unseen App Archetypes (beyond the 8 named apps):**  
-  [**MS Word Track Changes (`?app=word`)**](https://12twelve12hi.github.io/solos-contextual-qs/?app=word) *(Monochrome `[OP]`/`[AK]` Redline Diff Lens + Obligations → Calendar)* · [**PDF Textbook (`?app=pdf_textbook`)**](https://12twelve12hi.github.io/solos-contextual-qs/?app=pdf_textbook) *(Linear Algebra p.142 `det(A - λI) = 0` → Anki Cloze Pipe)*
-- **8 One-Click Showcase Buttons in the Top Workbench Bar:**
-  - **`✦ #1 Zoom Ring`** — `14 lux` dark evening call ramping smoothly into a pure `#FFFFFF` Arch Light Ring (`86 lux`) with Bottom Control Safe-Zone Cutout.
-  - **`✦ #2 Todoist Ink`** — 120 Hz Wacom EMR notebook with row-protected stroke segmentation, spatial proximity tethers, and cropped grayscale PNG diagram attachments.
-  - **`✦ Input: Voice`** — Pillar 1 (`⇥ In`): Natural-language Voice-to-Action Commander over Calendar/Todoist with staged multi-step diff preview and 1-tap `Undo`.
-  - **`✦ View: Lens`** — Pillar 2 (`◫ View`): Email 3-Bullet Decision Card Lens (with `<16 ms` `Hold: Original` peek) & Zoom Pre-Call Rachel Context Briefing.
-  - **`✦ Applet: Looper`** — Pillar 3 (`⊞ Tool`): Bounded Spotify A–B Phrase Practice Looper (`Set A / Set B / Loop A↔B`, `0.75×..1.25×` tempo, rep counter) & Anki Hesitation Sparkline Coach.
-  - **`✦ Pipe: Kindle→Anki`** — Pillar 4 (`↗ Out`): Live cross-app output pipe with visual Courier Staging, 1-tap `Undo Pipe`, and local-first Personal OS `MemoryVault`.
-  - **`✦ AI Forge`** — 4-Pillar Studio with live **`✎ Draw on Glass`** spatial bounds placement, auto-locked tactile knobs (`🔒`), and `<16 ms` `Hold: Compare v1`.
-  - **`↺ Reset`** — Restores fresh prototype state instantaneously.
+- **Jump straight into Astra V3 workflows or compare UX permutations (`Compare A–E ▾`):**  
+  [**Perm B** (Zero-Swipe Switchboard ★ V3 Default)](https://12twelve12hi.github.io/solos-contextual-qs/astra/?perm=b) · [**PDF Textbook Image Occlusion (`?app=pdf_textbook`)**](https://12twelve12hi.github.io/solos-contextual-qs/astra/?app=pdf_textbook) · [**MS Word Redline Lens (`?app=word`)**](https://12twelve12hi.github.io/solos-contextual-qs/astra/?app=word) · [Perm A](https://12twelve12hi.github.io/solos-contextual-qs/astra/?perm=a) · [Perm C](https://12twelve12hi.github.io/solos-contextual-qs/astra/?perm=c) · [Perm D](https://12twelve12hi.github.io/solos-contextual-qs/astra/?perm=d) · [Perm E](https://12twelve12hi.github.io/solos-contextual-qs/astra/?perm=e)
+- **5 Deep Flagship Showcase Buttons + Live Privacy Toggle in the V3 Workbench Bar:**
+  - **`✦ Zoom Ring Light`** — `14 lux` dark evening call ramping smoothly into a pure `#FFFFFF` Arch Light Ring (`86 lux`) with Bottom Control Safe-Zone Cutout.
+  - **`✦ Todoist Ink + Rules`** — 120 Hz Wacom EMR notebook with `<= 280 px` diagram proximity tethers, `EditDelta → teachingRules[]` learning loop, and cropped grayscale PNG attachments.
+  - **`✦ PDF → Anki Occlusion`** — 15-second HiDPI Wacom Image Occlusion editor generating real masked PNG cards in `<16 ms` with live `↗ Source p.142` (`solos://doc-anchor/v1`) jump-back.
+  - **`✦ Word Redline Lens`** — Monochrome `[OP]` / `[AK]` track-changes clause diff lens with explicit `READ-ONLY PREVIEW (No OOXML Writeback)` badge.
+  - **`✦ Email Decision Card`** — Truthful decision extraction preserving short legal negations (`"Do not file."`, `"File by 5 pm."`) and cancellations.
+  - **`Privacy: Local-First`** — Live toggle between `Local-First Strict` (default) and `Cloud AI (Consent)` synced across workbench, Perm B header, and Sculpt Bar.
+  - **`↺ Reset`** — Restores fresh V3 prototype state instantaneously.
 - **Instant `<16 ms` Keyboard Shortcuts:** `1–5` switch UX permutations · `Space` toggles the Quick Settings shade · `←` / `→` swipes contextual pages · `Esc` dismisses lightbox / modal / active overlays.
 
 ### 2. Sideload on Your Daylight DC1 Right Now (2 Commands)
-Install [`dist/solos-contextual-qs.apk`](dist/solos-contextual-qs.apk) (`333 KB` / `340,710 bytes`, `47` Java 11 source files / `49` compiled, `589/589` JVM smoke assertions PASS) and grant scoped overlay + Display-0 foreground permissions on your connected DC1 (`JMBR00380` / `JMBR00405`):
+Install [`dist/solos-contextual-qs.apk`](dist/solos-contextual-qs.apk) (`361 KB` / `369,382 bytes`, `51` Java 11 source files, `671/671` JVM smoke assertions PASS) and grant scoped overlay + Display-0 foreground permissions on your connected DC1 (`JMBR00380` / `JMBR00405`):
 
 ```bash
 adb -s <JMBR00380|JMBR00405> install -r dist/solos-contextual-qs.apk
@@ -50,15 +109,18 @@ adb -s <JMBR00380|JMBR00405> install -r dist/solos-contextual-qs.apk
 - **Zero Keys Required Offline (Optional Live Keys in `MainActivity`):** Built-in presets, `SlipRoll` local Wacom persistence, bounded `MicroApplet` cards, `MemoryVault`, offline Todoist outbox, and Android `ACTION_SEND_MULTIPLE` Share fallback work completely offline. Paste an optional **Todoist API token** and/or **Gemini Vision OCR key** inside `MainActivity` to submit live handwritten checklists + cropped grayscale PNG diagrams to your real Todoist account.
 - **Honest Tier-A vs. Tier-B/C Boundaries:** See the [Zero-Hype Tier-A Sideload vs. Tier-B/C AOSP Capabilities & Caveats](#honest-tier-a-sideload-vs-tier-bc-aosp-capabilities--caveats) table below before deploying to daily-driver hardware.
 
-### 3. Complete V2 Decision, Architecture & Transparency Packet
+### 3. Complete V3 & V2 Decision, Architecture & Transparency Packet
 | Document | Purpose & Highlights |
 | :--- | :--- |
+| **[`docs/ASTRA_V3_CHANGELOG.md`](docs/ASTRA_V3_CHANGELOG.md)** | Side-by-side **V1 vs. V2 vs. Astra V3** executive matrix, council remediation ledger, and 1-command compare / merge / rollback commands |
+| **[`docs/reviews/ASTRA_V3_REAUDIT.md`](docs/reviews/ASTRA_V3_REAUDIT.md)** | Full verbatim **ChatGPT Astra 6.3 (`gpt-6.3-astra`) V3 Re-Audit Scorecard** (`B` overall prototype, `B+`/`C−` Privacy Mode, 7 reproduced P0/P1 defects, GO for focused corrective engineering / NO-GO for prod SystemUI merge) |
+| **[`docs/reviews/v3-carbon-watchdog-audit.md`](docs/reviews/v3-carbon-watchdog-audit.md)** | Carbon Watchdog V3 automated test ledger (`671/671` JVM, `180/180` schema, `11/11` Retina E2E, `58/58` adversarial PWA) + live `#252→#254` Android OCR privacy catch |
+| **[`docs/AOSP_BUILD_SERVER_PROMPT.md`](docs/AOSP_BUILD_SERVER_PROMPT.md)** | Copy-paste **V3 Sol:OS AOSP Build Server Prompt** — Thin SystemUI + Narrow `SolosCapabilityBroker` (zero `net_domain`) + Restricted Runtime + `AndroidKeyStore` AES-256-GCM + `PRODUCT_SYSTEM_EXT_PRIVATE_SEPOLICY_DIRS` + 3-Sprint `vext_jagar` plan & explicit v1 cut list |
 | **[`docs/product-thinking/UNIVERSAL_APP_IO_MANIFESTO.md`](docs/product-thinking/UNIVERSAL_APP_IO_MANIFESTO.md)** | 4-Carbon Positive Vision Manifesto (*The Post-App-Silo OS*), Canonical 24-Transformation Matrix, 5 preserved Stage-2 debates & **5 Executive Decisions for Anjan** |
 | **[`docs/product-thinking/ROOT_CAUSE_ANALYSIS_INTENT_DRIFT.md`](docs/product-thinking/ROOT_CAUSE_ANALYSIS_INTENT_DRIFT.md)** | Forensic Neon RCA of Iteration-1 Intent Drift + **6 Copy-Paste Founder Prompt Clauses** & **6 Swarm Orchestration Rules** |
-| **[`docs/universal-io/00-INDUCTIVE-USECASES-AND-MIDDLEWARE-MATRIX.md`](docs/universal-io/00-INDUCTIVE-USECASES-AND-MIDDLEWARE-MATRIX.md)** & **[`07-GENERALIZED-MIDDLEWARE-INFRASTRUCTURE.md`](docs/universal-io/07-GENERALIZED-MIDDLEWARE-INFRASTRUCTURE.md)** | Inductive generalization across 7 buyer personas → **10 Behavioral App Archetypes** (`spec/app-archetypes.json`) × **9 Reusable OS Middleware Services** *(plus deep specs [`01`](docs/universal-io/01-NEW-INPUT-LAYER.md)–[`06`](docs/universal-io/06-SANDBOX-PRIVACY-AND-TRUST-MODEL.md))* |
-| **[`docs/AOSP_BUILD_SERVER_PROMPT.md`](docs/AOSP_BUILD_SERVER_PROMPT.md)** | Copy-paste Sol:OS AOSP Build Server Prompt — including **§4.5 Universal App I/O Plumbing**, `QSAnimator`/`Keyguard`, `<16 ms` `TaskStackListener`, `system_ext` Treble `sepolicy`, and DC1 `amber_rate` `pokeBacklight()` latch |
-| **[`docs/DAYLIGHT_AI_WIDGET_RUNTIME.md`](docs/DAYLIGHT_AI_WIDGET_RUNTIME.md)** & **[`spec/solshim-v2.schema.json`](spec/solshim-v2.schema.json)** | `.solshim/2.0` runtime & verifier specification — **`172 / 172`** strict Draft 2020-12 JSON Schema compliance across Java (`SolShimCodec`) and JS (`SolOSAiComposer`) |
-| **Full Cross-Model Transparency Trail** | Unedited **[`EXTERNAL_ASTRA_6_3_REVIEW.md`](docs/reviews/EXTERNAL_ASTRA_6_3_REVIEW.md)** *(ChatGPT Astra 6.3 initial `C+` critique — all 11 P0s addressed in Wave 4)* · **[`wave3-carbon-security-audit.md`](docs/reviews/wave3-carbon-security-audit.md)** · **[`wave3-carbon-adversarial-review.md`](docs/reviews/wave3-carbon-adversarial-review.md)** · **[`FINAL_CARBON_HOLISTIC_AUDIT_V2.md`](docs/reviews/FINAL_CARBON_HOLISTIC_AUDIT_V2.md)** *(un-averaged `9.5 / 8.8 / 9.6`)* · V1 Archive: [`TEAM_PRODUCT_THESIS.md`](docs/product-thinking/TEAM_PRODUCT_THESIS.md) & [`FINAL_CARBON_INTENT_AUDIT.md`](docs/reviews/FINAL_CARBON_INTENT_AUDIT.md) |
+| **[`docs/universal-io/00-INDUCTIVE-USECASES-AND-MIDDLEWARE-MATRIX.md`](docs/universal-io/00-INDUCTIVE-USECASES-AND-MIDDLEWARE-MATRIX.md)** & **[`07-GENERALIZED-MIDDLEWARE-INFRASTRUCTURE.md`](docs/universal-io/07-GENERALIZED-MIDDLEWARE-INFRASTRUCTURE.md)** | Inductive generalization across 7 buyer personas → **11 Behavioral App Archetypes** (`spec/app-archetypes.json`, incl. V3 `exam_qbank`) × **9 Reusable OS Middleware Services** *(plus deep specs [`01`](docs/universal-io/01-NEW-INPUT-LAYER.md)–[`06`](docs/universal-io/06-SANDBOX-PRIVACY-AND-TRUST-MODEL.md))* |
+| **[`docs/DAYLIGHT_AI_WIDGET_RUNTIME.md`](docs/DAYLIGHT_AI_WIDGET_RUNTIME.md)** & **[`spec/solshim-v2.schema.json`](spec/solshim-v2.schema.json)** | `.solshim/2.0` runtime & verifier specification — **`180 / 180`** strict Draft 2020-12 JSON Schema compliance across Java (`SolShimCodec`) and JS (`SolOSAiComposer`) |
+| **Full Cross-Model Transparency Trail** | Unedited **[`ASTRA_V3_REAUDIT.md`](docs/reviews/ASTRA_V3_REAUDIT.md)** *(V3 `B` prototype re-audit)* · **[`EXTERNAL_ASTRA_6_3_REVIEW.md`](docs/reviews/EXTERNAL_ASTRA_6_3_REVIEW.md)** *(initial V2 `C+` critique)* · **[`wave3-carbon-security-audit.md`](docs/reviews/wave3-carbon-security-audit.md)** · **[`wave3-carbon-adversarial-review.md`](docs/reviews/wave3-carbon-adversarial-review.md)** · **[`FINAL_CARBON_HOLISTIC_AUDIT_V2.md`](docs/reviews/FINAL_CARBON_HOLISTIC_AUDIT_V2.md)** *(V2 `9.5 / 8.8 / 9.6`)* · V1 Archive: [`TEAM_PRODUCT_THESIS.md`](docs/product-thinking/TEAM_PRODUCT_THESIS.md) & [`FINAL_CARBON_INTENT_AUDIT.md`](docs/reviews/FINAL_CARBON_INTENT_AUDIT.md) |
 | **ChatGPT Astra 6.3 4-Archetype Council** *(Post-V2 Field Audit @ `9eab335`)* | Executive Synthesis: **[`ASTRA_4_ARCHETYPE_COUNCIL.md`](docs/reviews/ASTRA_4_ARCHETYPE_COUNCIL.md)** *(verdict: authorize 3-sprint AOSP branch, block prod merge; 5 consensus bets, 6 kill/fix truths, 8 founder questions)* · Full Field Reports: **[#1 Corporate/Litigation Attorney](docs/reviews/astra-archetype-1-lawyer.md)** · **[#2 Med/STEM Grad Student](docs/reviews/astra-archetype-2-student.md)** · **[#3 High-Agency Founder](docs/reviews/astra-archetype-3-founder.md)** · **[#4 Principal AOSP / OS Systems Engineer](docs/reviews/astra-archetype-4-os-systems.md)** |
 
 ---
@@ -123,7 +185,7 @@ Zero hype, zero hidden caveats. Here is the exact technical boundary between wha
 
 | Capability Area | Tier-A Sideloaded APK *(Available Today)* | Tier-B `/system_ext` / Tier-C AOSP & On-Device Qualification |
 | :--- | :--- | :--- |
-| **Physical DC1 & SystemUI Qualification** | APK builds cleanly (`333 KB`, `apksigner`-verified), `589/589` JVM assertions & `17/17` 2× Retina Playwright E2E pass. | **`UNVERIFIED ON GLASS`:** Not yet flashed into Sol:OS `SystemUI` or tap-tested on live Zoom/Todoist/Word/Xodo sessions on `JMBR00380` / `JMBR00405` (real `120 Hz` `8.33 ms` frame-budget profiling pending). |
+| **Physical DC1 & SystemUI Qualification** | APK builds cleanly (`361 KB`, `apksigner`-verified), `671/671` JVM assertions & `11/11` 2× Retina Playwright E2E pass. | **`UNVERIFIED ON GLASS`:** Not yet flashed into Sol:OS `SystemUI` or tap-tested on live Zoom/Todoist/Word/Xodo sessions on `JMBR00380` / `JMBR00405` (real `120 Hz` `8.33 ms` frame-budget profiling pending). |
 | **Live Screen Reading & RGBA Crops** | **Zero-PII default (`canRetrieveWindowContent="false"`):** Does not scrape third-party window trees or pixels. Without explicit user-shared text, native Android semantic lenses/pipes honestly show `awaiting_user_input` (zero fabricated Rachel/Kindle fallback text). | **Tier B:** Opt-in `AssistContent` + demand-driven RAM-only `RGBA_8888` sub-rect `takeScreenshot` crops (`<40 ms`) for live Word redline HSV clustering & PDF equation crops. **Tier C:** `RenderEngine` 120 Hz chroma-to-monochrome shaders. |
 | **Zoom Light Ring & Touch Passthrough** | Full `#FFFFFF` Arch Light Ring with `FLAG_NOT_TOUCHABLE`, per-window `screenBrightness` boost, and `280–300 ms` rotary ramp. **Caveat:** Android 12+ enforces `0.8f` untrusted-touch occlusion rules on `TYPE_APPLICATION_OVERLAY`. | **Tier B:** Platform-signed `INTERNAL_SYSTEM_WINDOW` / `PRIVATE_FLAG_TRUSTED_OVERLAY` (or 4-edge non-overlapping bar windows) + live Zoom Mute/Leave tap verification on DC1 + privileged `screen_brightness_amber_rate` (`256..511`) rotary dimmer with `pokeBacklight()`. |
 | **`MemoryVault` Storage & Encryption** | App-private `Context.getNoBackupFilesDir()` (`allowBackup="false"`, `0x00` byte-overwrite shred on purge), honestly badged `plaintext_private_nobackup` (`applicationLevelEncrypted: false`). Respects `saveToMemory: false` authoritatively. | **Tier B:** Hardware-backed `AndroidKeyStore` AES-256-GCM encryption + instant cryptographic key shred. |
@@ -211,13 +273,13 @@ Rather than betting prematurely on a single shade interaction, the live prototyp
 
 ---
 
-## V2 10-App & 10-Archetype Catalog (`172 / 172` `.solshim/2.0` Validated)
+## 10-App & 11-Archetype Catalog (`180 / 180` `.solshim/2.0` Validated)
 
 <p align="center">
   <img src="docs/media/08-other-apps-mosaic.png" alt="Sol:OS Contextual Quick Settings across Zoom, Todoist, Calendar, Email, Spotify, Kindle, ChatGPT, and Anki" width="100%" />
 </p>
 
-`92` named-app shims (across 8 priority apps) + `80` generalized archetype shims (across 10 Behavioral App Archetypes) = **`172` `.solshim/2.0` shims** + **`14` AI starter recipes** — **100% passing strict Draft 2020-12 JSON Schema validation** in both Java and JS:
+`92` named-app shims (across 8 priority apps) + `88` generalized archetype shims (across 11 Behavioral App Archetypes, adding `exam_qbank` for `UWorld`, `AMBOSS`, and `Kaplan` in Astra V3) = **`180` `.solshim/2.0` shims** + **`14` AI starter recipes** — **100% passing strict Draft 2020-12 JSON Schema validation** in both Java and JS:
 
 | App / Archetype Flagship | Package / Archetype | V2 Default 6 Contextual Slots (4 Pillars) | Swappable Alternates |
 | :--- | :--- | :--- | :--- |
@@ -262,7 +324,7 @@ flowchart LR
 
 ### Build & Verify Locally
 ```bash
-# 1. Run all 589 Android unit & integration smoke assertions (JVM, zero emulator required)
+# 1. Run all 671 Android unit & integration smoke assertions (JVM, zero emulator required)
 ./android/test/run-tests.sh
 
 # 2. Rebuild signed dist/solos-contextual-qs.apk cleanly from source (zero Gradle required)
@@ -297,31 +359,32 @@ To give Daylight's leadership the exact company-level bets on one screen, we pai
 ```text
 solos-contextual-qs/
 ├── dist/
-│   └── solos-contextual-qs.apk                 # Signed sideloadable Daylight DC1 APK (333 KB / 340,710 bytes)
-├── android/                                    # 47 Java 11 source files (49 compiled) + 589 JVM assertions
-│   ├── src/com/daylight/solos/contextual/      # ipc/, engine/, io/, ink/, ai/, core/, model/, shade/, store/
-│   ├── assets/                                 # Synced contextual-shortcuts.json + app-archetypes.json
+│   └── solos-contextual-qs.apk                 # Signed sideloadable Daylight DC1 APK (361 KB / 369,382 bytes)
+├── android/                                    # 51 Java 11 source files + 671 JVM assertions
+│   ├── src/com/daylight/solos/contextual/      # artifact/, ipc/, engine/, io/, ink/, ai/, core/, model/, shade/, store/
+│   ├── assets/                                 # Synced contextual-shortcuts.json + app-archetypes.json (11 archetypes)
 │   ├── build.sh                                # Zero-Gradle standalone javac + d8 + aapt2 + apksigner build
 │   ├── grant-access.sh                         # Multi-device-safe ADB permission & A11y provisioning
-│   └── test/                                   # 589 JVM unit & integration assertions (run-tests.sh)
-├── web/                                        # Live Interactive 10-App DC1 PWA (deployed to GitHub Pages)
-│   ├── index.html                              # Full DC1 3:4 hardware simulator + 8-button showcase workbench
-│   ├── data/                                   # Synced contextual-shortcuts.json + app-archetypes.json
-│   ├── js/io/                                  # 4-pillar engines: io-input, io-view, io-applet, io-output
-│   ├── js/permutations/                        # perm-a..perm-e (all 5 distinct UX architectures)
-│   └── styles/                                 # tokens.css (--os-0..--os-1000) + io-pillars.css + perm-*.css
+│   └── test/                                   # 671 JVM unit & integration assertions (run-tests.sh)
+├── web/                                        # Live Interactive DC1 PWA (Astra V3 at /astra/, V2 preserved at /)
+│   ├── index.html                              # Full DC1 3:4 hardware simulator + 5 flagship workflows + Privacy toggle
+│   ├── data/                                   # Synced contextual-shortcuts.json + app-archetypes.json (11 archetypes)
+│   ├── js/io/                                  # captured-artifact, image-occlusion-modal, io-input, io-view, io-applet, io-output
+│   ├── js/permutations/                        # perm-b default + perm-a/c/d/e comparison switcher
+│   └── styles/                                 # tokens.css (--os-0..--os-1000) + image-occlusion.css + io-pillars.css + perm-*.css
 ├── spec/
 │   ├── ARCHITECTURE.md                         # System design & IPC architecture
-│   ├── app-archetypes.json                     # 10 Behavioral App Archetypes × 80 generalized shims
+│   ├── app-archetypes.json                     # 11 Behavioral App Archetypes (incl. exam_qbank) × 88 generalized shims
 │   ├── contextual-shortcuts.json               # 8 named apps × 92 shims + 14 AI starter recipes
-│   ├── solshim-v2.schema.json                  # Canonical .solshim/2.0 Draft 2020-12 JSON Schema (172/172 pass)
+│   ├── solshim-v2.schema.json                  # Canonical .solshim/2.0 Draft 2020-12 JSON Schema (180/180 pass)
 │   └── solshim-v1.schema.json                  # V1 schema archive
 └── docs/
-    ├── AOSP_BUILD_SERVER_PROMPT.md             # Copy-paste AOSP SystemUI + §4.5 Universal App I/O prompt
+    ├── ASTRA_V3_CHANGELOG.md                   # V1 vs. V2 vs. Astra V3 decision matrix & rollback commands
+    ├── AOSP_BUILD_SERVER_PROMPT.md             # Copy-paste V3 Thin SystemUI + Narrow Broker AOSP 3-sprint prompt
     ├── DAYLIGHT_AI_WIDGET_RUNTIME.md           # .solshim/2.0 synthesis, verification & 4-channel iteration
     ├── SOLOS_GROUND_TRUTH.md                   # Verified Sol:OS & DC1 LivePaper hardware baseline
-    ├── media/                                  # 12 PNGs (01–12), 4 animated GIFs, 2 walkthrough MP4s
+    ├── media/                                  # 15 PNGs (01–15), 5 animated GIFs (incl. demo-astra-v3-focused.gif), 2 MP4s
     ├── product-thinking/                       # UNIVERSAL_APP_IO_MANIFESTO.md, ROOT_CAUSE_ANALYSIS_INTENT_DRIFT.md, V1 thesis
     ├── universal-io/                           # 00–07 Universal App I/O specs + 4 Carbon think-tank memos
-    └── reviews/                                # FINAL_CARBON_HOLISTIC_AUDIT_V2.md, EXTERNAL_ASTRA_6_3_REVIEW.md, ASTRA_4_ARCHETYPE_COUNCIL.md + 4 archetype reports, Wave 3 & V1 audits
+    └── reviews/                                # ASTRA_V3_REAUDIT.md, v3-carbon-watchdog-audit.md, ASTRA_4_ARCHETYPE_COUNCIL.md + 4 reports, FINAL_CARBON_HOLISTIC_AUDIT_V2.md, EXTERNAL_ASTRA_6_3_REVIEW.md
 ```

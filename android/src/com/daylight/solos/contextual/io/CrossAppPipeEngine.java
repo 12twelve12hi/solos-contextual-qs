@@ -10,6 +10,10 @@ import android.os.PersistableBundle;
 import android.provider.CalendarContract;
 import android.util.Log;
 
+import com.daylight.solos.contextual.artifact.CapturedArtifact;
+import com.daylight.solos.contextual.artifact.DocAnchorResolver;
+import com.daylight.solos.contextual.artifact.ExecutionReceipt;
+import com.daylight.solos.contextual.artifact.PrivacyModeController;
 import com.daylight.solos.contextual.model.ShimSpec;
 
 import org.json.JSONArray;
@@ -23,6 +27,11 @@ import java.io.OutputStream;
 import java.net.HttpURLConnection;
 import java.net.URL;
 import java.nio.charset.StandardCharsets;
+import java.time.Instant;
+import java.time.LocalDateTime;
+import java.time.OffsetDateTime;
+import java.time.ZoneId;
+import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
@@ -159,6 +168,7 @@ public final class CrossAppPipeEngine {
     private final Context context; // null in pure-JVM test mode
     private final MemoryVaultStore memoryVault;
     private final File markdownVaultDir;
+    private PrivacyModeController privacyModeController;
 
     /**
      * Declarative pipe definition (aligns with {@code .solshim/2.0} {@code outputPipes[]}).
@@ -388,6 +398,7 @@ public final class CrossAppPipeEngine {
 
     /**
      * Intermediate staged payload emitted before SinkAdapter dispatch (powers the ConsentStage preview sheet).
+     * Carries an immutable {@link CapturedArtifact} provenance contract and explicit {@code saveToMemory} stance.
      */
     public static final class StagedPipePayload {
         public final String stageId;
@@ -399,6 +410,8 @@ public final class CrossAppPipeEngine {
         public final JSONObject extractedEntities;
         public final List<String> plannedSinks;
         public final boolean consentRequired;
+        public final boolean saveToMemory;
+        public final CapturedArtifact artifact;
 
         public StagedPipePayload(
                 String stageId,
@@ -410,7 +423,8 @@ public final class CrossAppPipeEngine {
                 boolean consentRequired
         ) {
             this(stageId, spec, blocked, blockReason, false,
-                    blocked ? "blocked" : "staged", extractedEntities, plannedSinks, consentRequired);
+                    blocked ? "blocked" : "staged", extractedEntities, plannedSinks, consentRequired,
+                    spec != null && spec.writeToMemoryVault, null);
         }
 
         public StagedPipePayload(
@@ -424,6 +438,25 @@ public final class CrossAppPipeEngine {
                 List<String> plannedSinks,
                 boolean consentRequired
         ) {
+            this(stageId, spec, blocked, blockReason, awaitingUserInput, status, extractedEntities,
+                    plannedSinks, consentRequired,
+                    spec != null && spec.writeToMemoryVault && plannedSinks != null && plannedSinks.contains(SINK_MEMORY_VAULT),
+                    null);
+        }
+
+        public StagedPipePayload(
+                String stageId,
+                PipeSpec spec,
+                boolean blocked,
+                String blockReason,
+                boolean awaitingUserInput,
+                String status,
+                JSONObject extractedEntities,
+                List<String> plannedSinks,
+                boolean consentRequired,
+                boolean saveToMemory,
+                CapturedArtifact artifact
+        ) {
             this.stageId = stageId;
             this.spec = spec;
             this.blocked = blocked;
@@ -431,8 +464,10 @@ public final class CrossAppPipeEngine {
             this.awaitingUserInput = awaitingUserInput;
             this.status = status != null ? status : (blocked ? "blocked" : (awaitingUserInput ? "awaiting_user_input" : "staged"));
             this.extractedEntities = extractedEntities != null ? extractedEntities : new JSONObject();
-            this.plannedSinks = Collections.unmodifiableList(new ArrayList<>(plannedSinks));
+            this.plannedSinks = Collections.unmodifiableList(new ArrayList<>(plannedSinks != null ? plannedSinks : Collections.emptyList()));
             this.consentRequired = consentRequired;
+            this.saveToMemory = saveToMemory;
+            this.artifact = artifact;
         }
 
         public JSONObject toJson() throws JSONException {
@@ -448,6 +483,12 @@ public final class CrossAppPipeEngine {
             for (String s : plannedSinks) sArr.put(s);
             obj.put("plannedSinks", sArr);
             obj.put("consentRequired", consentRequired);
+            obj.put("saveToMemory", saveToMemory);
+            if (artifact != null) {
+                obj.put("artifactId", artifact.artifactId);
+                obj.put("docAnchorUri", artifact.docAnchorUri);
+                obj.put("artifact", artifact.toJson());
+            }
             return obj;
         }
     }
@@ -512,6 +553,8 @@ public final class CrossAppPipeEngine {
         public final PipeSpec spec;
         public final List<SinkReceipt> receipts;
         public final MemoryVaultStore.PipeExecutionRecord auditRecord;
+        public final CapturedArtifact artifact;
+        public final ExecutionReceipt executionReceipt;
 
         public PipeExecutionResult(
                 boolean success,
@@ -523,7 +566,7 @@ public final class CrossAppPipeEngine {
                 List<SinkReceipt> receipts,
                 MemoryVaultStore.PipeExecutionRecord auditRecord
         ) {
-            this(success, blocked, status, UNDO_SCOPE_LOCAL_RECORD_ONLY, message, executionId, spec, receipts, auditRecord);
+            this(success, blocked, status, UNDO_SCOPE_LOCAL_RECORD_ONLY, message, executionId, spec, receipts, auditRecord, null, null);
         }
 
         public PipeExecutionResult(
@@ -537,6 +580,22 @@ public final class CrossAppPipeEngine {
                 List<SinkReceipt> receipts,
                 MemoryVaultStore.PipeExecutionRecord auditRecord
         ) {
+            this(success, blocked, status, undoScope, message, executionId, spec, receipts, auditRecord, null, null);
+        }
+
+        public PipeExecutionResult(
+                boolean success,
+                boolean blocked,
+                String status,
+                String undoScope,
+                String message,
+                String executionId,
+                PipeSpec spec,
+                List<SinkReceipt> receipts,
+                MemoryVaultStore.PipeExecutionRecord auditRecord,
+                CapturedArtifact artifact,
+                ExecutionReceipt executionReceipt
+        ) {
             this.success = success;
             this.blocked = blocked;
             this.status = status;
@@ -544,8 +603,57 @@ public final class CrossAppPipeEngine {
             this.message = message != null ? message : "";
             this.executionId = executionId != null ? executionId : "";
             this.spec = spec;
-            this.receipts = Collections.unmodifiableList(new ArrayList<>(receipts));
+            this.receipts = Collections.unmodifiableList(new ArrayList<>(receipts != null ? receipts : Collections.emptyList()));
             this.auditRecord = auditRecord;
+            this.artifact = artifact;
+            this.executionReceipt = executionReceipt != null
+                    ? executionReceipt
+                    : deriveExecutionReceipt(this.success, this.blocked, this.status, this.undoScope, this.message, this.spec, this.receipts, this.artifact);
+        }
+
+        private static ExecutionReceipt deriveExecutionReceipt(
+                boolean success,
+                boolean blocked,
+                String status,
+                String undoScope,
+                String message,
+                PipeSpec spec,
+                List<SinkReceipt> receipts,
+                CapturedArtifact artifact
+        ) {
+            String target = spec != null ? spec.pipeId : PIPE_CUSTOM;
+            String artId = artifact != null ? artifact.artifactId : "";
+            if (blocked || "blocked".equals(status) || "error".equals(status)) {
+                return ExecutionReceipt.unavailable(target, message, artId);
+            }
+            if ("awaiting_user_input".equals(status) || "consent_required".equals(status) || "needs_user_action".equals(status)) {
+                return ExecutionReceipt.needsUserAction(target, message, artId);
+            }
+            boolean anyNeedsAction = false;
+            boolean anyQueued = false;
+            for (SinkReceipt r : receipts) {
+                if ("needs_user_action".equals(r.deliveryState) || "intent_launched".equals(r.deliveryState)
+                        || "clipboard_fallback".equals(r.deliveryState)) {
+                    anyNeedsAction = true;
+                } else if ("queued_async".equals(r.deliveryState) || "dispatched_local_outbox".equals(r.deliveryState)) {
+                    anyQueued = true;
+                }
+            }
+            if (anyNeedsAction) {
+                return ExecutionReceipt.needsUserAction(target, message, artId);
+            }
+            if (anyQueued || "queued_async".equals(status)) {
+                return ExecutionReceipt.queued(target, message, artId);
+            }
+            if (success) {
+                ExecutionReceipt.UndoScope scope = UNDO_SCOPE_FULL_LOCAL.equals(undoScope)
+                        ? ExecutionReceipt.UndoScope.FULL_LOCAL
+                        : (UNDO_SCOPE_LOCAL_RECORD_ONLY.equals(undoScope)
+                                ? ExecutionReceipt.UndoScope.LOCAL_RECORD_ONLY
+                                : ExecutionReceipt.UndoScope.NOT_APPLICABLE);
+                return ExecutionReceipt.applied(target, message, "", scope, artId);
+            }
+            return ExecutionReceipt.needsUserAction(target, message, artId);
         }
 
         public JSONObject toJson() throws JSONException {
@@ -561,6 +669,14 @@ public final class CrossAppPipeEngine {
             for (SinkReceipt r : receipts) rArr.put(r.toJson());
             obj.put("receipts", rArr);
             if (auditRecord != null) obj.put("auditRecord", auditRecord.toJson());
+            if (artifact != null) {
+                obj.put("artifactId", artifact.artifactId);
+                obj.put("docAnchorUri", artifact.docAnchorUri);
+                obj.put("artifact", artifact.toJson());
+            }
+            if (executionReceipt != null) {
+                obj.put("receipt", executionReceipt.toJson());
+            }
             return obj;
         }
     }
@@ -573,11 +689,24 @@ public final class CrossAppPipeEngine {
         this.markdownVaultDir = this.context != null
                 ? new File(this.context.getFilesDir(), "solos_markdown_vault")
                 : null;
+        this.privacyModeController = this.context != null
+                ? PrivacyModeController.getInstance(this.context)
+                : PrivacyModeController.createForTest();
     }
 
     /** Pure-JVM constructor for automated unit tests (no Android Context required). */
     public static CrossAppPipeEngine createForTest(MemoryVaultStore memoryVault) {
         return new CrossAppPipeEngine(null, memoryVault != null ? memoryVault : MemoryVaultStore.createForTest());
+    }
+
+    public PrivacyModeController getPrivacyModeController() {
+        return privacyModeController;
+    }
+
+    public void setPrivacyModeController(PrivacyModeController controller) {
+        if (controller != null) {
+            this.privacyModeController = controller;
+        }
     }
 
     public MemoryVaultStore getMemoryVault() {
@@ -646,23 +775,86 @@ public final class CrossAppPipeEngine {
         return stagePipe(PipeSpec.builtin(pipeId), sourceContext);
     }
 
-    /** Stage 1–2: Validates taint boundary, sink allowlist, and extracts structured entities for ConsentStage review. */
+    /** Stage 1–2 with explicit immutable {@link CapturedArtifact} provenance (Astra Council Decision #8B). */
+    public StagedPipePayload stagePipe(PipeSpec spec, CapturedArtifact artifact, JSONObject extraContext) {
+        JSONObject merged = new JSONObject();
+        if (extraContext != null) {
+            java.util.Iterator<String> keys = extraContext.keys();
+            while (keys.hasNext()) {
+                String k = keys.next();
+                try { merged.put(k, extraContext.opt(k)); } catch (JSONException ignored) {}
+            }
+        }
+        if (artifact != null) {
+            try {
+                merged.put("artifact", artifact.toJson());
+                if (!artifact.sourcePackage.isEmpty() && !merged.has("sourcePackage")) {
+                    merged.put("sourcePackage", artifact.sourcePackage);
+                }
+                if (!artifact.title.isEmpty() && !merged.has("title")) {
+                    merged.put("title", artifact.title);
+                }
+                if (!artifact.contentText.isEmpty() && !merged.has("text") && !merged.has("highlight")) {
+                    merged.put("text", artifact.contentText);
+                }
+                if (!artifact.docAnchorUri.isEmpty() && !merged.has("docAnchorUri")) {
+                    merged.put("docAnchorUri", artifact.docAnchorUri);
+                }
+                if (CapturedArtifact.TAINT_RESTRICTED.equals(artifact.taintLevel)) {
+                    merged.put("flagSecure", true);
+                }
+            } catch (JSONException ignored) {}
+        }
+        return stagePipe(spec, merged);
+    }
+
+    /** Stage 1–2: Validates taint boundary, sink allowlist, CapturedArtifact integrity, and extracts entities. */
     public StagedPipePayload stagePipe(PipeSpec spec, JSONObject sourceContext) {
         PipeSpec effectiveSpec = spec != null ? spec : PipeSpec.builtin(PIPE_CUSTOM);
         JSONObject ctx = sourceContext != null ? sourceContext : new JSONObject();
         String stageId = "stage_" + UUID.randomUUID().toString().substring(0, 8);
 
-        String sourcePkg = ctx.optString("sourcePackage", effectiveSpec.sourcePackage);
-        boolean flagSecure = ctx.optBoolean("flagSecure", false);
+        // Determine explicit saveToMemory opt-out across BOTH PipeSpec and sourceContext
+        boolean explicitOptOut = (ctx.has("saveToMemory") && !ctx.optBoolean("saveToMemory", true))
+                || (ctx.has("writeToMemoryVault") && !ctx.optBoolean("writeToMemoryVault", true))
+                || !effectiveSpec.writeToMemoryVault;
+
+        // Parse explicit CapturedArtifact if provided in sourceContext
+        CapturedArtifact providedArtifact = extractProvidedArtifact(ctx);
+        if (providedArtifact != null && !providedArtifact.verifyIntegrity()) {
+            return new StagedPipePayload(
+                    stageId,
+                    effectiveSpec,
+                    true,
+                    "Blocked by Sol:OS Artifact Policy: CapturedArtifact SHA-256 contentHash verification failed.",
+                    false,
+                    "blocked",
+                    new JSONObject(),
+                    Collections.emptyList(),
+                    true,
+                    false,
+                    providedArtifact
+            );
+        }
+
+        String sourcePkg = (providedArtifact != null && !providedArtifact.sourcePackage.isEmpty())
+                ? providedArtifact.sourcePackage
+                : ctx.optString("sourcePackage", effectiveSpec.sourcePackage);
+        boolean flagSecure = ctx.optBoolean("flagSecure", false)
+                || (providedArtifact != null && CapturedArtifact.TAINT_RESTRICTED.equals(providedArtifact.taintLevel));
         if (flagSecure) {
             return new StagedPipePayload(
                     stageId,
                     effectiveSpec,
                     true,
                     "Blocked by Sol:OS Data-Flow Policy: FLAG_SECURE protected surface cannot be piped.",
+                    false,
+                    "blocked",
                     new JSONObject(),
                     Collections.emptyList(),
-                    true
+                    true,
+                    false,
+                    providedArtifact
             );
         }
         if (isSourcePackageBlocked(sourcePkg)) {
@@ -671,9 +863,13 @@ public final class CrossAppPipeEngine {
                     effectiveSpec,
                     true,
                     "Blocked by Sol:OS Data-Flow Policy: Sensitive package excluded (" + sourcePkg + ").",
+                    false,
+                    "blocked",
                     new JSONObject(),
                     Collections.emptyList(),
-                    true
+                    true,
+                    false,
+                    providedArtifact
             );
         }
 
@@ -684,15 +880,94 @@ public final class CrossAppPipeEngine {
                     effectiveSpec,
                     true,
                     sinkBlockReason,
+                    false,
+                    "blocked",
                     new JSONObject(),
                     Collections.emptyList(),
-                    true
+                    true,
+                    false,
+                    providedArtifact
+            );
+        }
+
+        // Validate optional docAnchorUri strictly before staging
+        String rawAnchorUri = ctx.optString("docAnchorUri", providedArtifact != null ? providedArtifact.docAnchorUri : "").trim();
+        if (!rawAnchorUri.isEmpty() && !DocAnchorResolver.isValid(rawAnchorUri)) {
+            return new StagedPipePayload(
+                    stageId,
+                    effectiveSpec,
+                    true,
+                    "Blocked by Sol:OS Artifact Policy: Invalid or unsafe solos://doc-anchor/v1 URI.",
+                    false,
+                    "blocked",
+                    new JSONObject(),
+                    Collections.emptyList(),
+                    true,
+                    false,
+                    providedArtifact
             );
         }
 
         JSONObject extracted = extractEntities(effectiveSpec, ctx);
         boolean awaitingInput = extracted.optBoolean("awaitingUserInput", false);
-        List<String> plannedSinks = resolvePlannedSinks(effectiveSpec, ctx);
+        List<String> plannedSinks = new ArrayList<>(resolvePlannedSinks(effectiveSpec, ctx));
+        if (explicitOptOut) {
+            plannedSinks.remove(SINK_MEMORY_VAULT);
+        }
+        boolean saveToMemory = !explicitOptOut && plannedSinks.contains(SINK_MEMORY_VAULT);
+
+        // Enforce CapturedArtifact allowedSinks boundary when explicit artifact declares allowedSinks
+        if (providedArtifact != null && !providedArtifact.allowedSinks.isEmpty()) {
+            for (String sink : plannedSinks) {
+                if (!providedArtifact.isSinkAllowed(sink)) {
+                    return new StagedPipePayload(
+                            stageId,
+                            effectiveSpec,
+                            true,
+                            "Blocked by CapturedArtifact Policy: sink '" + sink + "' not in artifact.allowedSinks.",
+                            false,
+                            "blocked",
+                            new JSONObject(),
+                            Collections.emptyList(),
+                            true,
+                            false,
+                            providedArtifact
+                    );
+                }
+            }
+        }
+
+        // Bind immutable CapturedArtifact provenance when live/staged content exists
+        CapturedArtifact boundArtifact = providedArtifact;
+        if (boundArtifact == null && !awaitingInput) {
+            String contentText = deriveArtifactContentText(ctx, extracted);
+            String title = ctx.optString("bookTitle",
+                    ctx.optString("subject",
+                            ctx.optString("docTitle",
+                                    ctx.optString("title", effectiveSpec.title))));
+            boundArtifact = new CapturedArtifact.Builder()
+                    .sourcePackage(sourcePkg)
+                    .sourceAppId(effectiveSpec.sourceApp)
+                    .docAnchorUri(rawAnchorUri)
+                    .title(title)
+                    .contentText(contentText)
+                    .provenance(extracted.optString("provenance", "explicit_capture"))
+                    .privacyModeAtCapture(privacyModeController != null
+                            ? privacyModeController.getMode()
+                            : PrivacyModeController.MODE_LOCAL_STRICT)
+                    .allowedSinks(plannedSinks)
+                    .taintLevel(CapturedArtifact.TAINT_PRIVATE)
+                    .build();
+        }
+        if (boundArtifact != null) {
+            try {
+                extracted.put("artifactId", boundArtifact.artifactId);
+                if (!boundArtifact.docAnchorUri.isEmpty()) {
+                    extracted.put("docAnchorUri", boundArtifact.docAnchorUri);
+                }
+            } catch (JSONException ignored) {}
+        }
+
         return new StagedPipePayload(
                 stageId,
                 effectiveSpec,
@@ -702,11 +977,34 @@ public final class CrossAppPipeEngine {
                 awaitingInput ? "awaiting_user_input" : "staged",
                 extracted,
                 plannedSinks,
-                effectiveSpec.requireConsent
+                effectiveSpec.requireConsent,
+                saveToMemory,
+                boundArtifact
         );
     }
 
-    /** Stage 3–4: Verifies consent, live content presence, dispatches to all sinks, and logs rollback provenance. */
+    private static CapturedArtifact extractProvidedArtifact(JSONObject ctx) {
+        if (ctx == null) return null;
+        try {
+            JSONObject obj = ctx.optJSONObject("artifact");
+            if (obj == null) obj = ctx.optJSONObject("capturedArtifact");
+            if (obj != null) return CapturedArtifact.fromJson(obj);
+            String raw = ctx.optString("stagedArtifactJson", "").trim();
+            if (!raw.isEmpty()) return CapturedArtifact.fromJsonString(raw);
+        } catch (Throwable ignored) {}
+        return null;
+    }
+
+    private static String deriveArtifactContentText(JSONObject ctx, JSONObject extracted) {
+        String[] keys = { "highlight", "text", "note", "equation", "takeawaySummary", "subject", "taskTitle" };
+        for (String k : keys) {
+            String v = ctx.optString(k, "").trim();
+            if (!v.isEmpty()) return v;
+        }
+        return extracted.optString("memoryNote", "");
+    }
+
+    /** Stage 3–4: Verifies consent, CapturedArtifact provenance, dispatches to sinks, and respects saveToMemory=false. */
     public PipeExecutionResult executeStaged(StagedPipePayload staged, boolean userConfirmed) {
         if (staged == null) {
             return new PipeExecutionResult(false, false, "error", UNDO_SCOPE_NONE, "Staged payload is null", "", null, Collections.emptyList(), null);
@@ -714,47 +1012,76 @@ public final class CrossAppPipeEngine {
         String execId = "pipe_" + UUID.randomUUID().toString().substring(0, 8);
 
         if (staged.blocked) {
-            MemoryVaultStore.PipeExecutionRecord blockedRec = new MemoryVaultStore.PipeExecutionRecord(
-                    execId,
-                    staged.spec.pipeId,
-                    staged.spec.sourceApp,
-                    staged.plannedSinks,
-                    "blocked",
-                    staged.blockReason,
-                    System.currentTimeMillis(),
-                    staged.extractedEntities.toString(),
-                    "{}",
-                    false
-            );
-            memoryVault.recordPipeExecution(blockedRec);
-            return new PipeExecutionResult(false, true, "blocked", UNDO_SCOPE_NONE, staged.blockReason, execId, staged.spec, Collections.emptyList(), blockedRec);
+            // Astra V3 Privacy: NEVER persist confidential extractedEntities on blocked pipes; skip vault write when saveToMemory=false
+            MemoryVaultStore.PipeExecutionRecord blockedRec = null;
+            if (staged.saveToMemory) {
+                blockedRec = new MemoryVaultStore.PipeExecutionRecord(
+                        execId,
+                        staged.spec.pipeId,
+                        staged.spec.sourceApp,
+                        staged.plannedSinks,
+                        "blocked",
+                        staged.blockReason,
+                        System.currentTimeMillis(),
+                        "{}",
+                        "{}",
+                        false
+                );
+                memoryVault.recordPipeExecution(blockedRec);
+            }
+            return new PipeExecutionResult(false, true, "blocked", UNDO_SCOPE_NONE, staged.blockReason, execId, staged.spec, Collections.emptyList(), blockedRec, staged.artifact,
+                    ExecutionReceipt.unavailable(staged.spec != null ? staged.spec.pipeId : PIPE_CUSTOM, staged.blockReason, staged.artifact != null ? staged.artifact.artifactId : ""));
         }
 
         if (staged.awaitingUserInput) {
+            String msg = "No live source content captured yet — enter or capture content before running this pipe.";
             return new PipeExecutionResult(
                     false,
                     false,
                     "awaiting_user_input",
                     UNDO_SCOPE_NONE,
-                    "No live source content captured yet — enter or capture content before running this pipe.",
+                    msg,
                     execId,
                     staged.spec,
                     Collections.emptyList(),
-                    null
+                    null,
+                    staged.artifact,
+                    ExecutionReceipt.needsUserAction(staged.spec.pipeId, msg, staged.artifact != null ? staged.artifact.artifactId : "")
+            );
+        }
+
+        // Astra V3 Provenance Requirement: every executed pipe must carry an intact CapturedArtifact
+        if (staged.artifact == null || !staged.artifact.verifyIntegrity()) {
+            String msg = "Refused pipe execution: missing or tampered CapturedArtifact provenance.";
+            return new PipeExecutionResult(
+                    false,
+                    true,
+                    "blocked",
+                    UNDO_SCOPE_NONE,
+                    msg,
+                    execId,
+                    staged.spec,
+                    Collections.emptyList(),
+                    null,
+                    staged.artifact,
+                    ExecutionReceipt.unavailable(staged.spec.pipeId, msg, staged.artifact != null ? staged.artifact.artifactId : "")
             );
         }
 
         if (staged.consentRequired && !userConfirmed) {
+            String msg = "User confirmation required before dispatching cross-app pipe.";
             return new PipeExecutionResult(
                     false,
                     false,
                     "consent_required",
                     UNDO_SCOPE_NONE,
-                    "User confirmation required before dispatching cross-app pipe.",
+                    msg,
                     execId,
                     staged.spec,
                     Collections.emptyList(),
-                    null
+                    null,
+                    staged.artifact,
+                    ExecutionReceipt.needsUserAction(staged.spec.pipeId, msg, staged.artifact.artifactId)
             );
         }
 
@@ -762,20 +1089,8 @@ public final class CrossAppPipeEngine {
         for (String sink : staged.plannedSinks) {
             if (!isSinkAllowed(sink)) {
                 String reason = "Blocked by Sol:OS Data-Flow Policy: Untrusted or unknown sink rejected (" + sink + ").";
-                MemoryVaultStore.PipeExecutionRecord blockedRec = new MemoryVaultStore.PipeExecutionRecord(
-                        execId,
-                        staged.spec != null ? staged.spec.pipeId : PIPE_CUSTOM,
-                        staged.spec != null ? staged.spec.sourceApp : "unknown",
-                        Collections.emptyList(),
-                        "blocked",
-                        reason,
-                        System.currentTimeMillis(),
-                        "{}",
-                        "{}",
-                        false
-                );
-                memoryVault.recordPipeExecution(blockedRec);
-                return new PipeExecutionResult(false, true, "blocked", UNDO_SCOPE_NONE, reason, execId, staged.spec, Collections.emptyList(), blockedRec);
+                return new PipeExecutionResult(false, true, "blocked", UNDO_SCOPE_NONE, reason, execId, staged.spec, Collections.emptyList(), null, staged.artifact,
+                        ExecutionReceipt.unavailable(staged.spec.pipeId, reason, staged.artifact.artifactId));
             }
         }
 
@@ -784,6 +1099,10 @@ public final class CrossAppPipeEngine {
         JSONArray appendedNotes = new JSONArray();
 
         for (String sink : staged.plannedSinks) {
+            if (SINK_MEMORY_VAULT.equals(sink) && !staged.saveToMemory) {
+                // Hard guarantee: 0 memory_vault receipts & 0 vault writes when saveToMemory == false
+                continue;
+            }
             switch (sink) {
                 case SINK_ANKI:
                     receipts.add(dispatchToAnki(staged));
@@ -811,10 +1130,14 @@ public final class CrossAppPipeEngine {
 
         // Derive honest aggregate delivery status and undoScope from per-sink receipts
         boolean hasAsync = false;
+        boolean hasNeedsAction = false;
         boolean hasExternalOrIntent = false;
         boolean hasFailure = false;
         for (SinkReceipt r : receipts) {
             if (!r.success) hasFailure = true;
+            if ("needs_user_action".equals(r.deliveryState)) {
+                hasNeedsAction = true;
+            }
             if ("queued_async".equals(r.deliveryState) || "dispatched_local_outbox".equals(r.deliveryState)) {
                 hasAsync = true;
             }
@@ -822,7 +1145,8 @@ public final class CrossAppPipeEngine {
                 hasExternalOrIntent = true;
             }
         }
-        String finalStatus = hasFailure ? "partial_failure" : (hasAsync ? "queued_async" : "committed");
+        String finalStatus = hasNeedsAction ? "needs_user_action"
+                : (hasFailure ? "partial_failure" : (hasAsync ? "queued_async" : "committed"));
         String finalUndoScope = hasExternalOrIntent ? UNDO_SCOPE_LOCAL_RECORD_ONLY : UNDO_SCOPE_FULL_LOCAL;
 
         JSONObject rollbackSnap = new JSONObject();
@@ -833,19 +1157,24 @@ public final class CrossAppPipeEngine {
         } catch (JSONException ignored) {}
 
         String summary = buildExecutionSummary(staged, receipts);
-        MemoryVaultStore.PipeExecutionRecord record = new MemoryVaultStore.PipeExecutionRecord(
-                execId,
-                staged.spec.pipeId,
-                staged.spec.sourceApp,
-                staged.plannedSinks,
-                finalStatus,
-                summary,
-                System.currentTimeMillis(),
-                staged.extractedEntities.toString(),
-                rollbackSnap.toString(),
-                false
-        );
-        memoryVault.recordPipeExecution(record);
+
+        // Astra V3 Privacy Fix: when saveToMemory == false, guarantee ZERO writes to MemoryVaultStore!
+        MemoryVaultStore.PipeExecutionRecord record = null;
+        if (staged.saveToMemory) {
+            record = new MemoryVaultStore.PipeExecutionRecord(
+                    execId,
+                    staged.spec.pipeId,
+                    staged.spec.sourceApp,
+                    staged.plannedSinks,
+                    finalStatus,
+                    summary,
+                    System.currentTimeMillis(),
+                    staged.extractedEntities.toString(),
+                    rollbackSnap.toString(),
+                    false
+            );
+            memoryVault.recordPipeExecution(record);
+        }
 
         return new PipeExecutionResult(
                 !hasFailure,
@@ -856,7 +1185,9 @@ public final class CrossAppPipeEngine {
                 execId,
                 staged.spec,
                 receipts,
-                record
+                record,
+                staged.artifact,
+                null
         );
     }
 
@@ -1062,7 +1393,6 @@ public final class CrossAppPipeEngine {
                 if (eventTitle.isEmpty()) {
                     eventTitle = !subject.isEmpty() ? ("Focus Block: " + subject) : ("Follow-up: " + truncate(rawText, 48));
                 }
-                if (proposedTime.isEmpty()) proposedTime = "15:00";
                 if (taskTitle.isEmpty()) {
                     taskTitle = !subject.isEmpty() ? ("Follow up: " + subject) : truncate(rawText, 72);
                 }
@@ -1070,6 +1400,13 @@ public final class CrossAppPipeEngine {
                 JSONObject block = new JSONObject();
                 block.put("title", eventTitle);
                 block.put("time", proposedTime);
+                if (ctx.has("startTimeMs")) block.put("startTimeMs", ctx.optLong("startTimeMs", 0L));
+                if (ctx.has("beginTimeMs")) block.put("beginTimeMs", ctx.optLong("beginTimeMs", 0L));
+                if (ctx.has("endTimeMs")) block.put("endTimeMs", ctx.optLong("endTimeMs", 0L));
+                String startIso = sanitizeExtracted(ctx.optString("startTimeIso", ctx.optString("isoTime", "")));
+                if (!startIso.isEmpty()) block.put("startTimeIso", startIso);
+                String tz = sanitizeExtracted(ctx.optString("timeZone", ""));
+                if (!tz.isEmpty()) block.put("timeZone", tz);
                 block.put("duration", !eventDuration.isEmpty() ? eventDuration : (durationMin + "m"));
                 block.put("durationMinutes", durationMin);
                 block.put("location", "DC1 Focus Block · From " + spec.sourceApp);
@@ -1272,6 +1609,44 @@ public final class CrossAppPipeEngine {
                 "Copied " + count + " Todoist task(s) to sensitive clipboard", batchId);
     }
 
+    /**
+     * Parses an explicit absolute event start timestamp (epoch ms or ISO-8601 date-time string).
+     * Returns {@code -1L} when no absolute date/time is present — NEVER fabricates {@code now + 30 min}!
+     */
+    public static long parseExplicitCalendarTimestampMs(JSONObject block) {
+        if (block == null) return -1L;
+        long directMs = block.optLong("startTimeMs", block.optLong("beginTimeMs", -1L));
+        if (directMs > 0L) return directMs;
+        String[] candidates = {
+                block.optString("startTimeIso", ""),
+                block.optString("isoTime", ""),
+                block.optString("time", "")
+        };
+        for (String raw : candidates) {
+            if (raw == null) continue;
+            String s = raw.trim();
+            if (s.isEmpty()) continue;
+            try {
+                return Instant.parse(s).toEpochMilli();
+            } catch (DateTimeParseException ignored) {}
+            try {
+                return OffsetDateTime.parse(s).toInstant().toEpochMilli();
+            } catch (DateTimeParseException ignored) {}
+            try {
+                // Accept full ISO local date-time "YYYY-MM-DDTHH:MM" or "YYYY-MM-DD HH:MM"
+                String normalized = s.length() >= 16 && s.charAt(10) == ' '
+                        ? s.substring(0, 10) + "T" + s.substring(11)
+                        : s;
+                if (normalized.contains("T") && normalized.indexOf('-') == 4) {
+                    String tz = block.optString("timeZone", "").trim();
+                    ZoneId zone = !tz.isEmpty() ? ZoneId.of(tz) : ZoneId.systemDefault();
+                    return LocalDateTime.parse(normalized).atZone(zone).toInstant().toEpochMilli();
+                }
+            } catch (Throwable ignored) {}
+        }
+        return -1L;
+    }
+
     private SinkReceipt dispatchToCalendar(StagedPipePayload staged) {
         JSONObject block = staged.extractedEntities.optJSONObject("calendarBlock");
         String eventId = "cal_" + UUID.randomUUID().toString().substring(0, 8);
@@ -1284,13 +1659,28 @@ public final class CrossAppPipeEngine {
         String description = block.optString("description", "Created via Sol:OS Cross-App Pipe");
         int durationMin = Math.max(15, block.optInt("durationMinutes", 30));
 
-        if (context == null) {
-            return new SinkReceipt(SINK_CALENDAR, "simulated", true, "simulated", UNDO_SCOPE_LOCAL_RECORD_ONLY,
-                    "Staged Calendar block '" + title + "' (" + durationMin + "m)", eventId);
+        // Astra V3 Fix: NEVER substitute System.currentTimeMillis() + 30 min when no absolute timestamp was extracted!
+        long beginMs = parseExplicitCalendarTimestampMs(block);
+        if (beginMs <= 0L) {
+            return new SinkReceipt(
+                    SINK_CALENDAR,
+                    "needs_user_action",
+                    false,
+                    "needs_user_action",
+                    UNDO_SCOPE_NONE,
+                    "Needs user action: no explicit absolute date/time extracted for '" + title
+                            + "' (refusing to guess now + 30 min)",
+                    eventId);
         }
 
-        long beginMs = System.currentTimeMillis() + (30L * 60_000L);
-        long endMs = beginMs + (durationMin * 60_000L);
+        long explicitEndMs = block.optLong("endTimeMs", -1L);
+        long endMs = explicitEndMs > beginMs ? explicitEndMs : (beginMs + (durationMin * 60_000L));
+
+        if (context == null) {
+            return new SinkReceipt(SINK_CALENDAR, "simulated", true, "simulated", UNDO_SCOPE_LOCAL_RECORD_ONLY,
+                    "Staged Calendar block '" + title + "' at " + Instant.ofEpochMilli(beginMs) + " (" + durationMin + "m)", eventId);
+        }
+
         Intent calIntent = new Intent(Intent.ACTION_INSERT)
                 .setData(CalendarContract.Events.CONTENT_URI)
                 .putExtra(CalendarContract.Events.TITLE, title)
@@ -1305,9 +1695,8 @@ public final class CrossAppPipeEngine {
                     "Opened CalendarContract insert screen for '" + title + "' (save in Calendar to finalize)", eventId);
         }
 
-        copyToClipboard("Calendar Focus Block", title + " (" + durationMin + "m) · " + location);
-        return new SinkReceipt(SINK_CALENDAR, "clipboard_fallback", true, "clipboard_fallback", UNDO_SCOPE_LOCAL_RECORD_ONLY,
-                "No Calendar app available; copied focus block to sensitive clipboard", eventId);
+        return new SinkReceipt(SINK_CALENDAR, "needs_user_action", false, "needs_user_action", UNDO_SCOPE_NONE,
+                "No Calendar app available to receive '" + title + "' (automatic clipboard fallback disabled)", eventId);
     }
 
     private SinkReceipt dispatchToMemoryVault(
@@ -1375,21 +1764,23 @@ public final class CrossAppPipeEngine {
         }
 
         String entryId = "mem_md_" + UUID.randomUUID().toString().substring(0, 8);
-        MemoryVaultStore.MemoryEntry mdEntry = new MemoryVaultStore.MemoryEntry(
-                entryId,
-                MemoryVaultStore.TYPE_NOTE,
-                mdTitle + " (.md)",
-                truncate(mdBody.replace('\n', ' '), 160),
-                staged.spec.sourceApp,
-                "",
-                Arrays.asList("markdown", "vault", staged.spec.sourceApp),
-                Collections.singletonList(mdBody),
-                Collections.emptyList(),
-                System.currentTimeMillis(),
-                System.currentTimeMillis()
-        );
-        memoryVault.upsertEntry(mdEntry);
-        addedEntryIds.put(entryId);
+        if (staged.saveToMemory) {
+            MemoryVaultStore.MemoryEntry mdEntry = new MemoryVaultStore.MemoryEntry(
+                    entryId,
+                    MemoryVaultStore.TYPE_NOTE,
+                    mdTitle + " (.md)",
+                    truncate(mdBody.replace('\n', ' '), 160),
+                    staged.spec.sourceApp,
+                    "",
+                    Arrays.asList("markdown", "vault", staged.spec.sourceApp),
+                    Collections.singletonList(mdBody),
+                    Collections.emptyList(),
+                    System.currentTimeMillis(),
+                    System.currentTimeMillis()
+            );
+            memoryVault.upsertEntry(mdEntry);
+            addedEntryIds.put(entryId);
+        }
 
         return new SinkReceipt(
                 SINK_MARKDOWN_VAULT,

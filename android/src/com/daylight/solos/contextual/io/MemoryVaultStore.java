@@ -232,6 +232,7 @@ public final class MemoryVaultStore {
         }
 
         public PipeExecutionRecord markRolledBack() {
+            // Astra V3 Privacy Invariant: scrub confidential extractedEntities on undo!
             return new PipeExecutionRecord(
                     executionId,
                     pipeId,
@@ -240,8 +241,8 @@ public final class MemoryVaultStore {
                     "rolled_back",
                     summary,
                     timestampMs,
-                    payloadJson,
-                    rollbackSnapshotJson,
+                    "{}",
+                    "{\"scrubbedOnUndo\":true}",
                     true
             );
         }
@@ -533,9 +534,11 @@ public final class MemoryVaultStore {
         persistToDisk();
     }
 
+    public static final String TODOIST_OUTBOX_FILENAME = "solos_pipe_todoist_outbox.json";
+
     /**
      * Securely purges all Memory Vault entities and pipe history, zero-overwriting the
-     * on-disk vault file bytes before unlinking it.
+     * on-disk vault file bytes AND any queued failed Todoist outbox before unlinking them.
      */
     public void purgeAll() {
         synchronized (lock) {
@@ -546,6 +549,10 @@ public final class MemoryVaultStore {
         synchronized (ioLock) {
             zeroAndDeleteFile(vaultFile);
             zeroAndDeleteFile(new File(vaultFile.getAbsolutePath() + ".tmp"));
+            File parentDir = vaultFile.getParentFile();
+            if (parentDir != null) {
+                zeroAndDeleteFile(new File(parentDir, TODOIST_OUTBOX_FILENAME));
+            }
         }
     }
 

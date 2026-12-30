@@ -138,6 +138,25 @@
     return '3:00 PM';
   }
 
+  function parseTimeToMinutes(timeStr) {
+    const s = String(timeStr || '').trim();
+    if (!s) return null;
+    const ampm = s.match(/^(\d{1,2})(?::(\d{2}))?\s*(am|pm)$/i);
+    if (ampm) {
+      let h = parseInt(ampm[1], 10);
+      const m = parseInt(ampm[2] || '0', 10);
+      const mer = ampm[3].toLowerCase();
+      if (mer === 'pm' && h < 12) h += 12;
+      if (mer === 'am' && h === 12) h = 0;
+      return h * 60 + m;
+    }
+    const hhmm = s.match(/^(\d{1,2}):(\d{2})$/);
+    if (hhmm) {
+      return parseInt(hhmm[1], 10) * 60 + parseInt(hhmm[2], 10);
+    }
+    return null;
+  }
+
   function extractTargetDay(lower, fallback) {
     const m = String(lower || '').match(/\b(today|tomorrow|monday|tuesday|wednesday|thursday|friday|saturday|sunday|next week)\b/i);
     return m ? capWord(m[1]) : (fallback || 'Tomorrow');
@@ -737,30 +756,38 @@
     };
 
     const details = [];
+    let actualMutations = 0;
+    let unavailableSteps = 0;
 
     for (const step of activeSteps) {
       const p = step.params || {};
       switch (step.action) {
         case 'reschedule_events': {
           const targetDay = p.targetDay || 'Tomorrow';
+          const cutoffLabel = p.cutoffTime || '3:00 PM';
+          const cutoffMin = parseTimeToMinutes(cutoffLabel);
+          const nonUrgentOnly = p.filter === 'non_urgent';
           let moved = 0;
           api.updateAppData('calendar', (cal) => {
             cal.events.forEach((ev) => {
+              const evMin = parseTimeToMinutes(ev.time);
+              const isAfterCutoff = cutoffMin === null || (evMin !== null && evMin >= cutoffMin);
               const isUrgent = ev.current || /coaching|rachel/i.test(ev.title);
-              if (!ev.past && !isUrgent) {
+              const passesUrgency = nonUrgentOnly ? !isUrgent : true;
+              if (!ev.past && isAfterCutoff && passesUrgency) {
                 ev.time = targetDay.slice(0, 3);
                 ev.location = `${ev.location.split(' · Moved')[0]} · Moved → ${targetDay}`;
                 moved++;
               }
             });
-            if (moved === 0 && cal.events.length > 0) {
-              const last = cal.events[cal.events.length - 1];
-              last.time = targetDay.slice(0, 3);
-              last.location = `${last.location.split(' · Moved')[0]} · Moved → ${targetDay}`;
-              moved = 1;
-            }
           });
-          details.push(`Moved ${moved} block${moved === 1 ? '' : 's'} → ${targetDay}`);
+          if (moved === 0) {
+            unavailableSteps += 1;
+            details.push(`Unavailable · 0 matching events after ${cutoffLabel} — no events moved`);
+          } else {
+            actualMutations += 1;
+            details.push(`Moved ${moved} block${moved === 1 ? '' : 's'} after ${cutoffLabel} → ${targetDay}`);
+          }
           break;
         }
 
@@ -1089,18 +1116,50 @@
           break;
         }
       }
+      if (step.action !== 'reschedule_events') {
+        actualMutations += 1;
+      }
+    }
+
+    const createReceipt = (status, summary) => (
+      typeof window !== 'undefined' && window.SolOSArtifact && typeof window.SolOSArtifact.createReceipt === 'function'
+        ? window.SolOSArtifact.createReceipt({
+            status,
+            target: APP_META[plan.targetAppId]?.label || plan.targetAppId || 'Calendar',
+            summary,
+            undoScope: status === 'Applied' ? 'FULL_LOCAL' : 'NOT_APPLICABLE'
+          })
+        : { status, target: plan.targetAppId || 'calendar', summary, undoScope: status === 'Applied' ? 'FULL_LOCAL' : 'NOT_APPLICABLE', timestampMs: Date.now() }
+    );
+
+    if (actualMutations === 0 && unavailableSteps > 0) {
+      const msg = details[0] || 'Unavailable · 0 matching items';
+      if (typeof api.showToast === 'function') {
+        api.showToast(msg, 'Unavailable');
+      }
+      return {
+        ok: false,
+        executedCount: 0,
+        receiptStatus: 'Unavailable',
+        receipt: createReceipt('Unavailable', msg),
+        receiptId: null,
+        details
+      };
     }
 
     undoStack.unshift(snapshot);
     if (undoStack.length > 16) undoStack.pop();
 
+    const appliedSummary = `Applied ${actualMutations} action${actualMutations === 1 ? '' : 's'} · Undo ready`;
     if (typeof api.showToast === 'function') {
-      api.showToast(`Applied ${activeSteps.length} action${activeSteps.length === 1 ? '' : 's'} · Undo ready`);
+      api.showToast(appliedSummary, 'Applied');
     }
 
     return {
       ok: true,
-      executedCount: activeSteps.length,
+      executedCount: actualMutations,
+      receiptStatus: 'Applied',
+      receipt: createReceipt('Applied', details.join('; ') || appliedSummary),
       receiptId: snapshot.receiptId,
       details
     };

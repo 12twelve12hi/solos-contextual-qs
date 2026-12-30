@@ -192,20 +192,103 @@ public final class SolShimCodec {
         }
 
         // [P0-1] For Wave-3 Universal I/O types, emit canonical v2 pillar arrays/objects and omit dummy v1 "ui"
-        if (ShimSpec.TYPE_VOICE_COMMANDER.equals(spec.type)) {
-            v2.remove("ui");
-            v2.put("inputs", new JSONArray().put(buildV2InputModality(slot)));
-        } else if (ShimSpec.TYPE_VIEW_TRANSFORM.equals(spec.type)) {
-            v2.remove("ui");
-            v2.put("views", new JSONArray().put(buildV2ViewTransform(slot)));
-        } else if (ShimSpec.TYPE_MICRO_APPLET.equals(spec.type)) {
-            v2.remove("ui");
-            v2.put("microApplet", buildV2MicroApplet(slot));
-        } else if (ShimSpec.TYPE_CROSS_APP_PIPE.equals(spec.type)) {
-            v2.remove("ui");
-            v2.put("outputPipes", new JSONArray().put(buildV2OutputPipe(slot, pkg)));
+        emitV2PillarIntoDoc(v2, slot, pkg, true);
+
+        // V3 Astra Fix: Re-export any preserved secondaryPillars so multi-pillar recipes
+        // (e.g., Word Redline View Lens + Obligations Pipe) round-trip without losing secondary pillars!
+        JSONArray secondary = cfg.optJSONArray("secondaryPillars");
+        if (secondary != null) {
+            for (int i = 0; i < secondary.length(); i++) {
+                JSONObject secObj = secondary.optJSONObject(i);
+                if (secObj == null) continue;
+                try {
+                    ShortcutSlot secSlot = SolShimVerifier.verifyAndSanitize(normalizeSlot(ShortcutSlot.fromJson(secObj)));
+                    emitV2PillarIntoDoc(v2, secSlot, pkg, false);
+                } catch (JSONException ignored) {}
+            }
         }
         return v2;
+    }
+
+    /**
+     * Multi-pillar V2 exporter: serializes a list of decoded pillars (e.g. from {@link #fromSolShimV2All})
+     * back into a single unified {@code solshim/2.0} document preserving all views, inputs, applets, and outputPipes.
+     */
+    public static JSONObject toSolShimV2(List<ShortcutSlot> slots, String packageName, String appName)
+            throws JSONException {
+        if (slots == null || slots.isEmpty()) {
+            throw new JSONException("slots list is null or empty");
+        }
+        String pkg = packageName != null && !packageName.isEmpty()
+                ? packageName : "us.zoom.videomeetings";
+        JSONObject v2 = toSolShimV2(slots.get(0), pkg, appName);
+        for (int i = 1; i < slots.size(); i++) {
+            ShortcutSlot sec = slots.get(i);
+            if (sec == null) continue;
+            ShortcutSlot cleanSec = SolShimVerifier.verifyAndSanitize(normalizeSlot(sec));
+            emitV2PillarIntoDoc(v2, cleanSec, pkg, false);
+        }
+        return v2;
+    }
+
+    private static void emitV2PillarIntoDoc(JSONObject v2, ShortcutSlot slot, String pkg, boolean isPrimary)
+            throws JSONException {
+        if (v2 == null || slot == null || slot.shim == null) return;
+        String type = slot.shim.type;
+        if (ShimSpec.TYPE_VOICE_COMMANDER.equals(type)) {
+            if (isPrimary) v2.remove("ui");
+            JSONArray inputs = v2.optJSONArray("inputs");
+            if (inputs == null) {
+                inputs = new JSONArray();
+                v2.put("inputs", inputs);
+            }
+            inputs.put(buildV2InputModality(slot));
+        } else if (ShimSpec.TYPE_VIEW_TRANSFORM.equals(type)) {
+            if (isPrimary) v2.remove("ui");
+            JSONArray views = v2.optJSONArray("views");
+            if (views == null) {
+                views = new JSONArray();
+                v2.put("views", views);
+            }
+            views.put(buildV2ViewTransform(slot));
+        } else if (ShimSpec.TYPE_MICRO_APPLET.equals(type)) {
+            if (isPrimary) v2.remove("ui");
+            v2.put("microApplet", buildV2MicroApplet(slot));
+        } else if (ShimSpec.TYPE_CROSS_APP_PIPE.equals(type)) {
+            if (isPrimary) v2.remove("ui");
+            JSONArray pipes = v2.optJSONArray("outputPipes");
+            if (pipes == null) {
+                pipes = new JSONArray();
+                v2.put("outputPipes", pipes);
+            }
+            pipes.put(buildV2OutputPipe(slot, pkg));
+            mergePipeSinksIntoPolicy(v2, slot);
+        }
+    }
+
+    private static void mergePipeSinksIntoPolicy(JSONObject v2, ShortcutSlot pipeSlot) throws JSONException {
+        JSONObject policy = v2.optJSONObject("dataFlowPolicy");
+        if (policy == null) return;
+        JSONArray rules = policy.optJSONArray("taintRules");
+        if (rules == null || rules.length() == 0) return;
+        JSONObject rule0 = rules.optJSONObject(0);
+        if (rule0 == null) return;
+        JSONArray allowed = rule0.optJSONArray("allowedSinks");
+        if (allowed == null) {
+            allowed = new JSONArray();
+            rule0.put("allowedSinks", allowed);
+        }
+        JSONArray rawSinks = pipeSlot.shim.getConfig().optJSONArray("sinks");
+        if (rawSinks == null) rawSinks = pipeSlot.shim.getConfig().optJSONArray("targetSinks");
+        if (rawSinks != null) {
+            for (int i = 0; i < rawSinks.length(); i++) {
+                String mapped = mapToV2SinkKind(rawSinks.optString(i, ""));
+                if (!jsonArrayHasString(allowed, mapped)) {
+                    allowed.put(mapped);
+                }
+            }
+        }
+        rule0.put("requireUserConfirm", true);
     }
 
     private static JSONObject buildV2DataFlowPolicy(ShortcutSlot slot, String pkg) throws JSONException {
@@ -834,7 +917,11 @@ public final class SolShimCodec {
         java.util.ArrayList<ShortcutSlot> out = new java.util.ArrayList<>();
         if (solshim.has("ui")) {
             out.add(fromSolShimV1(solshim));
-            return out;
+            // Do NOT short-circuit when v2 pillar keys (views/inputs/microApplet/outputPipes) also exist!
+            if (!solshim.has("views") && !solshim.has("inputs")
+                    && !solshim.has("microApplet") && !solshim.has("outputPipes")) {
+                return out;
+            }
         }
         JSONObject meta = solshim.getJSONObject("metadata");
         JSONObject lifecycle = solshim.optJSONObject("lifecycle");

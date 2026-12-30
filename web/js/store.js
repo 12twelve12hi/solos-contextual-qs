@@ -558,7 +558,7 @@
     catalog: null,
     archetypes: null,
     activeAppId: 'zoom',
-    activePermId: 'a',
+    activePermId: 'b',
     shadeOpen: false,
     shadePeekMode: false, // false | 'scrub' | 'modal'
     nightAmbience: true,
@@ -798,14 +798,19 @@
     });
   }
 
-  function showToast(message) {
+  function showToast(message, receiptStatus) {
     if (toastTimer) clearTimeout(toastTimer);
-    state.toast = { message, ts: Date.now() };
+    let status = receiptStatus || null;
+    if (!status && typeof message === 'string') {
+      const m = message.match(/^(Previewed|Applied|Queued|Needs your action|Unavailable)\s*[·:\-]/i);
+      if (m) status = m[1];
+    }
+    state.toast = { message, status, ts: Date.now() };
     emit('toast');
     toastTimer = setTimeout(() => {
       state.toast = null;
       emit('toast');
-    }, 2800);
+    }, 3200);
   }
 
   function shouldAutoDismissShade(tile) {
@@ -856,10 +861,18 @@
     const cfg = (tile.shim && tile.shim.config) || {};
     const aid = appId || state.activeAppId;
     const arch = resolveArchetype(aid);
+    // Strictly honor saveToMemory: false / writeToMemoryVault: false across EVERY branch
+    const optOutMemory = cfg.saveToMemory === false
+      || cfg.writeToMemoryVault === false
+      || (tile && (tile.saveToMemory === false || tile.writeToMemoryVault === false));
+    const stripMemory = (list) => (Array.isArray(list)
+      ? (optOutMemory ? list.filter((s) => String(s || '').trim().toLowerCase() !== 'memory_vault') : list.slice())
+      : undefined);
     // Honor both `sinks` and `targetSinks` (100% parity with spec/app-archetypes.json)
-    const resolvedSinks = Array.isArray(cfg.sinks) && cfg.sinks.length
+    const rawSinks = Array.isArray(cfg.sinks) && cfg.sinks.length
       ? cfg.sinks
       : (Array.isArray(cfg.targetSinks) && cfg.targetSinks.length ? cfg.targetSinks : undefined);
+    const resolvedSinks = stripMemory(rawSinks);
 
     state.shadeOpen = false;
     state.shadePeekMode = false;
@@ -872,15 +885,25 @@
         const front = `Eigenvalue Characteristic Equation ({{c1::det(A − λI) = 0}}): For any real symmetric matrix A = Aᵀ, all eigenvalues are {{c2::real}} and eigenvectors are {{c3::orthogonal}}.`;
         const back = `${pdf.equation} — ${pdf.theorem} (${pdf.bookTitle}, p.${pdf.page}, ${pdf.diagramCaption})`;
         const citation = `${pdf.bookTitle} · p.${pdf.page} (${pdf.readerName})`;
+        const docAnchorUri = window.SolOSArtifact && typeof window.SolOSArtifact.buildDocAnchor === 'function'
+          ? window.SolOSArtifact.buildDocAnchor({ app: 'pdf_textbook', doc: pdf.bookTitle || 'linear-algebra', page: pdf.page || 142, section: pdf.section || '4.3', quote: pdf.equation || '' })
+          : `solos://doc-anchor/v1?app=pdf_textbook&doc=linear-algebra&page=${encodeURIComponent(pdf.page || 142)}&section=4.3`;
+        const pdfSinks = (resolvedSinks && resolvedSinks.length)
+          ? resolvedSinks
+          : (optOutMemory ? ['anki'] : ['anki', 'memory_vault']);
         window.SolOSIOOutput.openPipeStudio({
           pipeId: 'pdf_region_to_anki',
           sourceApp: aid,
-          sinks: resolvedSinks || ['anki', 'memory_vault'],
-          title: 'PDF Textbook p.142 → Anki Cloze Card',
+          sinks: pdfSinks,
+          saveToMemory: !optOutMemory && pdfSinks.includes('memory_vault'),
+          writeToMemoryVault: !optOutMemory && pdfSinks.includes('memory_vault'),
+          dryRunOnly: Boolean(cfg.dryRunOnly),
+          docAnchorUri,
+          title: `PDF Textbook p.${pdf.page || 142} → Anki Cloze Card`,
           front,
           back,
           citation,
-          card: { front, back, clozeHint: 'det(A − λI) = 0', citation, deck: 'Linear Algebra · Exam Prep' }
+          card: { front, back, clozeHint: 'det(A − λI) = 0', citation, docAnchorUri, deck: 'Linear Algebra · Exam Prep' }
         }, api);
         return true;
       }
@@ -888,10 +911,16 @@
         const w = state.appData.word;
         const eventTitle = 'Redline Review: §4.2 SLA & §7.1 Liability Cap';
         const taskTitle = `Counter J. Vance redlines on ${w.docTitle} (§4.2 & §7.1)`;
+        const wordSinks = (resolvedSinks && resolvedSinks.length)
+          ? resolvedSinks
+          : (optOutMemory ? ['calendar', 'todoist'] : ['calendar', 'todoist', 'memory_vault']);
         window.SolOSIOOutput.openPipeStudio({
           pipeId: 'doc_obligations_to_calendar_todoist',
           sourceApp: aid,
-          sinks: resolvedSinks || ['calendar', 'todoist', 'memory_vault'],
+          sinks: wordSinks,
+          saveToMemory: !optOutMemory && wordSinks.includes('memory_vault'),
+          writeToMemoryVault: !optOutMemory && wordSinks.includes('memory_vault'),
+          dryRunOnly: Boolean(cfg.dryRunOnly),
           title: 'MS Word Redlines → Calendar + Todoist',
           eventTitle,
           eventTime: '15:00',
@@ -902,13 +931,16 @@
         }, api);
         return true;
       }
-      const pipePayload = typeof cfg.pipeId === 'string' && !resolvedSinks
-        ? cfg.pipeId
-        : Object.assign({}, cfg, resolvedSinks ? { sinks: resolvedSinks } : {});
+      const pipePayload = Object.assign(
+        {},
+        cfg,
+        resolvedSinks ? { sinks: resolvedSinks } : {},
+        optOutMemory ? { saveToMemory: false, writeToMemoryVault: false } : {}
+      );
       window.SolOSIOOutput.openPipeStudio(pipePayload, api);
       return true;
     }
-    showToast('Cross-App Pipe engine loading...');
+    showToast('Unavailable · Cross-App Pipe engine loading...', 'Unavailable');
     return false;
   }
 
@@ -927,7 +959,21 @@
     const kind = cfg.actionKind || 'generic';
     const aid = appId || state.activeAppId;
 
-    if (kind === 'timestamp_bookmark') {
+    if (kind === 'teaching_rule' || (cfg.teachingRule && typeof cfg.teachingRule === 'object')) {
+      const rule = cfg.teachingRule || {
+        appId: aid || 'todoist',
+        kind: 'prefix_tag',
+        trigger: cfg.trigger || '[R]',
+        action: cfg.ruleAction || 'tag:@Rachel;due:Friday',
+        label: cfg.ruleLabel || tile.label || 'Personal Teaching Rule'
+      };
+      if (window.SolOSArtifact && window.SolOSArtifact.TeachingRulesStore && typeof window.SolOSArtifact.TeachingRulesStore.addTeachingRule === 'function') {
+        window.SolOSArtifact.TeachingRulesStore.addTeachingRule(rule);
+      }
+      showToast(`Applied · Saved teaching rule: ${rule.label || rule.trigger}`, 'Applied');
+      emit('appData');
+      return;
+    } else if (kind === 'timestamp_bookmark') {
       const key = cfg.persistKey || `notes_${aid}`;
       const stamp = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
       const entry = `${stamp} · ${cfg.prefix || 'Bookmark'} (${aid})`;
@@ -1727,6 +1773,7 @@
     if (window.SolOSIOApplet && typeof window.SolOSIOApplet.closeApplet === 'function') window.SolOSIOApplet.closeApplet();
     if (window.SolOSIOOutput && typeof window.SolOSIOOutput.close === 'function') window.SolOSIOOutput.close();
     if (window.SolOSIOOutput && typeof window.SolOSIOOutput.resetVault === 'function') window.SolOSIOOutput.resetVault();
+    if (window.SolOSImageOcclusion && typeof window.SolOSImageOcclusion.close === 'function') window.SolOSImageOcclusion.close();
     for (const tid of Object.keys(state.activeShims)) {
       delete state.activeShims[tid];
     }

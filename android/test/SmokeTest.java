@@ -2,13 +2,20 @@ import android.graphics.RectF;
 
 import com.daylight.solos.contextual.ai.AiShimSynthesizer;
 import com.daylight.solos.contextual.ai.SolShimVerifier;
+import com.daylight.solos.contextual.artifact.CapturedArtifact;
+import com.daylight.solos.contextual.artifact.DocAnchorResolver;
+import com.daylight.solos.contextual.artifact.ExecutionReceipt;
+import com.daylight.solos.contextual.artifact.PrivacyModeController;
 import com.daylight.solos.contextual.core.ForegroundAppPoller;
 import com.daylight.solos.contextual.engine.DisplayFrontlightController;
 import com.daylight.solos.contextual.engine.LightRingGeometry;
 import com.daylight.solos.contextual.ink.InkStroke;
+import com.daylight.solos.contextual.ink.OcrPipeline;
 import com.daylight.solos.contextual.ink.SpatialDiagramMatcher;
 import com.daylight.solos.contextual.ink.StrokeClassifier;
+import com.daylight.solos.contextual.ink.StylusChecklistOverlay;
 import com.daylight.solos.contextual.io.CrossAppPipeEngine;
+import com.daylight.solos.contextual.io.InputModalityEngine;
 import com.daylight.solos.contextual.io.MemoryVaultStore;
 import com.daylight.solos.contextual.io.MicroAppletRuntime;
 import com.daylight.solos.contextual.io.SemanticScreenReader;
@@ -252,7 +259,10 @@ public final class SmokeTest {
         // 9. Wave 3 Universal App I/O Pillars (Input, View, MicroApplet, Output Pipe + Memory Vault, IPC, AI, Archetypes)
         testWave3UniversalIoPillars(repoRoot, specJson, tmpDir, store, synth);
 
-        System.out.println("ALL WAVE-3 SMOKE TESTS PASSED (" + passed + " assertions verified)");
+        // 10. Astra V3 Council Fixes (Artifact Core, Privacy Toggle, Truthful Receipts, Zero Fake Redlines, Clamp, Multi-Pillar Round-Trip)
+        testAstraV3CouncilFixes(tmpDir);
+
+        System.out.println("ALL ASTRA-V3 SMOKE TESTS PASSED (" + passed + " assertions verified)");
     }
 
     private static void testWave3UniversalIoPillars(
@@ -562,7 +572,9 @@ public final class SmokeTest {
         assertEquals("Spec & Android asset app-archetypes.json are byte-identical", archJson, assetArchJson);
 
         ArchetypeClassifier classifier = new ArchetypeClassifier(archJson);
-        assertEquals("ArchetypeClassifier loaded exact 10 canonical archetypes", 10, classifier.getLoadedArchetypeCount());
+        assertEquals("ArchetypeClassifier loaded exact 11 canonical archetypes (incl. exam_qbank)", 11, classifier.getLoadedArchetypeCount());
+        assertEquals("UWorld QBank classified as exam_qbank",
+                ArchetypeClassifier.ARCH_EXAM_QBANK, classifier.classifyPackage("com.uworld.qbank"));
         assertEquals("MS Word classified as word_doc_editor",
                 ArchetypeClassifier.ARCH_WORD_DOC, classifier.classifyPackage("com.microsoft.office.word"));
         assertEquals("Xodo PDF classified as pdf_textbook_reader",
@@ -675,7 +687,7 @@ public final class SmokeTest {
                 }
             }
         }
-        assertEquals("All 172 catalog + archetype entries encoded cleanly via toSolShimV2", 172, encodedTotal);
+        assertEquals("All 180 catalog + archetype entries encoded cleanly via toSolShimV2", 180, encodedTotal);
 
         // Honest Ink Checklist privacy nutrition label (must disclose SENSITIVE_PERSONAL + Gemini/Todoist network!)
         JSONObject inkV2 = SolShimCodec.toSolShimV2(
@@ -757,6 +769,309 @@ public final class SmokeTest {
         RectF indentedBetween = new RectF(130f, 160f, 290f, 206f);
         int matchedBetween = SpatialDiagramMatcher.findClosestTaskIndex(indentedBetween, cls.taskLines, rowH);
         assertEquals("Indented between-task sketch binds to parent Task #1 above (lineIndex=0)", 0, matchedBetween);
+
+        // Astra V3 Fix: Distant diagram (>900px away) MUST remain unattached (-1), never misbound!
+        RectF distantSketch = new RectF(120f, 1250f, 310f, 1390f);
+        int matchedDistant = SpatialDiagramMatcher.findClosestTaskIndex(distantSketch, cls.taskLines, rowH);
+        assertEquals("Distant sketch (>900px away) stays unattached (-1)", -1, matchedDistant);
+        int matchedCutoffExplicit = SpatialDiagramMatcher.findClosestTaskIndex(
+                new RectF(120f, 600f, 260f, 700f), cls.taskLines, 42f, 280f);
+        assertEquals("Sketch >280px away at 1x cutoff stays unattached (-1)", -1, matchedCutoffExplicit);
+
+        // Astra V3 Fix: StylusChecklistOverlay timed palm-rejection window (1200ms) instead of permanent lockout
+        assertTrue("Finger touch rejected during 1200ms palm-rejection window after stylus",
+                StylusChecklistOverlay.shouldRejectFingerTouch(true, false, 10_000L, 10_500L));
+        assertTrue("Finger touch recovers naturally after 1200ms window elapses",
+                !StylusChecklistOverlay.shouldRejectFingerTouch(true, false, 10_000L, 11_500L));
+
+        // Watchdog #252 / Astra §3.2 Row 8: OcrPipeline Privacy Gate + 0.0f placeholder confidence
+        PrivacyModeController ocrPrivacy = PrivacyModeController.createForTest();
+        PrivacyModeController.CloudGateDecision ocrLocalDenied =
+                OcrPipeline.evaluateCloudOcrGate(ocrPrivacy, true, cls.taskLines.size());
+        assertTrue("OcrPipeline hard-blocks Gemini Vision under MODE_LOCAL_STRICT even with approvedByUser=true",
+                !ocrLocalDenied.allowed
+                        && ocrLocalDenied.receiptStatus == ExecutionReceipt.Status.NEEDS_USER_ACTION
+                        && !OcrPipeline.isCloudOcrPermitted(ocrPrivacy, true));
+
+        ocrPrivacy.setMode(PrivacyModeController.MODE_CLOUD_CONSENT);
+        PrivacyModeController.CloudGateDecision ocrCloudUnapproved =
+                OcrPipeline.evaluateCloudOcrGate(ocrPrivacy, false, cls.taskLines.size());
+        assertTrue("OcrPipeline requires approvedByUser=true under MODE_CLOUD_CONSENT",
+                !ocrCloudUnapproved.allowed
+                        && ocrCloudUnapproved.receiptStatus == ExecutionReceipt.Status.NEEDS_USER_ACTION);
+        PrivacyModeController.CloudGateDecision ocrCloudApproved =
+                OcrPipeline.evaluateCloudOcrGate(ocrPrivacy, true, cls.taskLines.size());
+        assertTrue("OcrPipeline permits Gemini Vision under MODE_CLOUD_CONSENT with explicit approval + ConsentRecord",
+                ocrCloudApproved.allowed
+                        && ocrCloudApproved.receiptStatus == ExecutionReceipt.Status.APPLIED
+                        && ocrCloudApproved.consentRecord != null
+                        && ocrCloudApproved.consentRecord.approvedByUser);
+
+        List<OcrPipeline.ParsedTask> localTasks = OcrPipeline.extractTasksLocal(cls);
+        assertEquals("Local heuristic OCR extracts 2 placeholder rows for unlabeled strokes", 2, localTasks.size());
+        for (OcrPipeline.ParsedTask pt : localTasks) {
+            assertEquals("Unresolved freehand placeholder row reports honest 0.0f confidence (never 0.72f)",
+                    0.0f, pt.confidence);
+        }
+    }
+
+    private static void testAstraV3CouncilFixes(File tmpDir) throws Exception {
+        // 10A. New V3 ContextualSlotContract constants
+        assertEquals("IPC METHOD_SET_PRIVACY_MODE", "SET_PRIVACY_MODE", ContextualSlotContract.METHOD_SET_PRIVACY_MODE);
+        assertEquals("IPC METHOD_GET_PRIVACY_MODE", "GET_PRIVACY_MODE", ContextualSlotContract.METHOD_GET_PRIVACY_MODE);
+        assertEquals("IPC METHOD_RESOLVE_DOC_ANCHOR", "RESOLVE_DOC_ANCHOR", ContextualSlotContract.METHOD_RESOLVE_DOC_ANCHOR);
+        assertEquals("IPC OP_STATUS_COMPLETED", "completed", ContextualSlotContract.OP_STATUS_COMPLETED);
+        assertEquals("IPC OP_STATUS_QUEUED_ASYNC", "queued_async", ContextualSlotContract.OP_STATUS_QUEUED_ASYNC);
+        assertEquals("IPC OP_STATUS_TIMED_OUT", "timed_out", ContextualSlotContract.OP_STATUS_TIMED_OUT);
+
+        // 10B. CapturedArtifact, DocAnchorResolver, ExecutionReceipt, PrivacyModeController
+        String anchorUri = DocAnchorResolver.buildUri(
+                "pdf_textbook", "linear-algebra", 142, "4.3", "10,20,300,200", "A v = lambda v");
+        assertTrue("DocAnchorResolver builds valid solos://doc-anchor/v1 URI", DocAnchorResolver.isValid(anchorUri));
+        DocAnchorResolver.DocAnchor parsedAnchor = DocAnchorResolver.parse(anchorUri);
+        assertEquals("Parsed anchor app", "pdf_textbook", parsedAnchor.app);
+        assertEquals("Parsed anchor page", 142, parsedAnchor.page);
+        assertEquals("Resolved target package for pdf_textbook", "com.xodo.pdf.reader",
+                DocAnchorResolver.resolveTargetPackage(parsedAnchor));
+        assertTrue("DocAnchorResolver rejects javascript: injection",
+                !DocAnchorResolver.isValid("solos://doc-anchor/v1?app=pdf&doc=javascript:alert(1)"));
+        assertTrue("DocAnchorResolver rejects path traversal",
+                !DocAnchorResolver.isValid("solos://doc-anchor/v1?app=pdf&doc=../../etc/passwd"));
+
+        CapturedArtifact artifact = new CapturedArtifact.Builder()
+                .sourcePackage("com.xodo.pdf.reader")
+                .sourceAppId("pdf_textbook")
+                .docAnchorUri(anchorUri)
+                .title("Linear Algebra §4.3")
+                .contentText("Eigenvalues satisfy det(A - lambda I) = 0.")
+                .allowedSinks("anki", "clipboard")
+                .taintLevel(CapturedArtifact.TAINT_PRIVATE)
+                .build();
+        assertTrue("CapturedArtifact passes SHA-256 verifyIntegrity()", artifact.verifyIntegrity());
+        assertTrue("CapturedArtifact allows declared sink 'anki'", artifact.isSinkAllowed("anki"));
+        assertTrue("CapturedArtifact denies undeclared sink 'memory_vault'", !artifact.isSinkAllowed("memory_vault"));
+        CapturedArtifact roundTrippedArt = CapturedArtifact.fromJson(artifact.toJson());
+        assertEquals("CapturedArtifact JSON round-trip preserves contentHash",
+                artifact.contentHash, roundTrippedArt.contentHash);
+        JSONObject tamperedJson = artifact.toJson();
+        tamperedJson.put("contentText", "Tampered text!");
+        CapturedArtifact tamperedArt = CapturedArtifact.fromJson(tamperedJson);
+        assertTrue("Tampered CapturedArtifact fails verifyIntegrity()", !tamperedArt.verifyIntegrity());
+
+        ExecutionReceipt appliedRcpt = ExecutionReceipt.applied(
+                "anki", "Created 3 occlusion cards", "note_42", ExecutionReceipt.UndoScope.LOCAL_RECORD_ONLY, artifact.artifactId);
+        assertEquals("ExecutionReceipt round-trip status",
+                ExecutionReceipt.Status.APPLIED, ExecutionReceipt.fromJson(appliedRcpt.toJson()).status);
+        assertEquals("ExecutionReceipt NEEDS_USER_ACTION label",
+                "Needs your action", ExecutionReceipt.Status.NEEDS_USER_ACTION.displayLabel);
+
+        PrivacyModeController privacy = PrivacyModeController.createForTest();
+        assertTrue("PrivacyModeController defaults to Local-First Strict", privacy.isLocalStrict() && !privacy.isCloudAllowed());
+        PrivacyModeController.CloudGateDecision blockedCloud = privacy.evaluateCloudAction(
+                artifact.artifactId, "gemini_vision", Collections.singletonList("image_crop"), true);
+        assertTrue("Local-First Strict blocks cloud inference even if approvedByUser=true",
+                !blockedCloud.allowed && blockedCloud.receiptStatus == ExecutionReceipt.Status.NEEDS_USER_ACTION);
+        privacy.toggleMode();
+        assertTrue("toggleMode() switches to Cloud AI (Consent)", privacy.isCloudAllowed());
+        PrivacyModeController.CloudGateDecision needsConsent = privacy.evaluateCloudAction(
+                artifact.artifactId, "gemini_vision", Collections.singletonList("image_crop"), false);
+        assertTrue("Cloud AI denies action without explicit per-action approval",
+                !needsConsent.allowed && needsConsent.receiptStatus == ExecutionReceipt.Status.NEEDS_USER_ACTION);
+        PrivacyModeController.CloudGateDecision allowedCloud = privacy.evaluateCloudAction(
+                artifact.artifactId, "gemini_vision", Collections.singletonList("image_crop"), true);
+        assertTrue("Cloud AI allows action with explicit per-action approval and logs ConsentRecord",
+                allowedCloud.allowed && allowedCloud.consentRecord != null && allowedCloud.consentRecord.approvedByUser);
+        assertTrue("Consent audit log recorded all 3 evaluations", privacy.getConsentLog().size() == 3);
+
+        // 10C. CrossAppPipeEngine: saveToMemory:false = 0 vault writes & 0 memory_vault receipts
+        File optOutVaultFile = new File(tmpDir, "optout_memory_vault.json");
+        MemoryVaultStore optOutVault = MemoryVaultStore.createForTest(optOutVaultFile);
+        CrossAppPipeEngine optOutEngine = CrossAppPipeEngine.createForTest(optOutVault);
+        int entriesBefore = optOutVault.getAllEntries().size();
+        int historyBefore = optOutVault.getPipeHistory().size();
+
+        CrossAppPipeEngine.PipeSpec pdfOptOutSpec = CrossAppPipeEngine.PipeSpec.fromJson(new JSONObject()
+                .put("pipeId", CrossAppPipeEngine.PIPE_PDF_REGION_TO_ANKI)
+                .put("saveToMemory", false));
+        CrossAppPipeEngine.StagedPipePayload optOutStaged = optOutEngine.stagePipe(
+                pdfOptOutSpec,
+                artifact,
+                new JSONObject().put("highlight", "Eigenvalues satisfy det(A - lambda I) = 0.").put("saveToMemory", false));
+        assertTrue("saveToMemory=false staged payload has saveToMemory=false", !optOutStaged.saveToMemory);
+        assertTrue("saveToMemory=false staged payload carries intact CapturedArtifact",
+                optOutStaged.artifact != null && optOutStaged.artifact.artifactId.equals(artifact.artifactId));
+        CrossAppPipeEngine.PipeExecutionResult optOutRes = optOutEngine.executeStaged(optOutStaged, true);
+        assertTrue("saveToMemory=false pipe executes non-memory sink cleanly", optOutRes.success);
+        assertEquals("saveToMemory=false writes 0 new Memory Vault entries", entriesBefore, optOutVault.getAllEntries().size());
+        assertEquals("saveToMemory=false writes 0 new PipeExecutionRecords to vault history", historyBefore, optOutVault.getPipeHistory().size());
+        for (CrossAppPipeEngine.SinkReceipt sr : optOutRes.receipts) {
+            assertTrue("saveToMemory=false emits 0 memory_vault receipts", !CrossAppPipeEngine.SINK_MEMORY_VAULT.equals(sr.sink));
+        }
+
+        // 10D. CrossAppPipeEngine: Calendar dispatch NEVER substitutes now + 30 min when no timestamp extracted
+        CrossAppPipeEngine.PipeSpec calOnlySpec = CrossAppPipeEngine.PipeSpec.fromJson(new JSONObject()
+                .put("pipeId", CrossAppPipeEngine.PIPE_EMAIL_TO_CALENDAR_TODOIST)
+                .put("sinks", new JSONArray().put("calendar"))
+                .put("saveToMemory", false));
+        CrossAppPipeEngine.PipeExecutionResult noTsCalRes = optOutEngine.runPipe(
+                calOnlySpec,
+                new JSONObject().put("sourcePackage", "com.google.android.gm")
+                        .put("subject", "Contract review follow-up"),
+                true);
+        assertTrue("Calendar dispatch without explicit timestamp fails truthfully (no now+30m guess)",
+                !noTsCalRes.success && "needs_user_action".equals(noTsCalRes.status));
+        assertEquals("Calendar dispatch without timestamp emits NEEDS_USER_ACTION receipt",
+                ExecutionReceipt.Status.NEEDS_USER_ACTION, noTsCalRes.executionReceipt.status);
+
+        CrossAppPipeEngine.PipeExecutionResult absTsCalRes = optOutEngine.runPipe(
+                calOnlySpec,
+                new JSONObject().put("sourcePackage", "com.google.android.gm")
+                        .put("subject", "MSA Renewal Deadline")
+                        .put("startTimeIso", "2026-12-30T14:00:00Z")
+                        .put("durationMinutes", 45),
+                true);
+        assertTrue("Calendar dispatch WITH explicit ISO-8601 timestamp succeeds", absTsCalRes.success);
+        assertTrue("Calendar receipt preserves parsed 2026-12-30T14:00:00Z timestamp",
+                absTsCalRes.receipts.get(0).detail.contains("2026-12-30T14:00:00Z"));
+
+        // 10E. MemoryVaultStore.purgeAll() deletes solos_pipe_todoist_outbox.json & undo scrubs payloadJson
+        File purgeDir = new File(tmpDir, "purge_check");
+        purgeDir.mkdirs();
+        File purgeVaultFile = new File(purgeDir, "solos_memory_vault_v1.json");
+        File outboxFile = new File(purgeDir, MemoryVaultStore.TODOIST_OUTBOX_FILENAME);
+        Files.writeString(outboxFile.toPath(), "{\"payload\":{\"content\":\"Confidential MSA clause\"}}\n", StandardCharsets.UTF_8);
+        assertTrue("Outbox file created before purge", outboxFile.exists());
+        MemoryVaultStore purgeVault = MemoryVaultStore.createForTest(purgeVaultFile);
+        CrossAppPipeEngine purgeEngine = CrossAppPipeEngine.createForTest(purgeVault);
+        purgeEngine.runPipeById(
+                CrossAppPipeEngine.PIPE_ZOOM_TO_TODOIST_MEMORY,
+                new JSONObject().put("sourcePackage", "us.zoom.videomeetings")
+                        .put("note", "Confidential acquisition term sheet"),
+                true);
+        MemoryVaultStore.PipeExecutionRecord scrubbedUndo = purgeEngine.undoLastPipe();
+        assertTrue("Undo marks record rolledBack and scrubs confidential extractedEntities",
+                scrubbedUndo != null && scrubbedUndo.rolledBack
+                        && "{}".equals(scrubbedUndo.payloadJson)
+                        && !scrubbedUndo.payloadJson.contains("Confidential"));
+        purgeVault.purgeAll();
+        assertTrue("purgeAll() deletes vault file", !purgeVaultFile.exists());
+        assertTrue("purgeAll() ALSO zero-overwrites & deletes solos_pipe_todoist_outbox.json", !outboxFile.exists());
+
+        // 10F. ViewTransformEngine: ZERO fake [OP] INS: redlines on plain unchanged prose!
+        SemanticScreenReader.ScreenSnapshot plainProseSnap = SemanticScreenReader.captureFromSynthetic(
+                "com.microsoft.office.word", false,
+                Collections.singletonList("MSA §5.1 — Insurance"),
+                Collections.singletonList("Supplier shall maintain cyber liability insurance of not less than $5,000,000."),
+                Collections.emptyList(),
+                Collections.emptyList());
+        ViewTransformEngine.LensProjection plainRedline = ViewTransformEngine.evaluateLens(
+                ViewTransformEngine.LENS_REDLINE_DIFF, plainProseSnap, new JSONObject(), null);
+        assertEquals("Plain unchanged prose produces 0 fabricated redlines", 0, plainRedline.bullets.size());
+        assertEquals("Plain prose redline projection emits UNAVAILABLE receipt",
+                ExecutionReceipt.Status.UNAVAILABLE, plainRedline.receipt.status);
+
+        // Structured redlineClauses with deletedText/insertedText works cleanly
+        JSONObject redlineCfg = new JSONObject().put("redlineClauses", new JSONArray().put(new JSONObject()
+                .put("section", "§4.2")
+                .put("heading", "Liability Cap")
+                .put("author", "Opposing Counsel")
+                .put("deletedText", "12 months fees")
+                .put("insertedText", "36 months fees, uncapped for data breach")));
+        ViewTransformEngine.LensProjection realRedline = ViewTransformEngine.evaluateLens(
+                ViewTransformEngine.LENS_REDLINE_DIFF, plainProseSnap, redlineCfg, null);
+        assertEquals("Structured redlineClauses emits 1 verified tracked edit", 1, realRedline.bullets.size());
+        assertTrue("Structured redline contains DEL and INS",
+                realRedline.bullets.get(0).contains("DEL:12 months fees")
+                        && realRedline.bullets.get(0).contains("INS:36 months fees"));
+
+        // Artifact-grounded ViewTransformEngine projection
+        ViewTransformEngine.LensProjection artProj = ViewTransformEngine.evaluateLens(
+                ViewTransformEngine.LENS_CONCEPT_MAP, artifact, new JSONObject(), null);
+        assertEquals("Artifact lens carries artifactId", artifact.artifactId, artProj.artifactId);
+        assertEquals("Artifact lens carries docAnchorUri", anchorUri, artProj.docAnchorUri);
+
+        // 10G. InputModalityEngine (Reopened P0.6): NEVER return fake "Applied" without a real StepExecutionBridge
+        InputModalityEngine noBridgeEngine = new InputModalityEngine(null);
+        VoiceCommandRouter.ParsedInputPlan voicePlan = VoiceCommandRouter.parse(
+                "push everything non-urgent after 3pm to Thursday", VoiceCommandRouter.PKG_CALENDAR);
+        InputModalityEngine.ExecutionReceipt truthfulNoBridge = noBridgeEngine.executePlan(voicePlan, artifact);
+        assertEquals("No-bridge InputModalityEngine emits NEEDS_USER_ACTION (never fake Applied!)",
+                ExecutionReceipt.Status.NEEDS_USER_ACTION, truthfulNoBridge.artifactReceipt.status);
+        assertEquals("No-bridge InputModalityEngine reports 0 applied steps", 0, truthfulNoBridge.succeededCount());
+        assertTrue("No-bridge step outcome detail never claims 'Applied:'",
+                !truthfulNoBridge.outcomes.get(0).detail.startsWith("Applied:"));
+
+        InputModalityEngine realBridgeEngine = new InputModalityEngine(null, new InputModalityEngine.StepExecutionBridge() {
+            @Override
+            public InputModalityEngine.StepOutcome executeStep(VoiceCommandRouter.ActionStep step) {
+                return new InputModalityEngine.StepOutcome(step.id, true, "Verified real mutation", "tok_1",
+                        ExecutionReceipt.Status.APPLIED);
+            }
+            @Override
+            public boolean rollbackStep(VoiceCommandRouter.ActionStep step, String rollbackToken) {
+                return "tok_1".equals(rollbackToken);
+            }
+        });
+        InputModalityEngine.ExecutionReceipt verifiedBridgeRcpt = realBridgeEngine.executePlan(voicePlan, artifact);
+        assertEquals("Real StepExecutionBridge emits APPLIED receipt",
+                ExecutionReceipt.Status.APPLIED, verifiedBridgeRcpt.artifactReceipt.status);
+        assertTrue("Real StepExecutionBridge records applied step count > 0", verifiedBridgeRcpt.succeededCount() > 0);
+
+        // 10H. MicroAppletRuntime: "clamp" reducer op + single-log Anki Hesitation Coach
+        assertTrue("ALLOWED_REDUCER_OPS includes 'clamp'", MicroAppletRuntime.ALLOWED_REDUCER_OPS.contains("clamp"));
+        JSONObject clampSpecJson = new JSONObject()
+                .put("appletId", "clamp_test_applet")
+                .put("title", "Clamp Test")
+                .put("state", new JSONObject().put("level", new JSONObject().put("type", "number").put("initial", 50)))
+                .put("widgets", new JSONArray().put(new JSONObject().put("type", "metric").put("label", "Level").put("stateKey", "level")))
+                .put("actions", new JSONObject()
+                        .put("boost_and_clamp", new JSONArray()
+                                .put(new JSONObject().put("op", "increment").put("target", "level").put("delta", 200))
+                                .put(new JSONObject().put("op", "clamp").put("target", "level").put("min", 0).put("max", 100))));
+        MicroAppletRuntime.MicroAppletSpec clampSpec = MicroAppletRuntime.parseSpec(clampSpecJson);
+        assertTrue("MicroApplet with 'clamp' op passes sandbox validation", MicroAppletRuntime.validate(clampSpec).valid);
+        MicroAppletRuntime.AppletInstance clampInst = new MicroAppletRuntime.AppletInstance(clampSpec);
+        MicroAppletRuntime.ReducerResult clampRes = clampInst.dispatch("boost_and_clamp", new JSONObject());
+        assertTrue("clamp reducer op succeeds", clampRes.ok);
+        assertEquals("clamp reducer op clamps 250 -> 100.0", 100.0, clampInst.getState().optDouble("level", -1.0));
+
+        // Anki Hesitation Coach: single-log progression (CARD_SHOWN -> log_reveal -> next_card = 1 entry, NOT 2!)
+        MicroAppletRuntime.MicroAppletSpec ankiSpec = MicroAppletRuntime.createPreset(MicroAppletRuntime.PRESET_ANKI_HESITATION_COACH);
+        MicroAppletRuntime.AppletInstance ankiInst = new MicroAppletRuntime.AppletInstance(ankiSpec);
+        assertEquals("Anki coach starts at CARD_SHOWN with empty history", 0, ankiInst.getState().getJSONArray("history").length());
+        for (int t = 0; t < 11; t++) ankiInst.dispatch("on_tick", new JSONObject());
+        ankiInst.dispatch("log_reveal", new JSONObject());
+        assertEquals("log_reveal logs 11s once", 1, ankiInst.getState().getJSONArray("history").length());
+        assertEquals("log_reveal moves cardStage -> ANSWER_REVEALED", "ANSWER_REVEALED", ankiInst.getState().optString("cardStage"));
+        ankiInst.dispatch("on_tick", new JSONObject()); // timer paused after reveal
+        ankiInst.dispatch("next_card", new JSONObject());
+        assertEquals("next_card after log_reveal does NOT double-log (still 1 entry!)",
+                1, ankiInst.getState().getJSONArray("history").length());
+        assertEquals("next_card resets cardStage -> CARD_SHOWN", "CARD_SHOWN", ankiInst.getState().optString("cardStage"));
+        assertEquals("next_card resets currentSec -> 0", 0.0, ankiInst.getState().optDouble("currentSec", -1.0));
+
+        // 10I. SolShimCodec: Multi-pillar Word Redline + Obligations Pipe round-trip preserves outputPipes on re-export!
+        JSONObject wordMultiDoc = new JSONObject()
+                .put("schemaVersion", "solshim/2.0")
+                .put("metadata", new JSONObject().put("id", "word_redline_obligations").put("name", "Word Redline + Obligations")
+                        .put("shortLabel", "Redline+Pipe").put("pillar", "view"))
+                .put("views", new JSONArray().put(new JSONObject()
+                        .put("viewKind", "redline_diff_lens").put("title", "Monochrome Redline Diff")))
+                .put("outputPipes", new JSONArray().put(new JSONObject()
+                        .put("pipeId", "word_obligations_pipe").put("name", "Contract Obligations Pipe")
+                        .put("sinks", new JSONArray()
+                                .put(new JSONObject().put("kind", "calendar_contract_intent"))
+                                .put(new JSONObject().put("kind", "todoist_api_v1")))));
+        List<ShortcutSlot> allDecoded = SolShimCodec.fromSolShimV2All(wordMultiDoc);
+        JSONObject reExportedFromList = SolShimCodec.toSolShimV2(allDecoded, "com.microsoft.office.word", "Word");
+        assertTrue("fromSolShimV2All -> toSolShimV2 preserves views[]",
+                reExportedFromList.optJSONArray("views") != null && reExportedFromList.optJSONArray("views").length() == 1);
+        assertTrue("fromSolShimV2All -> toSolShimV2 preserves outputPipes[] (Word obligations pipe!)",
+                reExportedFromList.optJSONArray("outputPipes") != null && reExportedFromList.optJSONArray("outputPipes").length() == 1);
+        ShortcutSlot singleDecoded = SolShimCodec.fromSolShimV2(wordMultiDoc);
+        JSONObject reExportedFromPrimary = SolShimCodec.toSolShimV2(singleDecoded, "com.microsoft.office.word", "Word");
+        assertTrue("fromSolShimV2 -> toSolShimV2 ALSO preserves secondary outputPipes[]",
+                reExportedFromPrimary.optJSONArray("outputPipes") != null && reExportedFromPrimary.optJSONArray("outputPipes").length() == 1);
     }
 
     private static InkStroke makeStroke(String id, float x1, float y1, float x2, float y2) {

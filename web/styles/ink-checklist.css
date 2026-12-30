@@ -460,7 +460,7 @@
   padding: 0;
   border-radius: 4px;
   overflow: hidden;
-  border: 1px solid #DCD5C9;
+  border: 1px solid #D4D4D4;
   background: #FFFFFF;
   flex-shrink: 0;
   transition: transform 110ms var(--ease-livepaper, ease);
@@ -572,7 +572,7 @@
 
 .ink-lightbox-img-wrap {
   background: #FFFFFF;
-  border: 1.5px solid #DCD5C9;
+  border: 1.5px solid #D4D4D4;
   border-radius: 10px;
   padding: 8px;
   display: flex;
@@ -648,4 +648,159 @@
 
 .ink-btn--primary:hover {
   opacity: 0.92;
+}
+
+/* V3 Personal Learning Loop (EditDelta -> teachingRules[]) & Privacy Pill */
+.ink-privacy-pill {
+  font-family: var(--font-mono, ui-monospace, monospace);
+  font-size: 9px;
+  font-weight: 600;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: var(--dc-bg, #FFFFFF);
+  border: 1px solid var(--dc-border-strong, #1A1A1A);
+  color: var(--dc-ink, #1A1A1A);
+  white-space: nowrap;
+}
+
+.ink-rules-pill {
+  font-family: var(--font-mono, ui-monospace, monospace);
+  font-size: 9px;
+  font-weight: 600;
+  padding: 2.5px 8px;
+  border-radius: 999px;
+  border: 1px solid var(--dc-border-strong, #1A1A1A);
+  background: var(--dc-bg, #FFFFFF);
+  color: var(--dc-ink, #1A1A1A);
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.ink-rules-pill.has-rules {
+  background: #1A1A1A;
+  color: #FFFFFF;
+}
+
+.ink-rules-drawer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px;
+  padding: 6px 10px;
+  border-bottom: 1px solid var(--dc-border, rgba(0, 0, 0, 0.12));
+  background: #FFFFFF;
+  flex-shrink: 0;
+}
+
+.ink-rules-drawer[hidden] {
+  display: none;
+}
+
+.ink-rule-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2.5px 7px;
+  border-radius: 999px;
+  background: #F5F5F5;
+  border: 1px solid #858585;
+  font-family: var(--font-mono, ui-monospace, monospace);
+  font-size: 9px;
+  color: #1A1A1A;
+}
+
+.ink-rule-tag-del {
+  border: none;
+  background: transparent;
+  color: #535353;
+  font-size: 11px;
+  line-height: 1;
+  padding: 0 2px;
+  cursor: pointer;
+}
+
+.ink-rule-tag-del:hover {
+  color: #000000;
+}
+
+.ink-rule-applied-badge {
+  font-family: var(--font-mono, ui-monospace, monospace);
+  font-size: 8.5px;
+  font-weight: 600;
+  padding: 1.5px 6px;
+  border-radius: 999px;
+  background: #F5F5F5;
+  border: 1px dashed #535353;
+  color: #343434;
+}
+
+.ink-rule-whisper {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 12px;
+  border-top: 1px solid #1A1A1A;
+  background: #F7F7F7;
+  flex-shrink: 0;
+  animation: inkFadeIn 120ms var(--ease-livepaper, ease);
+}
+
+.ink-rule-whisper[hidden] {
+  display: none;
+}
+
+.ink-rule-whisper-left {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  flex-wrap: wrap;
+}
+
+.ink-rule-whisper-label {
+  font-family: var(--font-mono, ui-monospace, monospace);
+  font-size: 9.5px;
+  font-weight: 700;
+  color: #343434;
+  white-space: nowrap;
+}
+
+.ink-rule-save-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3.5px 9px;
+  border-radius: 999px;
+  border: 1.5px solid #1A1A1A;
+  background: #1A1A1A;
+  color: #FFFFFF;
+  font-family: var(--font-mono, ui-monospace, monospace);
+  font-size: 9.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.ink-rule-save-btn:hover {
+  opacity: 0.9;
+}
+
+.ink-rule-dismiss-btn {
+  border: 1px solid #CCCCCC;
+  background: #FFFFFF;
+  color: #535353;
+  border-radius: 999px;
+  width: 22px;
+  height: 22px;
+  display: grid;
+  place-items: center;
+  font-size: 13px;
+  line-height: 1;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.ink-rule-dismiss-btn:hover {
+  border-color: #1A1A1A;
+  color: #1A1A1A;
 }

@@ -15,6 +15,10 @@ import android.os.Process;
 
 import com.daylight.solos.contextual.ai.AiShimSynthesizer;
 import com.daylight.solos.contextual.ai.SolShimVerifier;
+import com.daylight.solos.contextual.artifact.CapturedArtifact;
+import com.daylight.solos.contextual.artifact.DocAnchorResolver;
+import com.daylight.solos.contextual.artifact.ExecutionReceipt;
+import com.daylight.solos.contextual.artifact.PrivacyModeController;
 import com.daylight.solos.contextual.core.ForegroundAppObserverService;
 import com.daylight.solos.contextual.core.ForegroundAppPoller;
 import com.daylight.solos.contextual.core.ShimEventBus;
@@ -78,6 +82,15 @@ public class ContextualSlotProvider extends ContentProvider {
 
     private ShimRegistryStore store;
     private AiShimSynthesizer synthesizer;
+    private PrivacyModeController privacyModeController;
+    // In-memory frozen staging ledger keyed by stageId & artifactId to prevent commit-time recomputation!
+    private final Map<String, CrossAppPipeEngine.StagedPipePayload> stagedPipeLedger =
+            Collections.synchronizedMap(new java.util.LinkedHashMap<String, CrossAppPipeEngine.StagedPipePayload>(32, 0.75f, true) {
+                @Override
+                protected boolean removeEldestEntry(Map.Entry<String, CrossAppPipeEngine.StagedPipePayload> eldest) {
+                    return size() > 32;
+                }
+            });
 
     @Override
     public boolean onCreate() {
@@ -87,10 +100,21 @@ public class ContextualSlotProvider extends ContentProvider {
             bus.attachContext(ctx);
             this.store = ShimRegistryStore.getInstance(ctx);
             this.synthesizer = new AiShimSynthesizer(this.store);
+            this.privacyModeController = PrivacyModeController.getInstance(ctx);
             // Headless AOSP bootstrap: attach ShimRuntimeHost & replay any orphaned display lease
             bus.ensureRuntimeAttached(ctx);
         }
         return true;
+    }
+
+    private synchronized PrivacyModeController requirePrivacyController() {
+        if (privacyModeController == null) {
+            Context ctx = getContext();
+            privacyModeController = ctx != null
+                    ? PrivacyModeController.getInstance(ctx)
+                    : PrivacyModeController.createForTest();
+        }
+        return privacyModeController;
     }
 
     private synchronized ShimRegistryStore requireStore() {
@@ -214,6 +238,15 @@ public class ContextualSlotProvider extends ContentProvider {
             if (ContextualSlotContract.METHOD_QUERY_MEMORY_VAULT.equals(method)) {
                 return handleQueryMemoryVault(arg, req);
             }
+            if (ContextualSlotContract.METHOD_GET_PRIVACY_MODE.equals(method)) {
+                return handleGetPrivacyMode();
+            }
+            if (ContextualSlotContract.METHOD_SET_PRIVACY_MODE.equals(method)) {
+                return handleSetPrivacyMode(arg, req);
+            }
+            if (ContextualSlotContract.METHOD_RESOLVE_DOC_ANCHOR.equals(method)) {
+                return handleResolveDocAnchor(arg, req);
+            }
             return errorBundle("Unsupported method: " + method);
         } catch (Throwable t) {
             return errorBundle(t.getMessage() != null ? t.getMessage() : t.getClass().getSimpleName());
@@ -265,12 +298,37 @@ public class ContextualSlotProvider extends ContentProvider {
                 ? req.getBoolean(ContextualSlotContract.EXTRA_ACTIVE)
                 : (!slot.toggleable || !currentlyActive);
 
-        boolean resultingActive = delegate.onToggleShim(profile.packageName, slot, requestedActive);
-        bus.publishShimStateChanged(profile.packageName, slot.id, resultingActive);
-        notifyUri(ContextualSlotContract.URI_ACTIVE_SHIMS);
+        boolean resultingActive;
+        String opStatus;
+        ExecutionReceipt receipt;
+        if (delegate instanceof ShimEngineCoordinator) {
+            ShimEngineCoordinator.ToggleOutcome outcome =
+                    ((ShimEngineCoordinator) delegate).onToggleShimWithStatus(profile.packageName, slot, requestedActive);
+            resultingActive = outcome.isActive;
+            opStatus = outcome.opStatus;
+            receipt = outcome.receipt;
+        } else {
+            resultingActive = delegate.onToggleShim(profile.packageName, slot, requestedActive);
+            opStatus = ContextualSlotContract.OP_STATUS_COMPLETED;
+            receipt = resultingActive
+                    ? ExecutionReceipt.applied(slot.id, slot.label + " active", "",
+                            ExecutionReceipt.UndoScope.FULL_LOCAL, "")
+                    : ExecutionReceipt.needsUserAction(slot.id, slot.label + " inactive or awaiting confirmation", "");
+        }
 
-        Bundle out = okBundle();
+        if (ContextualSlotContract.OP_STATUS_COMPLETED.equals(opStatus)) {
+            bus.publishShimStateChanged(profile.packageName, slot.id, resultingActive);
+            notifyUri(ContextualSlotContract.URI_ACTIVE_SHIMS);
+        }
+
+        Bundle out = ContextualSlotContract.OP_STATUS_TIMED_OUT.equals(opStatus)
+                ? errorBundle("Toggle timed out on main looper; queued asynchronously")
+                : okBundle();
         out.putBoolean(ContextualSlotContract.RESULT_IS_ACTIVE, resultingActive);
+        out.putString(ContextualSlotContract.RESULT_OP_STATUS, opStatus);
+        if (receipt != null) {
+            out.putString(ContextualSlotContract.RESULT_RECEIPT_JSON, receipt.toJsonString());
+        }
         out.putString(ContextualSlotContract.RESULT_SLOT_JSON, slot.toJson().toString());
         out.putString(ContextualSlotContract.RESULT_ACTIVE_SHIMS_JSON, activeShimsToJson(profile.packageName).toString());
         return out;
@@ -508,10 +566,14 @@ public class ContextualSlotProvider extends ContentProvider {
 
         MemoryVaultStore vault = MemoryVaultStore.getInstance(ctx);
         CrossAppPipeEngine pipeEngine = new CrossAppPipeEngine(ctx, vault);
+        pipeEngine.setPrivacyModeController(requirePrivacyController());
 
         String pipeId = req.getString(ContextualSlotContract.EXTRA_PIPE_ID, arg);
         String pipeSpecJson = req.getString(ContextualSlotContract.EXTRA_PIPE_SPEC_JSON);
         String payloadJson = req.getString(ContextualSlotContract.EXTRA_PAYLOAD_JSON);
+        String stagedArtifactJson = req.getString(ContextualSlotContract.EXTRA_STAGED_ARTIFACT_JSON);
+        String artifactId = req.getString(ContextualSlotContract.EXTRA_ARTIFACT_ID);
+        String stageId = req.getString(ContextualSlotContract.EXTRA_STAGE_ID);
         boolean dryRun = req.getBoolean(ContextualSlotContract.EXTRA_DRY_RUN, false);
         boolean userConfirmed = req.getBoolean(ContextualSlotContract.EXTRA_USER_CONFIRMED, false);
 
@@ -520,6 +582,19 @@ public class ContextualSlotProvider extends ContentProvider {
                 : new JSONObject();
         if (!sourceContext.has("sourcePackage")) {
             sourceContext.put("sourcePackage", pkg);
+        }
+
+        CapturedArtifact explicitArtifact = null;
+        if (stagedArtifactJson != null && !stagedArtifactJson.trim().isEmpty()) {
+            explicitArtifact = CapturedArtifact.fromJsonString(stagedArtifactJson);
+            if (!explicitArtifact.verifyIntegrity()) {
+                Bundle err = errorBundle("CapturedArtifact failed SHA-256 integrity check");
+                err.putString(ContextualSlotContract.RESULT_RECEIPT_JSON,
+                        ExecutionReceipt.unavailable("cross_app_pipe", "Tampered CapturedArtifact rejected", explicitArtifact.artifactId).toJsonString());
+                err.putString(ContextualSlotContract.RESULT_OP_STATUS, ContextualSlotContract.OP_STATUS_COMPLETED);
+                return err;
+            }
+            sourceContext.put("artifact", explicitArtifact.toJson());
         }
 
         CrossAppPipeEngine.PipeSpec spec;
@@ -540,6 +615,9 @@ public class ContextualSlotProvider extends ContentProvider {
             Bundle err = errorBundle("CrossAppPipe blocked: hard-excluded spec source package " + spec.sourcePackage);
             err.putString(ContextualSlotContract.RESULT_TAINT_DECISION_JSON,
                     new JSONObject().put("allowed", false).put("reason", "hard_excluded_source").toString());
+            err.putString(ContextualSlotContract.RESULT_RECEIPT_JSON,
+                    ExecutionReceipt.unavailable(spec.pipeId, "Hard-excluded source package", "").toJsonString());
+            err.putString(ContextualSlotContract.RESULT_OP_STATUS, ContextualSlotContract.OP_STATUS_COMPLETED);
             return err;
         }
         for (String sink : spec.sinks) {
@@ -547,6 +625,9 @@ public class ContextualSlotProvider extends ContentProvider {
                 Bundle err = errorBundle("CrossAppPipe taint violation: disallowed sink " + sink);
                 err.putString(ContextualSlotContract.RESULT_TAINT_DECISION_JSON,
                         new JSONObject().put("allowed", false).put("reason", "disallowed_sink").put("sink", sink).toString());
+                err.putString(ContextualSlotContract.RESULT_RECEIPT_JSON,
+                        ExecutionReceipt.unavailable(spec.pipeId, "Disallowed sink: " + sink, "").toJsonString());
+                err.putString(ContextualSlotContract.RESULT_OP_STATUS, ContextualSlotContract.OP_STATUS_COMPLETED);
                 return err;
             }
         }
@@ -555,19 +636,62 @@ public class ContextualSlotProvider extends ContentProvider {
         out.putString(ContextualSlotContract.RESULT_TAINT_DECISION_JSON,
                 new JSONObject().put("allowed", true).put("sourcePackage", spec.sourcePackage).toString());
         if (dryRun || (!userConfirmed && spec.requireConsent)) {
-            CrossAppPipeEngine.StagedPipePayload staged = pipeEngine.stagePipe(spec, sourceContext);
+            CrossAppPipeEngine.StagedPipePayload staged = explicitArtifact != null
+                    ? pipeEngine.stagePipe(spec, explicitArtifact, sourceContext)
+                    : pipeEngine.stagePipe(spec, sourceContext);
+            // Freeze staged payload in ledger so commit executes the EXACT reviewed payload without recomputing!
+            stagedPipeLedger.put(staged.stageId, staged);
+            if (staged.artifact != null && !staged.artifact.artifactId.isEmpty()) {
+                stagedPipeLedger.put(staged.artifact.artifactId, staged);
+                out.putString(ContextualSlotContract.EXTRA_ARTIFACT_ID, staged.artifact.artifactId);
+            }
+            out.putString(ContextualSlotContract.EXTRA_STAGE_ID, staged.stageId);
             out.putString(ContextualSlotContract.RESULT_PIPE_RESULT_JSON, staged.toJson().toString());
+            ExecutionReceipt stageReceipt = staged.blocked
+                    ? ExecutionReceipt.unavailable(spec.pipeId, staged.blockReason, staged.artifact != null ? staged.artifact.artifactId : "")
+                    : (spec.requireConsent && !userConfirmed
+                            ? ExecutionReceipt.needsUserAction(spec.pipeId, "Staged for review — confirm with stage_id or artifact_id", staged.artifact != null ? staged.artifact.artifactId : "")
+                            : ExecutionReceipt.previewed(spec.pipeId, "Previewed " + spec.title, staged.artifact != null ? staged.artifact.artifactId : ""));
+            out.putString(ContextualSlotContract.RESULT_RECEIPT_JSON, stageReceipt.toJsonString());
+            out.putString(ContextualSlotContract.RESULT_OP_STATUS, ContextualSlotContract.OP_STATUS_COMPLETED);
             out.putBoolean(ContextualSlotContract.EXTRA_DRY_RUN, dryRun);
             out.putBoolean("staged", true);
             out.putBoolean("requires_user_confirmed", spec.requireConsent && !userConfirmed);
         } else {
-            CrossAppPipeEngine.PipeExecutionResult res = pipeEngine.runPipe(spec, sourceContext, true);
+            // Astra V3 Fix: NO commit-time recomputation! Resolve frozen staged payload by stage_id or artifact_id.
+            CrossAppPipeEngine.StagedPipePayload frozenStaged = null;
+            if (stageId != null && !stageId.trim().isEmpty()) {
+                frozenStaged = stagedPipeLedger.remove(stageId.trim());
+            }
+            if (frozenStaged == null && artifactId != null && !artifactId.trim().isEmpty()) {
+                frozenStaged = stagedPipeLedger.remove(artifactId.trim());
+            }
+            if (frozenStaged == null && explicitArtifact != null) {
+                frozenStaged = stagedPipeLedger.remove(explicitArtifact.artifactId);
+                if (frozenStaged == null) {
+                    frozenStaged = pipeEngine.stagePipe(spec, explicitArtifact, sourceContext);
+                }
+            }
+            if (frozenStaged == null) {
+                // Single-shot explicit artifact/payload staging only when caller supplied live payload inline
+                frozenStaged = pipeEngine.stagePipe(spec, sourceContext);
+            }
+            CrossAppPipeEngine.PipeExecutionResult res = pipeEngine.executeStaged(frozenStaged, true);
             out.putBoolean(ContextualSlotContract.RESULT_OK, res.success && !res.blocked);
             if (res.blocked || !res.success) {
                 out.putString(ContextualSlotContract.RESULT_ERROR, res.message);
             }
             out.putString(ContextualSlotContract.RESULT_PIPE_RESULT_JSON, res.toJson().toString());
-            notifyUri(ContextualSlotContract.URI_MEMORY_VAULT);
+            if (res.executionReceipt != null) {
+                out.putString(ContextualSlotContract.RESULT_RECEIPT_JSON, res.executionReceipt.toJsonString());
+            }
+            String opStatus = "queued_async".equals(res.status)
+                    ? ContextualSlotContract.OP_STATUS_QUEUED_ASYNC
+                    : ContextualSlotContract.OP_STATUS_COMPLETED;
+            out.putString(ContextualSlotContract.RESULT_OP_STATUS, opStatus);
+            if (frozenStaged.saveToMemory) {
+                notifyUri(ContextualSlotContract.URI_MEMORY_VAULT);
+            }
         }
         return out;
     }
@@ -593,23 +717,8 @@ public class ContextualSlotProvider extends ContentProvider {
                         ? rawLensKind.trim()
                         : ViewTransformEngine.LENS_DECISION_CARD);
 
+        String stagedArtifactJson = req.getString(ContextualSlotContract.EXTRA_STAGED_ARTIFACT_JSON);
         String snapJson = req.getString(ContextualSlotContract.EXTRA_SCREEN_SNAPSHOT_JSON);
-        SemanticScreenReader.ScreenSnapshot snapshot = (snapJson != null && !snapJson.trim().isEmpty())
-                ? SemanticScreenReader.ScreenSnapshot.fromJson(new JSONObject(snapJson))
-                : SemanticScreenReader.captureFromSynthetic(
-                        pkg, false,
-                        Collections.singletonList("Active Session · " + s.getProfileForPackage(pkg).name),
-                        Collections.emptyList(),
-                        Collections.singletonList("Rachel"),
-                        Collections.emptyList());
-
-        if (snapshot.blocked) {
-            Bundle err = errorBundle("ViewTransform blocked by SemanticScreenReader: " + snapshot.blockReason);
-            err.putString(ContextualSlotContract.RESULT_TAINT_DECISION_JSON,
-                    new JSONObject().put("allowed", false).put("reason", snapshot.blockReason).toString());
-            return err;
-        }
-
         JSONObject config = new JSONObject();
         config.put("lensKind", lensKind);
         String boundsJson = req.getString(ContextualSlotContract.EXTRA_BOUNDS_JSON);
@@ -618,18 +727,48 @@ public class ContextualSlotProvider extends ContentProvider {
         }
 
         MemoryVaultStore vault = MemoryVaultStore.getInstance(ctx);
-        JSONObject memCtx = new JSONObject();
-        List<MemoryVaultStore.MemoryEntry> entries = vault.query(snapshot.primaryContact(), pkg);
-        JSONArray entriesArr = new JSONArray();
-        for (MemoryVaultStore.MemoryEntry e : entries) entriesArr.put(e.toJson());
-        memCtx.put("entries", entriesArr);
-        if (!entries.isEmpty()) {
-            memCtx.put("contact", entries.get(0).title);
-            memCtx.put("summary", entries.get(0).summary);
+        ViewTransformEngine.LensProjection projection;
+        int redactedCount = 0;
+
+        if (stagedArtifactJson != null && !stagedArtifactJson.trim().isEmpty()) {
+            CapturedArtifact artifact = CapturedArtifact.fromJsonString(stagedArtifactJson);
+            JSONObject memCtx = new JSONObject();
+            projection = ViewTransformEngine.evaluateLens(lensKind, artifact, config, memCtx);
+        } else {
+            // Astra V3 Fix: NEVER fabricate "Rachel" or "Active Session" when no live snapshot was supplied!
+            SemanticScreenReader.ScreenSnapshot snapshot = (snapJson != null && !snapJson.trim().isEmpty())
+                    ? SemanticScreenReader.ScreenSnapshot.fromJson(new JSONObject(snapJson))
+                    : SemanticScreenReader.captureFromSynthetic(
+                            pkg, false,
+                            Collections.emptyList(),
+                            Collections.emptyList(),
+                            Collections.emptyList(),
+                            Collections.emptyList());
+
+            if (snapshot.blocked) {
+                Bundle err = errorBundle("ViewTransform blocked by SemanticScreenReader: " + snapshot.blockReason);
+                err.putString(ContextualSlotContract.RESULT_TAINT_DECISION_JSON,
+                        new JSONObject().put("allowed", false).put("reason", snapshot.blockReason).toString());
+                err.putString(ContextualSlotContract.RESULT_RECEIPT_JSON,
+                        ExecutionReceipt.unavailable(lensKind, snapshot.blockReason, "").toJsonString());
+                err.putString(ContextualSlotContract.RESULT_OP_STATUS, ContextualSlotContract.OP_STATUS_COMPLETED);
+                return err;
+            }
+            redactedCount = snapshot.redactedCount;
+            JSONObject memCtx = new JSONObject();
+            if (!snapshot.primaryContact().isEmpty()) {
+                List<MemoryVaultStore.MemoryEntry> entries = vault.query(snapshot.primaryContact(), pkg);
+                JSONArray entriesArr = new JSONArray();
+                for (MemoryVaultStore.MemoryEntry e : entries) entriesArr.put(e.toJson());
+                memCtx.put("entries", entriesArr);
+                if (!entries.isEmpty()) {
+                    memCtx.put("contact", entries.get(0).title);
+                    memCtx.put("summary", entries.get(0).summary);
+                }
+            }
+            projection = ViewTransformEngine.evaluateLens(lensKind, snapshot, config, memCtx);
         }
 
-        ViewTransformEngine.LensProjection projection =
-                ViewTransformEngine.evaluateLens(lensKind, snapshot, config, memCtx);
         JSONObject projJson = projection.toJson();
         if (isRedlineDiff) {
             projJson.put("originalLensKind", "redline_diff");
@@ -638,8 +777,10 @@ public class ContextualSlotProvider extends ContentProvider {
 
         Bundle out = okBundle();
         out.putString(ContextualSlotContract.RESULT_VIEW_TRANSFORM_JSON, projJson.toString());
+        out.putString(ContextualSlotContract.RESULT_RECEIPT_JSON, projection.receipt.toJsonString());
+        out.putString(ContextualSlotContract.RESULT_OP_STATUS, ContextualSlotContract.OP_STATUS_COMPLETED);
         out.putString(ContextualSlotContract.RESULT_TAINT_DECISION_JSON,
-                new JSONObject().put("allowed", true).put("redactedCount", snapshot.redactedCount).toString());
+                new JSONObject().put("allowed", !projection.blocked).put("redactedCount", redactedCount).toString());
         return out;
     }
 
@@ -761,6 +902,60 @@ public class ContextualSlotProvider extends ContentProvider {
 
         Bundle out = okBundle();
         out.putString(ContextualSlotContract.RESULT_MEMORY_JSON, payload.toString());
+        out.putString(ContextualSlotContract.RESULT_OP_STATUS, ContextualSlotContract.OP_STATUS_COMPLETED);
+        return out;
+    }
+
+    // ---- V3 Astra Council Narrow Capability Broker IPC Handlers ----
+
+    private Bundle handleGetPrivacyMode() {
+        PrivacyModeController ctrl = requirePrivacyController();
+        Bundle out = okBundle();
+        out.putString(ContextualSlotContract.RESULT_PRIVACY_MODE_JSON, ctrl.toStatusJson().toString());
+        out.putString(ContextualSlotContract.RESULT_OP_STATUS, ContextualSlotContract.OP_STATUS_COMPLETED);
+        return out;
+    }
+
+    private Bundle handleSetPrivacyMode(String arg, Bundle req) {
+        PrivacyModeController ctrl = requirePrivacyController();
+        String requested = req.getString(ContextualSlotContract.EXTRA_PRIVACY_MODE, arg);
+        if (requested == null || requested.trim().isEmpty()) {
+            return errorBundle("Missing privacy_mode ('local_strict' or 'cloud_consent')");
+        }
+        String appliedMode = ctrl.setMode(requested);
+        notifyUri(ContextualSlotContract.URI_PRIVACY_MODE);
+        ExecutionReceipt receipt = ExecutionReceipt.applied(
+                "privacy_mode",
+                "Privacy stance switched to " + ctrl.getDisplayLabel(),
+                appliedMode,
+                ExecutionReceipt.UndoScope.FULL_LOCAL,
+                "");
+        Bundle out = okBundle();
+        out.putString(ContextualSlotContract.RESULT_PRIVACY_MODE_JSON, ctrl.toStatusJson().toString());
+        out.putString(ContextualSlotContract.RESULT_RECEIPT_JSON, receipt.toJsonString());
+        out.putString(ContextualSlotContract.RESULT_OP_STATUS, ContextualSlotContract.OP_STATUS_COMPLETED);
+        return out;
+    }
+
+    private Bundle handleResolveDocAnchor(String arg, Bundle req) {
+        String uri = req.getString(ContextualSlotContract.EXTRA_DOC_ANCHOR_URI, arg);
+        DocAnchorResolver.ValidationResult vr = DocAnchorResolver.validate(uri);
+        if (!vr.valid || vr.anchor == null) {
+            Bundle err = errorBundle("Invalid solos://doc-anchor/v1 URI: " + vr.reason);
+            err.putString(ContextualSlotContract.RESULT_DOC_ANCHOR_JSON, vr.toJson().toString());
+            err.putString(ContextualSlotContract.RESULT_RECEIPT_JSON,
+                    ExecutionReceipt.unavailable("doc_anchor", vr.reason, "").toJsonString());
+            err.putString(ContextualSlotContract.RESULT_OP_STATUS, ContextualSlotContract.OP_STATUS_COMPLETED);
+            return err;
+        }
+        ExecutionReceipt receipt = ExecutionReceipt.previewed(
+                "doc_anchor",
+                "Resolved " + vr.anchor.describe() + " -> " + DocAnchorResolver.resolveTargetPackage(vr.anchor),
+                "");
+        Bundle out = okBundle();
+        out.putString(ContextualSlotContract.RESULT_DOC_ANCHOR_JSON, vr.anchor.toJson().toString());
+        out.putString(ContextualSlotContract.RESULT_RECEIPT_JSON, receipt.toJsonString());
+        out.putString(ContextualSlotContract.RESULT_OP_STATUS, ContextualSlotContract.OP_STATUS_COMPLETED);
         return out;
     }
 

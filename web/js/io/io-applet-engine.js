@@ -53,6 +53,7 @@
     'set',
     'increment',
     'decrement',
+    'clamp',
     'toggle',
     'append_history',
     'reset',
@@ -324,6 +325,8 @@
           currentSec: { type: 'number', initial: 5, min: 0, max: 180 },
           thresholdSec: { type: 'number', initial: 8, min: 2, max: 30 },
           timerRunning: { type: 'boolean', initial: true },
+          cardPhase: { type: 'string', initial: 'CARD_SHOWN' },
+          revealLogged: { type: 'boolean', initial: false },
           history: { type: 'history', initial: [3.2, 4.1, 2.8, 9.4, 5.0, 3.6, 11.2, 4.4, 6.1, 8.7] },
           mnemonicText: { type: 'string', initial: '' },
           leechesFixed: { type: 'number', initial: 1, min: 0, max: 999 }
@@ -383,9 +386,18 @@
             }
           ],
           log_reveal: [
-            { op: 'append_history', target: 'history', fromState: 'currentSec', maxLen: 10 },
-            { op: 'set', target: 'currentSec', value: 0 },
-            { op: 'emit_bridge', intent: 'host.toast', payload: { message: 'Hesitation latency logged to sparkline' } }
+            { op: 'append_history', target: 'history', fromState: 'currentSec', maxLen: 10, when: { stateKey: 'revealLogged', equals: false } },
+            { op: 'set', target: 'revealLogged', value: true },
+            { op: 'set', target: 'cardPhase', value: 'ANSWER_REVEALED' },
+            { op: 'set', target: 'timerRunning', value: false },
+            { op: 'emit_bridge', intent: 'host.toast', payload: { message: 'Applied · Hesitation logged (ANSWER_REVEALED)' } }
+          ],
+          grade_card: [
+            { op: 'append_history', target: 'history', fromState: 'currentSec', maxLen: 10, when: { stateKey: 'revealLogged', equals: false } },
+            { op: 'set', target: 'revealLogged', value: true },
+            { op: 'set', target: 'cardPhase', value: 'GRADED' },
+            { op: 'set', target: 'timerRunning', value: false },
+            { op: 'emit_bridge', intent: 'host.toast', payload: { message: 'Applied · Card graded (GRADED)' } }
           ],
           synth_mnemonic: [
             { op: 'increment', target: 'leechesFixed', delta: 1 },
@@ -396,8 +408,11 @@
             }
           ],
           next_card: [
-            { op: 'append_history', target: 'history', fromState: 'currentSec', maxLen: 10 },
+            { op: 'append_history', target: 'history', fromState: 'currentSec', maxLen: 10, when: { stateKey: 'revealLogged', equals: false } },
             { op: 'set', target: 'currentSec', value: 0 },
+            { op: 'set', target: 'revealLogged', value: false },
+            { op: 'set', target: 'cardPhase', value: 'CARD_SHOWN' },
+            { op: 'set', target: 'timerRunning', value: true },
             { op: 'set', target: 'mnemonicText', value: '' },
             { op: 'emit_bridge', intent: 'anki.next_card', payload: {} }
           ]
@@ -937,6 +952,14 @@
           max: opObj.max != null ? opObj.max : varDef?.max
         });
         nextState[target] = next;
+      } else if (op === 'clamp') {
+        const raw = opObj.fromState
+          ? Number(nextState[opObj.fromState])
+          : (opObj.fromPayload ? Number(safePayload[opObj.fromPayload]) : Number(nextState[target]));
+        nextState[target] = clampNumber(Number.isFinite(raw) ? raw : 0, {
+          min: opObj.min != null ? opObj.min : varDef?.min,
+          max: opObj.max != null ? opObj.max : varDef?.max
+        });
       } else if (op === 'toggle') {
         if (varDef?.type === 'checklist' && Array.isArray(nextState[target])) {
           const idx = opObj.fromPayloadIndex ? Number(safePayload.index) : Number(opObj.itemIndex ?? safePayload.index);

@@ -388,6 +388,98 @@
     return null;
   }
 
+  const CLOZE_STOPWORDS = new Set([
+    'the', 'a', 'an', 'of', 'to', 'in', 'on', 'at', 'by', 'for', 'from', 'with', 'into', 'onto',
+    'and', 'or', 'but', 'nor', 'so', 'yet', 'as', 'is', 'are', 'was', 'were', 'be', 'been', 'being',
+    'has', 'have', 'had', 'do', 'does', 'did', 'can', 'could', 'will', 'would', 'shall', 'should',
+    'may', 'might', 'must', 'that', 'this', 'these', 'those', 'which', 'who', 'whom', 'whose',
+    'it', 'its', 'they', 'them', 'their', 'we', 'our', 'you', 'your', 'any', 'all', 'each', 'every',
+    'give', 'gives', 'gave', 'given', 'rise', 'rises', 'lead', 'leads', 'led', 'make', 'makes',
+    'become', 'becomes', 'refer', 'refers', 'consist', 'consists', 'include', 'includes',
+    'when', 'where', 'while', 'then', 'than', 'also', 'very', 'more', 'most', 'such', 'only'
+  ]);
+
+  function extractDomainClozeSpan(clean) {
+    // 1. Equations / formulas (e.g., det(A − λI) = 0, A v = λ v)
+    const eqMatch = clean.match(/\b(?:det\s*\([^)]+\)\s*=\s*[^\s,;.)]+|[A-Za-z]\s*[·*×]?\s*[A-Za-z]\s*=\s*[λa-zA-Z0-9−\-+·\s]{1,18})/i);
+    if (eqMatch && eqMatch[0].trim().length >= 5) {
+      return eqMatch[0].trim();
+    }
+
+    // 2. Domain phrase immediately following a relational/causal verb ("gives rise to the <TERM>", "innervates the <TERM>", "equals <TERM>")
+    const relMatch = clean.match(/\b(?:gives?\s+rise\s+to|innervates?|supplies?|forms?|produces?|causes?|yields?|equals?|is\s+defined\s+as|originates?\s+from|branches?\s+into)\s+(?:the\s+|an?\s+)?([A-Za-z0-9λμΔαβγ–\-]+(?:\s+[A-Za-z0-9λμΔαβγ–\-]+){0,3})/i);
+    if (relMatch && relMatch[1]) {
+      const candidate = relMatch[1].replace(/[.,;:!?]+$/, '').trim();
+      const candWords = candidate.split(/\s+/).filter(Boolean);
+      const meaningful = candWords.filter((w) => !CLOZE_STOPWORDS.has(w.toLowerCase()));
+      if (meaningful.length >= 1 && candidate.length >= 4) {
+        return candidate;
+      }
+    }
+
+    // 3. Spinal/root codes or anatomical/scientific compound noun phrases (e.g., "C5-T1 ventral rami", "brachial plexus", "suprascapular nerve")
+    const bioMatch = clean.match(/\b(?:[CTLS]\d\s*[-–]\s*[CTLS]\d(?:\s+[a-z]+){0,2}|[A-Za-z]{4,}\s+(?:plexus|nerve|artery|vein|muscle|trunk|cord|ganglion|nucleus|receptor|enzyme|pathway|theorem|matrix|eigenvalues?|eigenvectors?|decomposition|equation|membrane|cortex|ligament|tendon)s?)\b/i);
+    if (bioMatch && bioMatch[0].trim().length >= 5) {
+      return bioMatch[0].trim();
+    }
+
+    // 4. Highest-information contiguous non-stopword noun phrase (NEVER cloze linking verbs like "gives rise to"!)
+    const tokens = clean.split(/\s+/);
+    let bestSpan = '';
+    let bestScore = -1;
+    for (let i = 0; i < tokens.length; i++) {
+      const raw = tokens[i].replace(/^[^A-Za-z0-9λμ]+|[^A-Za-z0-9λμ]+$/g, '');
+      const low = raw.toLowerCase();
+      if (!raw || CLOZE_STOPWORDS.has(low) || raw.length < 3) continue;
+      // Try 1- to 3-word non-stopword phrase starting at i
+      const spanWords = [tokens[i].replace(/^[(["']+|[.,;:!?)"]+$/g, '')];
+      let score = raw.length + (/^[A-Z]/.test(raw) && i > 0 ? 4 : 0) + (/[0-9\-–λ]/.test(raw) ? 5 : 0);
+      for (let j = i + 1; j < Math.min(tokens.length, i + 3); j++) {
+        const nxt = tokens[j].replace(/^[^A-Za-z0-9λμ]+|[^A-Za-z0-9λμ]+$/g, '');
+        const nxtLow = nxt.toLowerCase();
+        if (!nxt || CLOZE_STOPWORDS.has(nxtLow) || nxt.length < 3 || /[.,;:!?]$/.test(tokens[j - 1])) break;
+        spanWords.push(tokens[j].replace(/^[(["']+|[.,;:!?)"]+$/g, ''));
+        score += nxt.length + 3;
+      }
+      if (score > bestScore) {
+        bestScore = score;
+        bestSpan = spanWords.join(' ').trim();
+      }
+    }
+    return bestSpan;
+  }
+
+  function deriveClozeHint(text, clozeTerm, fallbackHint) {
+    const clean = String(text || '').trim();
+    const lower = clean.toLowerCase();
+    if (/brachial\s+plexus|ventral\s+rami|suprascapular|musculocutaneous|axillary|ulnar|radial|median\s+nerve/i.test(lower)) {
+      return 'brachial plexus · nerve anatomy';
+    }
+    if (/nerve|artery|vein|muscle|plexus|cortex|ganglion|anatomy|trunk|cord/i.test(lower)) {
+      return 'clinical anatomy · structure';
+    }
+    if (/eigenvalue|eigenvector|det\s*\(|symmetric\s+matrix|spectral\s+decomposition/i.test(lower)) {
+      return 'linear algebra · eigenvalues';
+    }
+    if (/affordance|calm\s+computing|muscle-memory|livepaper/i.test(lower)) {
+      return 'calm computing · interface principle';
+    }
+    if (fallbackHint && !/eigenvalue/i.test(String(fallbackHint))) {
+      return String(fallbackHint).trim();
+    }
+    // Derive concise subject hint from first meaningful phrase not equal to the cloze term
+    const withoutCloze = clozeTerm ? clean.replace(clozeTerm, '') : clean;
+    const subjectWords = withoutCloze
+      .replace(/[^A-Za-z0-9\s\-–]/g, ' ')
+      .split(/\s+/)
+      .filter((w) => w.length >= 3 && !CLOZE_STOPWORDS.has(w.toLowerCase()))
+      .slice(0, 3);
+    if (subjectWords.length >= 1) {
+      return subjectWords.join(' ').toLowerCase();
+    }
+    return fallbackHint || 'key concept';
+  }
+
   function buildClozeDeletion(text) {
     const clean = String(text || '').trim();
     if (!clean) return '{{c1::Key concept}}';
@@ -406,15 +498,42 @@
         return clean.slice(0, idx) + `{{c1::${matched}}}` + clean.slice(idx + target.length);
       }
     }
-    const words = clean.split(/\s+/);
-    if (words.length >= 6) {
-      const start = Math.max(1, Math.floor(words.length / 3));
-      const end = Math.min(words.length - 1, start + 3);
-      return words
-        .map((w, i) => (i === start ? `{{c1::${w}` : i === end - 1 ? `${w}}}` : w))
-        .join(' ');
+    const domainSpan = extractDomainClozeSpan(clean);
+    if (domainSpan) {
+      const idx = clean.indexOf(domainSpan);
+      if (idx >= 0) {
+        return clean.slice(0, idx) + `{{c1::${domainSpan}}}` + clean.slice(idx + domainSpan.length);
+      }
     }
     return `{{c1::${clean}}}`;
+  }
+
+  function buildCanonicalDocAnchor(params) {
+    if (typeof window !== 'undefined' && window.SolOSArtifact && typeof window.SolOSArtifact.buildDocAnchor === 'function') {
+      return window.SolOSArtifact.buildDocAnchor(params);
+    }
+    const qs = [];
+    for (const key of ['app', 'doc', 'page', 'section', 'rect', 'quote']) {
+      if (params && params[key] != null && String(params[key]).trim() !== '') {
+        qs.push(`${encodeURIComponent(key)}=${encodeURIComponent(String(params[key]).slice(0, 120))}`);
+      }
+    }
+    return `solos://doc-anchor/v1?${qs.join('&')}`;
+  }
+
+  function buildTruthfulReceipt(opts) {
+    if (typeof window !== 'undefined' && window.SolOSArtifact && typeof window.SolOSArtifact.createReceipt === 'function') {
+      return window.SolOSArtifact.createReceipt(opts);
+    }
+    return {
+      status: opts.status || 'Applied',
+      target: opts.target || 'Sol:OS',
+      summary: opts.summary || '',
+      artifactId: opts.artifactId || null,
+      undoScope: opts.undoScope || 'FULL_LOCAL',
+      remoteId: opts.remoteId || null,
+      timestampMs: Date.now()
+    };
   }
 
   function isMemoryDisabled(obj) {
@@ -533,13 +652,24 @@
         const bookTitle = sanitizeText(ov.bookTitle || pdf.bookTitle || 'Linear Algebra & Dynamical Systems (3rd Ed.)');
         const readerName = sanitizeText(pdf.readerName || 'PDF Reader');
         const page = ov.page != null ? Number(ov.page) || 142 : (pdf.page || 142);
+        const section = sanitizeText(ov.section || (ov.highlight ? '' : (pdf.section || '§4.3')));
         const citation = sanitizeText(ovCard.citation || ov.citation || `${bookTitle} · p.${page} (${readerName})`);
         const deck = sanitizeText(ovCard.deck || ov.deck || an.deckName || 'Systems & Design First Principles');
         const front = sanitizeText(ovCard.front || ov.front || buildClozeDeletion(highlight));
-        const clozeHint = sanitizeText(ovCard.clozeHint || ov.clozeHint || (pdf.section || 'eigenvalue theorem'));
-        const back = sanitizeText(ovCard.back || ov.back || `${highlight}${pdf.diagramCaption ? ` (${pdf.diagramCaption})` : ''}\n\nSource: ${citation}`);
+        const clozeMatch = front.match(/\{\{c1::([^}]+)\}\}/);
+        const clozeTerm = clozeMatch ? clozeMatch[1] : '';
+        const clozeHint = sanitizeText(ovCard.clozeHint || ov.clozeHint || deriveClozeHint(highlight, clozeTerm, section));
+        const docAnchorUri = sanitizeText(ovCard.docAnchorUri || ov.docAnchorUri || buildCanonicalDocAnchor({
+          app: 'pdf_textbook',
+          doc: bookTitle,
+          page,
+          section,
+          quote: highlight.slice(0, 80)
+        }));
+        const back = sanitizeText(ovCard.back || ov.back || `${highlight}${!ov.highlight && pdf.diagramCaption ? ` (${pdf.diagramCaption})` : ''}\n\nSource: ${citation}`);
         return {
-          card: { front, back, clozeHint, citation, deck },
+          card: { front, back, clozeHint, citation, deck, docAnchorUri, sourcePage: page, sourceApp: 'pdf_textbook' },
+          docAnchorUri,
           memoryNote: sanitizeText(ov.memoryNote || `PDF p.${page} (${bookTitle}) → Anki Cloze: ${front}`),
           memoryTargetEntryId: pipeSpec.memoryTargetEntryId || ''
         };
@@ -555,10 +685,19 @@
       const citation = sanitizeText(ovCard.citation || ov.citation || `${bookTitle} (${author}) · ${chapter}, p. ${page}`);
       const deck = sanitizeText(ovCard.deck || ov.deck || an.deckName || 'Systems & Design First Principles');
       const front = sanitizeText(ovCard.front || ov.front || buildClozeDeletion(highlight));
-      const clozeHint = sanitizeText(ovCard.clozeHint || ov.clozeHint || 'calm tool affordance lifecycle');
+      const clozeMatch = front.match(/\{\{c1::([^}]+)\}\}/);
+      const clozeHint = sanitizeText(ovCard.clozeHint || ov.clozeHint || deriveClozeHint(highlight, clozeMatch ? clozeMatch[1] : '', chapter));
+      const docAnchorUri = sanitizeText(ovCard.docAnchorUri || ov.docAnchorUri || buildCanonicalDocAnchor({
+        app: 'kindle',
+        doc: bookTitle,
+        page,
+        section: chapter,
+        quote: highlight.slice(0, 80)
+      }));
       const back = sanitizeText(ovCard.back || ov.back || `${highlight}\n\nHint: ${clozeHint}\nSource: ${citation}`);
       return {
-        card: { front, back, clozeHint, citation, deck },
+        card: { front, back, clozeHint, citation, deck, docAnchorUri, sourcePage: page, sourceApp: 'kindle' },
+        docAnchorUri,
         memoryNote: sanitizeText(ov.memoryNote || `Kindle p.${page} → Anki Cloze: "${highlight}"`),
         memoryTargetEntryId: pipeSpec.memoryTargetEntryId || 'mem_book_timeless_way'
       };
@@ -645,13 +784,14 @@
       };
       const cleanFrom = sanitizeText(ov.from || activeMail.from);
       const cleanSubject = sanitizeText(ov.subject || activeMail.subject);
+      const mentionsRachel = /\brachel\b/i.test(`${cleanFrom} ${cleanSubject} ${activeMail.body || ''}`);
       const rawBlock = Object.assign({
-        title: ov.eventTitle || ov.blockTitle || `Prep Decision Framing · ${cleanFrom}`,
+        title: ov.eventTitle || ov.blockTitle || `Follow-Up Focus · ${cleanFrom}`,
         time: ov.eventTime || ov.proposedTime || '19:30',
         duration: ov.eventDuration || '30m',
         location: 'DC1 Focus Block · From Email'
       }, ovBlock);
-      const defaultFollowUp = ov.taskTitle || `Write 1 key decision + 1 shipping win before ${cleanFrom}'s 8pm call`;
+      const defaultFollowUp = ov.taskTitle || `Follow up with ${cleanFrom}: ${cleanSubject}`;
       return {
         from: cleanFrom,
         subject: cleanSubject,
@@ -671,8 +811,8 @@
             priority: 1
           }
         ]),
-        memoryNote: sanitizeText(ov.memoryNote || `Email ("${cleanSubject}") → booked ${sanitizeText(rawBlock.time)} prep Focus Block + Today P1 follow-up.`),
-        memoryTargetEntryId: pipeSpec.memoryTargetEntryId || 'mem_person_rachel'
+        memoryNote: sanitizeText(ov.memoryNote || `Email ("${cleanSubject}") → booked ${sanitizeText(rawBlock.time)} Focus Block + Today P1 follow-up.`),
+        memoryTargetEntryId: pipeSpec.saveToMemory === false ? '' : (pipeSpec.memoryTargetEntryId || (mentionsRachel ? 'mem_person_rachel' : ''))
       };
     }
 
@@ -765,12 +905,37 @@
       };
     }
     const entities = extractFromSimulator(spec, api, ov);
-    const sinks = (Array.isArray(effectiveOvSinks) && effectiveOvSinks.length)
-      ? effectiveOvSinks.map((s) => String(s || '').trim().toLowerCase())
-      : spec.sinks.map((s) => String(s || '').trim().toLowerCase());
+    if (optOutMemory) {
+      entities.memoryTargetEntryId = '';
+      entities.memoryNote = '';
+    }
+    const sinks = applyMemoryOptOut(
+      (Array.isArray(effectiveOvSinks) && effectiveOvSinks.length)
+        ? effectiveOvSinks.map((s) => String(s || '').trim().toLowerCase())
+        : spec.sinks.map((s) => String(s || '').trim().toLowerCase()),
+      optOutMemory
+    );
+    let artifact = null;
+    if (typeof window !== 'undefined' && window.SolOSArtifact && typeof window.SolOSArtifact.createArtifact === 'function') {
+      try {
+        artifact = window.SolOSArtifact.createArtifact({
+          sourceApp: spec.sourceApp,
+          title: spec.title,
+          contentText: entities.card?.front || entities.sourceText || entities.subject || spec.title,
+          docAnchorUri: entities.docAnchorUri || entities.card?.docAnchorUri || '',
+          allowedSinks: sinks,
+          taintLevel: optOutMemory ? 'confidential_no_vault' : 'standard',
+          metadata: { pipeId: spec.pipeId, saveToMemory: !optOutMemory }
+        });
+      } catch (_) {}
+    }
     return {
       stageId: uid('stage'),
+      artifactId: artifact ? artifact.artifactId : null,
+      artifact,
       pipeSpec: spec,
+      saveToMemory: !optOutMemory,
+      dryRunOnly: Boolean(spec.dryRunOnly || ov.dryRunOnly),
       blocked: false,
       blockReason: '',
       entities,
@@ -917,14 +1082,42 @@
       return { ok: false, blocked: true, status: 'blocked', reason: staged.blockReason, executionId: execId, record: deepClone(blockedRec) };
     }
 
-    const optOutMemory = spec.saveToMemory === false || spec.writeToMemoryVault === false;
+    const optOutMemory = spec.saveToMemory === false
+      || spec.writeToMemoryVault === false
+      || staged.saveToMemory === false
+      || staged.writeToMemoryVault === false;
     const requestedSinks = applyMemoryOptOut(
       (Array.isArray(staged.sinks) ? staged.sinks : spec.sinks).map((s) => String(s || '').trim().toLowerCase()),
       optOutMemory
     );
     const sinkBlockReason = validateSinksAndOverrides(spec, requestedSinks);
     if (sinkBlockReason) {
-      return { ok: false, blocked: true, status: 'blocked', reason: sinkBlockReason, executionId: execId };
+      return { ok: false, blocked: true, status: 'blocked', receiptStatus: 'Unavailable', reason: sinkBlockReason, executionId: execId };
+    }
+
+    if (staged.dryRunOnly || spec.dryRunOnly) {
+      const previewReceipts = requestedSinks.map((sink) => ({
+        sink,
+        label: sink.replace(/_/g, ' '),
+        status: 'Previewed',
+        detail: `Dry-run preview only — no write performed to ${sink}`,
+        resourceId: null,
+        receipt: buildTruthfulReceipt({ status: 'Previewed', target: sink, summary: `Dry-run preview only for ${sink}`, artifactId: staged.artifactId, undoScope: 'NOT_APPLICABLE' })
+      }));
+      if (api && typeof api.showToast === 'function') {
+        api.showToast(`Previewed · Dry-run only (${requestedSinks.join(' + ')}) — no mutations applied`, 'Previewed');
+      }
+      return {
+        ok: true,
+        dryRun: true,
+        blocked: false,
+        status: 'previewed',
+        receiptStatus: 'Previewed',
+        executionId: execId,
+        pipeId: spec.pipeId,
+        summary: `Dry-run preview: ${requestedSinks.join(' + ')}`,
+        receipts: previewReceipts
+      };
     }
 
     const entities = staged.entities || {};
@@ -942,12 +1135,17 @@
     // 1. Anki Cloze Card Sink (live mutation of appData.anki.cards + due count!)
     if (requestedSinks.includes('anki') && entities.card) {
       const cardId = uid('anki_card');
+      const docAnchorUri = sanitizeText(entities.card.docAnchorUri || entities.docAnchorUri || '');
       const newCard = {
         id: cardId,
         front: sanitizeText(entities.card.front || ''),
         back: sanitizeText(entities.card.back || ''),
         clozeHint: sanitizeText(entities.card.clozeHint || ''),
         citation: sanitizeText(entities.card.citation || ''),
+        docAnchorUri,
+        sourcePage: entities.card.sourcePage || null,
+        sourceApp: entities.card.sourceApp || spec.sourceApp,
+        artifactId: staged.artifactId || null,
         fromPipe: spec.pipeId
       };
       if (api && typeof api.updateAppData === 'function') {
@@ -963,11 +1161,15 @@
       rollback.ankiCardIds.push(cardId);
       rollback.ankiDueDelta += 1;
       const dueNow = api && api.getState ? api.getState().appData.anki.due : 1;
+      const ankiDetail = `Injected Cloze card into "${entities.card.deck || 'Deck'}" (Due: ${dueNow})`;
       receipts.push({
         sink: 'anki',
         label: 'Anki',
-        detail: `Injected Cloze card into "${entities.card.deck || 'Deck'}" (Due: ${dueNow})`,
-        resourceId: cardId
+        status: 'Applied',
+        detail: ankiDetail,
+        resourceId: cardId,
+        docAnchorUri,
+        receipt: buildTruthfulReceipt({ status: 'Applied', target: 'Anki', summary: ankiDetail, artifactId: staged.artifactId, undoScope: 'FULL_LOCAL', remoteId: cardId })
       });
     }
 
@@ -1111,13 +1313,30 @@
     }
 
     const summary = `${APP_LABELS[spec.sourceApp] || spec.sourceApp} ──▶ ${receipts.map((r) => r.label).join(' + ')}`;
+    receipts.forEach((r) => {
+      if (!r.status) r.status = 'Applied';
+      if (!r.receipt) {
+        r.receipt = buildTruthfulReceipt({
+          status: r.status,
+          target: r.label || r.sink,
+          summary: r.detail || '',
+          artifactId: staged.artifactId || null,
+          undoScope: 'FULL_LOCAL',
+          remoteId: r.resourceId || null
+        });
+      }
+    });
     const record = {
       executionId: execId,
+      artifactId: staged.artifactId || null,
       pipeId: spec.pipeId,
       title: spec.title,
       sourceApp: spec.sourceApp,
       sinkTargets: receipts.map((r) => r.sink),
       status: 'committed',
+      receiptStatus: receipts.length > 0 ? 'Applied' : 'Unavailable',
+      saveToMemory: !optOutMemory,
+      extractedEntities: optOutMemory ? null : deepClone(entities),
       summary,
       timestampMs: Date.now(),
       receipts,
@@ -1126,18 +1345,22 @@
     };
     vault.pipeHistory.unshift(record);
     if (vault.pipeHistory.length > 50) vault.pipeHistory.length = 50;
-    persistVault();
-    notifyMemoryChange('pipe_committed', { executionId: execId, pipeId: spec.pipeId });
+    if (!optOutMemory) {
+      persistVault();
+    }
+    notifyMemoryChange('pipe_committed', { executionId: execId, pipeId: spec.pipeId, saveToMemory: !optOutMemory });
 
     if (api && typeof api.showToast === 'function') {
-      api.showToast(`Pipe complete: ${summary}`);
+      api.showToast(`Applied · ${summary}`, 'Applied');
     }
 
     return {
       ok: true,
       blocked: false,
       status: 'committed',
+      receiptStatus: receipts.length > 0 ? 'Applied' : 'Unavailable',
       executionId: execId,
+      artifactId: staged.artifactId || null,
       pipeId: spec.pipeId,
       summary,
       receipts: deepClone(receipts),
@@ -1220,13 +1443,26 @@
       }
     }
 
+    // Scrub confidential extracted entities & payload strings upon undo
+    target.extractedEntities = null;
+    target.entities = null;
+    target.memoryNote = null;
+    target.rollback = {};
+    target.summary = `Rolled back · ${target.title} (payload scrubbed)`;
+    target.receipts = (target.receipts || []).map((r) => ({
+      sink: r.sink,
+      label: r.label,
+      status: 'Rolled back',
+      detail: 'Local action reverted & payload scrubbed',
+      resourceId: r.resourceId || null
+    }));
     target.rolledBack = true;
     target.status = 'rolled_back';
     persistVault();
     notifyMemoryChange('pipe_rolled_back', { executionId: target.executionId });
 
     if (api && typeof api.showToast === 'function') {
-      api.showToast(`Undid pipe: ${target.title}`);
+      api.showToast(`Applied · Undid pipe & scrubbed payload (${target.title})`, 'Applied');
     }
 
     return { ok: true, status: 'rolled_back', record: deepClone(target) };
@@ -1438,10 +1674,10 @@
           ${(ms.result.receipts || []).map((r) => `
             <div class="sol-pipe-receipt">
               <div>
-                <div class="sol-io-sheet-sub">${esc(r.label.toUpperCase())} · LIVE MUTATION</div>
+                <div class="sol-io-sheet-sub">${esc(r.label.toUpperCase())} · ${esc((r.status || 'Applied').toUpperCase())}</div>
                 <div style="font-size:12.5px;font-weight:600;margin-top:2px;">${esc(r.detail)}</div>
               </div>
-              <span class="sol-pillar-badge" data-pillar="pipe">OK</span>
+              <span class="sol-pillar-badge" data-pillar="pipe">${esc((r.status || 'Applied').toUpperCase())}</span>
             </div>
           `).join('')}
         </div>
@@ -1876,7 +2112,7 @@
       });
     });
 
-    // Commit Pipe (commits the EXACT reviewed & edited staged entities — NEVER re-extracts!)
+    // Commit Pipe instantly (<16ms — ZERO artificial 720ms dead wait!)
     const commitBtn = el.querySelector('[data-pipe-commit]');
     if (commitBtn) {
       commitBtn.addEventListener('click', () => {
@@ -1884,19 +2120,9 @@
         const reviewedStaged = Object.assign({}, ms.staged, {
           sinks: ms.selectedSinks ? ms.selectedSinks.slice() : ms.staged.sinks.slice()
         });
-        ms.phase = 'flowing';
+        modalState.result = commitStaged(reviewedStaged, modalState.api);
+        modalState.phase = 'committed';
         renderModal();
-        requestAnimationFrame(() => {
-          const bar = document.getElementById('sol-pipe-flow-bar');
-          if (bar) bar.style.width = '100%';
-        });
-        flowTimer = setTimeout(() => {
-          flowTimer = null;
-          if (!modalState) return;
-          modalState.result = commitStaged(reviewedStaged, modalState.api);
-          modalState.phase = 'committed';
-          renderModal();
-        }, 720);
       });
     }
 
@@ -2100,6 +2326,8 @@
     isSourcePackageBlocked,
     isSinkAllowed,
     sanitizeText,
+    buildClozeDeletion,
+    deriveClozeHint,
     ALLOWED_SINKS: Array.from(ALLOWED_SINKS),
     subscribeMemory(fn) {
       if (typeof fn === 'function') memorySubscribers.add(fn);

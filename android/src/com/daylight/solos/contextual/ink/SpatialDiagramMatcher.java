@@ -30,6 +30,8 @@ import java.util.List;
 public final class SpatialDiagramMatcher {
 
     public static final int MAX_ARCHIVED_PNGS = 50;
+    /** Default max spatial attachment cutoff on 1x baseline (42-44px row spacing). */
+    public static final float DEFAULT_MAX_ATTACH_DISTANCE_PX = 280f;
 
     public static final class DiagramAttachment {
         public final String diagramId;
@@ -156,6 +158,24 @@ public final class SpatialDiagramMatcher {
             File outputDir,
             float lineSpacingPx
     ) {
+        return matchAndCrop(
+                taskLines,
+                diagrams,
+                paddingPx,
+                outputDir,
+                lineSpacingPx,
+                defaultMaxAttachDistancePx(lineSpacingPx)
+        );
+    }
+
+    public static List<DiagramAttachment> matchAndCrop(
+            List<StrokeClassifier.TaskLineCluster> taskLines,
+            List<StrokeClassifier.DiagramCluster> diagrams,
+            int paddingPx,
+            File outputDir,
+            float lineSpacingPx,
+            float maxAttachDistancePx
+    ) {
         if (diagrams == null || diagrams.isEmpty()) {
             return Collections.emptyList();
         }
@@ -168,7 +188,12 @@ public final class SpatialDiagramMatcher {
         long batchTs = System.currentTimeMillis();
 
         for (StrokeClassifier.DiagramCluster diagram : diagrams) {
-            int bestTaskIndex = findClosestTaskIndex(diagram.bounds, taskLines, lineSpacingPx);
+            int bestTaskIndex = findClosestTaskIndex(
+                    diagram.bounds,
+                    taskLines,
+                    lineSpacingPx,
+                    maxAttachDistancePx
+            );
             float bestEuclideanDist = 0f;
             float[] bestConnector = new float[]{
                     diagram.bounds.centerX(), diagram.bounds.centerY(),
@@ -215,33 +240,66 @@ public final class SpatialDiagramMatcher {
     }
 
     /**
+     * Computes density/row-scaled max attachment cutoff (280px on 1x baseline; scales proportionally
+     * when lineSpacingPx reflects HiDPI pixel coordinates).
+     */
+    public static float defaultMaxAttachDistancePx(float lineSpacingPx) {
+        float rowH = Math.max(24f, lineSpacingPx);
+        if (rowH <= 44f) {
+            return DEFAULT_MAX_ATTACH_DISTANCE_PX;
+        }
+        return DEFAULT_MAX_ATTACH_DISTANCE_PX * (rowH / 42f);
+    }
+
+    /**
      * Pure spatial matching without Bitmap rendering (safe for headless JVM unit tests).
      */
     public static int findClosestTaskIndex(
             RectF diagramBounds,
             List<StrokeClassifier.TaskLineCluster> taskLines
     ) {
-        return findClosestTaskIndex(diagramBounds, taskLines, 44f);
+        return findClosestTaskIndex(diagramBounds, taskLines, 44f, DEFAULT_MAX_ATTACH_DISTANCE_PX);
     }
 
     /**
-     * Notebook-aware spatial proximity matcher:
-     * 1) Right-margin band sketches overlapping tasks vertically score primarily by top-edge
-     *    and center-Y alignment (discounting horizontal whitespace after short task titles).
-     * 2) Diagrams nestled vertically between a parent task above and the next task below favor
-     *    the parent task above (`0.68x` vs `1.35x` for the task below) matching natural notebook flow.
+     * Notebook-aware spatial proximity matcher with default row-scaled max-distance cutoff.
      */
     public static int findClosestTaskIndex(
             RectF diagramBounds,
             List<StrokeClassifier.TaskLineCluster> taskLines,
             float lineSpacingPx
     ) {
+        return findClosestTaskIndex(
+                diagramBounds,
+                taskLines,
+                lineSpacingPx,
+                defaultMaxAttachDistancePx(lineSpacingPx)
+        );
+    }
+
+    /**
+     * Notebook-aware spatial proximity matcher:
+     * 1) Enforces a strict {@code maxAttachDistancePx} cutoff (Astra #221 fix) so distant sketches
+     *    remain cleanly unattached ({@code -1}) instead of binding to unrelated tasks far away.
+     * 2) Right-margin band sketches overlapping tasks vertically score primarily by top-edge
+     *    and center-Y alignment (discounting horizontal whitespace after short task titles).
+     * 3) Diagrams nestled vertically between a parent task above and the next task below favor
+     *    the parent task above ({@code 0.68x} vs {@code 1.35x} for the task below) matching natural notebook flow.
+     */
+    public static int findClosestTaskIndex(
+            RectF diagramBounds,
+            List<StrokeClassifier.TaskLineCluster> taskLines,
+            float lineSpacingPx,
+            float maxAttachDistancePx
+    ) {
         if (diagramBounds == null || taskLines == null || taskLines.isEmpty()) return -1;
         float rowH = Math.max(24f, lineSpacingPx);
+        float maxDist = maxAttachDistancePx > 0f ? maxAttachDistancePx : defaultMaxAttachDistancePx(rowH);
 
-        // Check if diagram sits in the right margin overlapping >= 1 task vertically
+        // Check if diagram sits in the right margin overlapping >= 1 eligible task vertically
         boolean hasRightMarginOverlap = false;
         for (StrokeClassifier.TaskLineCluster task : taskLines) {
+            if (StrokeClassifier.rectEdgeDistance(diagramBounds, task.bounds) > maxDist) continue;
             boolean inRightMargin = diagramBounds.left >= task.bounds.right - rowH * 0.4f;
             boolean overlapsBand = diagramBounds.top <= task.bounds.bottom + 12f
                     && diagramBounds.bottom >= task.bounds.top - 12f;
@@ -269,6 +327,11 @@ public final class SpatialDiagramMatcher {
         int bestIdx = -1;
         float bestScore = Float.MAX_VALUE;
         for (StrokeClassifier.TaskLineCluster task : taskLines) {
+            float edgeDist = StrokeClassifier.rectEdgeDistance(diagramBounds, task.bounds);
+            if (edgeDist > maxDist) {
+                continue;
+            }
+
             float score;
             boolean inRightMargin = diagramBounds.left >= task.bounds.right - rowH * 0.4f;
             boolean overlapsBand = diagramBounds.top <= task.bounds.bottom + 12f
@@ -280,7 +343,6 @@ public final class SpatialDiagramMatcher {
                 float dxGap = Math.max(0f, diagramBounds.left - task.bounds.right);
                 score = (0.65f * topAlign + 0.35f * centerAlign) + 0.14f * dxGap;
             } else {
-                float edgeDist = StrokeClassifier.rectEdgeDistance(diagramBounds, task.bounds);
                 float dyCenter = diagramBounds.centerY() - task.bounds.centerY();
                 float dxGap = horizontalGap(diagramBounds, task.bounds);
                 score = edgeDist;

@@ -11,6 +11,8 @@ import android.os.Handler;
 import android.os.Looper;
 import android.util.Base64;
 
+import com.daylight.solos.contextual.artifact.PrivacyModeController;
+
 import org.json.JSONArray;
 import org.json.JSONObject;
 
@@ -51,10 +53,18 @@ public final class OcrPipeline {
 
     public static final String PREFS_NAME = "solos_contextual_ink_prefs";
     public static final String KEY_GEMINI_API_KEY = "gemini_api_key";
+    public static final String CLOUD_OCR_DESTINATION = "Gemini 2.0 Flash Vision OCR";
 
     private static final ExecutorService OCR_EXECUTOR = Executors.newSingleThreadExecutor();
-    private static final Handler MAIN_HANDLER = new Handler(Looper.getMainLooper());
+    private static Handler sMainHandler;
     private static final AtomicLong GENERATION = new AtomicLong(0);
+
+    private static synchronized Handler mainHandler() {
+        if (sMainHandler == null) {
+            sMainHandler = new Handler(Looper.getMainLooper());
+        }
+        return sMainHandler;
+    }
 
     public static final class ParsedTask {
         public final int lineIndex;
@@ -129,6 +139,39 @@ public final class OcrPipeline {
         return key != null && !key.trim().isEmpty();
     }
 
+    /**
+     * Evaluates whether external Gemini Vision OCR is permitted under {@link PrivacyModeController}.
+     * - {@code MODE_LOCAL_STRICT} (default): ALWAYS denied ({@code allowed=false}, {@code NEEDS_USER_ACTION}).
+     * - {@code MODE_CLOUD_CONSENT}: requires explicit per-action {@code approvedByUser == true}
+     *   and records an immutable {@link PrivacyModeController.ConsentRecord}.
+     */
+    public static PrivacyModeController.CloudGateDecision evaluateCloudOcrGate(
+            PrivacyModeController privacyController,
+            boolean approvedByUser,
+            int taskLineCount
+    ) {
+        PrivacyModeController ctrl = privacyController != null
+                ? privacyController
+                : PrivacyModeController.createForTest();
+        List<String> fields = Collections.singletonList(
+                Math.max(1, taskLineCount) + " masked task ink row(s) (diagrams excluded)"
+        );
+        return ctrl.evaluateCloudAction(
+                "ink_checklist_ocr",
+                CLOUD_OCR_DESTINATION,
+                fields,
+                approvedByUser
+        );
+    }
+
+    /** Pure-JVM testable boolean check for cloud OCR permission under {@link PrivacyModeController}. */
+    public static boolean isCloudOcrPermitted(
+            PrivacyModeController privacyController,
+            boolean approvedByUser
+    ) {
+        return evaluateCloudOcrGate(privacyController, approvedByUser, 1).allowed;
+    }
+
     /** Fast synchronous local extraction (safe on UI thread, zero network/disk I/O). */
     public static List<ParsedTask> extractTasksLocal(StrokeClassifier.ClassificationResult classification) {
         if (classification == null || classification.taskLines.isEmpty()) {
@@ -190,6 +233,21 @@ public final class OcrPipeline {
 
     /**
      * Runs OCR asynchronously off the Android Main Thread with generation cancellation.
+     * Defaults {@code approvedByUser = false} so callers cannot accidentally transmit strokes
+     * to cloud OCR without explicit per-action user consent under {@code MODE_CLOUD_CONSENT}.
+     */
+    public static long extractTasksAsync(
+            final Context context,
+            final Bitmap taskOnlyBitmap,
+            final StrokeClassifier.ClassificationResult classification,
+            final AsyncOcrCallback callback
+    ) {
+        return extractTasksAsync(context, taskOnlyBitmap, classification, false, callback);
+    }
+
+    /**
+     * Runs OCR asynchronously off the Android Main Thread with generation cancellation and
+     * strict {@link PrivacyModeController} + per-action {@code approvedByUser} gating.
      * Ownership of {@code taskOnlyBitmap} transfers to this call and it is recycled cleanly
      * when background processing completes.
      */
@@ -197,6 +255,7 @@ public final class OcrPipeline {
             final Context context,
             final Bitmap taskOnlyBitmap,
             final StrokeClassifier.ClassificationResult classification,
+            final boolean approvedByUser,
             final AsyncOcrCallback callback
     ) {
         final long gen = GENERATION.incrementAndGet();
@@ -210,22 +269,33 @@ public final class OcrPipeline {
                 boolean usedCloud = false;
                 try {
                     if (classification != null && !classification.taskLines.isEmpty()) {
+                        PrivacyModeController privacy = appCtx != null
+                                ? PrivacyModeController.getInstance(appCtx)
+                                : PrivacyModeController.createForTest();
                         GeminiVisionOcrProvider cloud = new GeminiVisionOcrProvider();
                         if (appCtx != null && cloud.isAvailable(appCtx) && taskOnlyBitmap != null) {
-                            try {
-                                List<ParsedTask> cloudRes = cloud.recognize(
-                                        appCtx,
-                                        taskOnlyBitmap,
-                                        classification.taskLines,
-                                        classification.diagrams
-                                );
-                                if (cloudRes != null && !cloudRes.isEmpty()) {
-                                    result = cloudRes;
-                                    providerName = cloud.getName();
-                                    usedCloud = true;
+                            PrivacyModeController.CloudGateDecision gate = evaluateCloudOcrGate(
+                                    privacy,
+                                    approvedByUser,
+                                    classification.taskLines.size()
+                            );
+                            if (gate.allowed) {
+                                try {
+                                    List<ParsedTask> cloudRes = cloud.recognize(
+                                            appCtx,
+                                            taskOnlyBitmap,
+                                            classification.taskLines,
+                                            classification.diagrams,
+                                            true
+                                    );
+                                    if (cloudRes != null && !cloudRes.isEmpty()) {
+                                        result = cloudRes;
+                                        providerName = cloud.getName();
+                                        usedCloud = true;
+                                    }
+                                } catch (Exception ignored) {
+                                    // Clean fallback to local heuristic provider below
                                 }
-                            } catch (Exception ignored) {
-                                // Clean fallback to local heuristic provider below
                             }
                         }
                         if (result.isEmpty()) {
@@ -253,7 +323,7 @@ public final class OcrPipeline {
                 final String finalProvider = providerName;
                 final boolean finalCloud = usedCloud;
                 if (callback != null) {
-                    MAIN_HANDLER.post(new Runnable() {
+                    mainHandler().post(new Runnable() {
                         @Override
                         public void run() {
                             if (GENERATION.get() == gen) {
@@ -274,37 +344,54 @@ public final class OcrPipeline {
 
     /**
      * Blocking extraction helper (ONLY call from a background thread or headless test!).
+     * Defaults {@code approvedByUser = false} (never transmits to cloud without explicit consent).
      */
     public static List<ParsedTask> extractTasks(
             Context context,
             Bitmap taskOnlyBitmap,
             StrokeClassifier.ClassificationResult classification
     ) {
+        PrivacyModeController privacy = context != null
+                ? PrivacyModeController.getInstance(context)
+                : PrivacyModeController.createForTest();
+        return extractTasks(context, taskOnlyBitmap, classification, privacy, false);
+    }
+
+    public static List<ParsedTask> extractTasks(
+            Context context,
+            Bitmap taskOnlyBitmap,
+            StrokeClassifier.ClassificationResult classification,
+            PrivacyModeController privacyController,
+            boolean approvedByUser
+    ) {
         if (classification == null || classification.taskLines.isEmpty()) {
             return Collections.emptyList();
         }
-        List<OcrProvider> providers = new ArrayList<>();
-        if (Looper.myLooper() != Looper.getMainLooper()) {
-            providers.add(new GeminiVisionOcrProvider());
-        }
-        providers.add(new LocalHeuristicOcrProvider());
-
-        for (OcrProvider provider : providers) {
-            if (!provider.isAvailable(context)) continue;
-            try {
-                List<ParsedTask> parsed = provider.recognize(
-                        context,
-                        taskOnlyBitmap,
-                        classification.taskLines,
-                        classification.diagrams
-                );
-                if (parsed != null && !parsed.isEmpty()) {
-                    return parsed;
+        boolean allowCloud = isCloudOcrPermitted(privacyController, approvedByUser);
+        if (allowCloud && context != null && taskOnlyBitmap != null) {
+            GeminiVisionOcrProvider cloud = new GeminiVisionOcrProvider();
+            if (cloud.isAvailable(context)) {
+                try {
+                    List<ParsedTask> parsed = cloud.recognize(
+                            context,
+                            taskOnlyBitmap,
+                            classification.taskLines,
+                            classification.diagrams,
+                            true
+                    );
+                    if (parsed != null && !parsed.isEmpty()) {
+                        return parsed;
+                    }
+                } catch (Exception ignored) {
                 }
-            } catch (Exception ignored) {
             }
         }
-        return Collections.emptyList();
+        return new LocalHeuristicOcrProvider().recognize(
+                context,
+                null,
+                classification.taskLines,
+                classification.diagrams
+        );
     }
 
     /**
@@ -322,6 +409,11 @@ public final class OcrPipeline {
 
         @Override
         public boolean isAvailable(Context context) {
+            if (context == null) return false;
+            PrivacyModeController privacy = PrivacyModeController.getInstance(context);
+            if (!privacy.isCloudAllowed()) {
+                return false; // Hard-blocked in MODE_LOCAL_STRICT
+            }
             String key = getGeminiApiKey(context);
             return key != null && !key.trim().isEmpty();
         }
@@ -333,7 +425,23 @@ public final class OcrPipeline {
                 List<StrokeClassifier.TaskLineCluster> taskLines,
                 List<StrokeClassifier.DiagramCluster> diagrams
         ) throws Exception {
-            if (taskOnlyBitmap == null || taskOnlyBitmap.isRecycled()) return Collections.emptyList();
+            return recognize(context, taskOnlyBitmap, taskLines, diagrams, false);
+        }
+
+        public List<ParsedTask> recognize(
+                Context context,
+                Bitmap taskOnlyBitmap,
+                List<StrokeClassifier.TaskLineCluster> taskLines,
+                List<StrokeClassifier.DiagramCluster> diagrams,
+                boolean approvedByUser
+        ) throws Exception {
+            if (context == null || taskOnlyBitmap == null || taskOnlyBitmap.isRecycled()) {
+                return Collections.emptyList();
+            }
+            PrivacyModeController privacy = PrivacyModeController.getInstance(context);
+            if (!evaluateCloudOcrGate(privacy, approvedByUser, taskLines != null ? taskLines.size() : 0).allowed) {
+                return Collections.emptyList(); // Blocked by MODE_LOCAL_STRICT or missing per-action consent
+            }
             String apiKey = getGeminiApiKey(context);
             if (apiKey.isEmpty()) return Collections.emptyList();
 
@@ -480,7 +588,8 @@ public final class OcrPipeline {
                     int words = Math.max(1, line.estimatedWordCount);
                     rawText = "Ink task #" + (line.lineIndex + 1)
                             + " (" + words + (words == 1 ? " word" : " words") + " — tap to edit)";
-                    confidence = 0.72f;
+                    // Astra §3.2 Row 8 honesty fix: explicit 0.0f confidence for unresolved placeholder transcription
+                    confidence = 0.0f;
                 }
 
                 ParsedMeta meta = parseInlineMetadata(rawText);

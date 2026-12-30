@@ -19,6 +19,7 @@ javac --release 11 -Xlint:-options,-deprecation \
     "$ANDROID_DIR/test/org/json/JSONArray.java" \
     "$ANDROID_DIR/test/android/graphics/RectF.java" \
     "$ANDROID_DIR/src/com/daylight/solos/contextual/ipc/ContextualSlotContract.java" \
+    "$ANDROID_DIR/src/com/daylight/solos/contextual/artifact/"*.java \
     "$ANDROID_DIR/src/com/daylight/solos/contextual/model/"*.java \
     "$ANDROID_DIR/src/com/daylight/solos/contextual/core/ShimEventBus.java" \
     "$ANDROID_DIR/src/com/daylight/solos/contextual/core/ForegroundAppObserverService.java" \
@@ -28,6 +29,7 @@ javac --release 11 -Xlint:-options,-deprecation \
     "$ANDROID_DIR/src/com/daylight/solos/contextual/store/ShimRegistryStore.java" \
     "$ANDROID_DIR/src/com/daylight/solos/contextual/ai/"*.java \
     "$ANDROID_DIR/src/com/daylight/solos/contextual/io/VoiceCommandRouter.java" \
+    "$ANDROID_DIR/src/com/daylight/solos/contextual/io/InputModalityEngine.java" \
     "$ANDROID_DIR/src/com/daylight/solos/contextual/io/SemanticScreenReader.java" \
     "$ANDROID_DIR/src/com/daylight/solos/contextual/io/ViewTransformEngine.java" \
     "$ANDROID_DIR/src/com/daylight/solos/contextual/io/MicroAppletRuntime.java" \
@@ -38,6 +40,9 @@ javac --release 11 -Xlint:-options,-deprecation \
     "$ANDROID_DIR/src/com/daylight/solos/contextual/ink/InkStroke.java" \
     "$ANDROID_DIR/src/com/daylight/solos/contextual/ink/StrokeClassifier.java" \
     "$ANDROID_DIR/src/com/daylight/solos/contextual/ink/SpatialDiagramMatcher.java" \
+    "$ANDROID_DIR/src/com/daylight/solos/contextual/ink/OcrPipeline.java" \
+    "$ANDROID_DIR/src/com/daylight/solos/contextual/ink/TodoistApiClient.java" \
+    "$ANDROID_DIR/src/com/daylight/solos/contextual/ink/StylusChecklistOverlay.java" \
     "$ANDROID_DIR/test/SmokeTest.java"
 
 # Put TEST_BUILD BEFORE android.jar so real org.json & RectF run instead of android.jar stubs

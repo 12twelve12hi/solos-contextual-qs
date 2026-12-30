@@ -13,6 +13,7 @@ import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
 import android.os.Handler;
 import android.os.Looper;
+import android.os.SystemClock;
 import android.text.Editable;
 import android.text.TextWatcher;
 import android.util.DisplayMetrics;
@@ -32,6 +33,8 @@ import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
 import android.widget.Toast;
+
+import com.daylight.solos.contextual.artifact.PrivacyModeController;
 
 import org.json.JSONArray;
 import org.json.JSONObject;
@@ -82,13 +85,23 @@ public final class StylusChecklistOverlay {
     private static final String SLIP_HISTORY_FILE = "slip_roll_history.json";
     private static final int MAX_SLIP_HISTORY = 20;
     private static final float DEFAULT_LINE_SPACING_DP = 42f;
+    /** Timed palm-rejection window (Astra #224 P0-F): finger touch recovers after 1200ms without stylus activity. */
+    public static final long PALM_REJECT_WINDOW_MS = 1200L;
+    private static final int MOTION_FLAG_CANCELED = 0x20;
 
     public interface TodoistSubmitListener {
         void onTasksSubmitted(TodoistApiClient.BatchSubmissionReport report);
     }
 
-    private static final Handler MAIN = new Handler(Looper.getMainLooper());
+    private static Handler sMainHandler;
     private static StylusChecklistOverlay sInstance;
+
+    private static synchronized Handler mainHandler() {
+        if (sMainHandler == null) {
+            sMainHandler = new Handler(Looper.getMainLooper());
+        }
+        return sMainHandler;
+    }
 
     private final Context appContext;
     private final WindowManager windowManager;
@@ -118,10 +131,11 @@ public final class StylusChecklistOverlay {
 
     private boolean isShowing = false;
     private boolean isStaged = false;
+    private boolean cloudOcrConsentDismissed = false;
     private int draftGeneration = 0;
     private boolean eraserMode = false;
     private boolean palmRejectEnabled = true;
-    private boolean stylusEverSeen = false;
+    private long lastStylusEventTimeMs = 0L;
     private String activeTagMode = null; // null = Auto, "task", "diagram"
 
     private StrokeClassifier.ClassificationResult lastClassification;
@@ -137,6 +151,24 @@ public final class StylusChecklistOverlay {
 
     public static synchronized boolean isOpen() {
         return sInstance != null && sInstance.isShowing;
+    }
+
+    /**
+     * Pure-Java timed palm-rejection check (Astra #224 P0-F): rejects finger touch while the
+     * Wacom EMR stylus is hovering or within {@link #PALM_REJECT_WINDOW_MS} (1200ms) of the last
+     * stylus hover/contact event, allowing natural finger recovery once the pen is lifted.
+     */
+    public static boolean shouldRejectFingerTouch(
+            boolean palmRejectEnabled,
+            boolean stylusHovering,
+            long lastStylusEventTimeMs,
+            long nowMs
+    ) {
+        if (!palmRejectEnabled) return false;
+        if (stylusHovering) return true;
+        if (lastStylusEventTimeMs <= 0L) return false;
+        long elapsed = nowMs - lastStylusEventTimeMs;
+        return elapsed >= 0L && elapsed < PALM_REJECT_WINDOW_MS;
     }
 
     public static synchronized boolean toggle(Context context, Runnable onDismiss) {
@@ -168,7 +200,7 @@ public final class StylusChecklistOverlay {
     ) {
         if (context == null) return;
         if (Looper.myLooper() != Looper.getMainLooper()) {
-            MAIN.post(new Runnable() {
+            mainHandler().post(new Runnable() {
                 @Override
                 public void run() {
                     open(context, onDismiss, submitListener, lineSpacingDp);
@@ -191,7 +223,7 @@ public final class StylusChecklistOverlay {
 
     public static synchronized void dismiss() {
         if (Looper.myLooper() != Looper.getMainLooper()) {
-            MAIN.post(new Runnable() {
+            mainHandler().post(new Runnable() {
                 @Override
                 public void run() {
                     dismiss();
@@ -781,12 +813,17 @@ public final class StylusChecklistOverlay {
         lastParsedTasks = new ArrayList<>(OcrPipeline.extractTasksLocal(lastClassification));
 
         // Crop diagrams IN-MEMORY during staging (outputDir = null prevents orphaned disk PNGs!)
+        float maxAttachDistPx = Math.max(
+                SpatialDiagramMatcher.DEFAULT_MAX_ATTACH_DISTANCE_PX,
+                SpatialDiagramMatcher.DEFAULT_MAX_ATTACH_DISTANCE_PX * density / 1.5f
+        );
         lastAttachments = new ArrayList<>(SpatialDiagramMatcher.matchAndCrop(
                 lastClassification.taskLines,
                 lastClassification.diagrams,
                 dp(12),
                 null,
-                lineSpacingPx
+                lineSpacingPx,
+                maxAttachDistPx
         ));
 
         // Re-apply any human manual diagram->task overrides if still in range
@@ -808,40 +845,48 @@ public final class StylusChecklistOverlay {
         }
 
         isStaged = !lastParsedTasks.isEmpty();
+        cloudOcrConsentDismissed = false;
         notebookView.setAnalysisOverlay(lastClassification, lastAttachments);
         populatePreviewCards(false);
         updateStatusSummary();
         updatePrimaryCtaLabel();
+    }
 
-        // Off-main-thread Gemini Vision OCR refinement (zero NetworkOnMainThreadException!)
-        if (OcrPipeline.hasCloudOcrConfigured(appContext) && !lastClassification.taskLines.isEmpty()) {
-            Bitmap taskOnlyBmp = OcrPipeline.renderTaskOnlyOcrBitmap(
-                    lastClassification.taskLines,
-                    notebookView.getWidth(),
-                    notebookView.getHeight(),
-                    density
-            );
-            populatePreviewCards(true);
-            OcrPipeline.extractTasksAsync(appContext, taskOnlyBmp, lastClassification,
-                    new OcrPipeline.AsyncOcrCallback() {
-                        @Override
-                        public void onOcrComplete(
-                                List<OcrPipeline.ParsedTask> tasks,
-                                String providerName,
-                                boolean usedCloudOcr
-                        ) {
-                            if (!isShowing || !isStaged) return;
-                            if (usedCloudOcr && tasks != null && !tasks.isEmpty()) {
-                                lastParsedTasks = new ArrayList<>(tasks);
-                                populatePreviewCards(false);
-                                updateStatusSummary();
-                                updatePrimaryCtaLabel();
-                            } else {
-                                populatePreviewCards(false);
-                            }
-                        }
-                    });
+    private void runApprovedCloudOcrRefinement() {
+        if (lastClassification == null || lastClassification.taskLines.isEmpty()) return;
+        PrivacyModeController privacy = PrivacyModeController.getInstance(appContext);
+        if (!privacy.isCloudAllowed() || !OcrPipeline.hasCloudOcrConfigured(appContext)) {
+            statusBadge.setText("Local-First Strict active · Cloud OCR blocked");
+            populatePreviewCards(false);
+            return;
         }
+        cloudOcrConsentDismissed = true;
+        Bitmap taskOnlyBmp = OcrPipeline.renderTaskOnlyOcrBitmap(
+                lastClassification.taskLines,
+                notebookView.getWidth(),
+                notebookView.getHeight(),
+                density
+        );
+        populatePreviewCards(true);
+        OcrPipeline.extractTasksAsync(appContext, taskOnlyBmp, lastClassification, true,
+                new OcrPipeline.AsyncOcrCallback() {
+                    @Override
+                    public void onOcrComplete(
+                            List<OcrPipeline.ParsedTask> tasks,
+                            String providerName,
+                            boolean usedCloudOcr
+                    ) {
+                        if (!isShowing || !isStaged) return;
+                        if (usedCloudOcr && tasks != null && !tasks.isEmpty()) {
+                            lastParsedTasks = new ArrayList<>(tasks);
+                            populatePreviewCards(false);
+                            updateStatusSummary();
+                            updatePrimaryCtaLabel();
+                        } else {
+                            populatePreviewCards(false);
+                        }
+                    }
+                });
     }
 
     private void populatePreviewCards(boolean refiningCloudOcr) {
@@ -876,6 +921,64 @@ public final class StylusChecklistOverlay {
                 provider.toUpperCase(Locale.US),
                 suffix
         ));
+
+        // Per-action Nutrition Consent bar for Cloud AI Vision OCR (never auto-sends strokes!)
+        PrivacyModeController privacy = PrivacyModeController.getInstance(appContext);
+        if (!refiningCloudOcr
+                && !cloudOcrConsentDismissed
+                && privacy.isCloudAllowed()
+                && OcrPipeline.hasCloudOcrConfigured(appContext)
+                && lastClassification != null
+                && !lastClassification.taskLines.isEmpty()) {
+            LinearLayout consentBar = new LinearLayout(appContext);
+            consentBar.setOrientation(LinearLayout.HORIZONTAL);
+            consentBar.setGravity(Gravity.CENTER_VERTICAL);
+            consentBar.setBackground(makeRoundedBg(OS_0, OS_900, dp(1), dp(8)));
+            consentBar.setPadding(dp(8), dp(6), dp(8), dp(6));
+
+            TextView consentLabel = new TextView(appContext);
+            consentLabel.setText("Send task strokes to Gemini Vision?");
+            consentLabel.setTextColor(OS_900);
+            consentLabel.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11f);
+            consentLabel.setTypeface(Typeface.MONOSPACE, Typeface.BOLD);
+            consentBar.addView(consentLabel, new LinearLayout.LayoutParams(
+                    0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+
+            TextView allowBtn = makeActionChip("Allow Once", true);
+            allowBtn.setOnClickListener(new View.OnClickListener() {
+                @Override
+                public void onClick(View v) {
+                    runApprovedCloudOcrRefinement();
+                }
+            });
+            LinearLayout.LayoutParams allowLp = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            allowLp.rightMargin = dp(6);
+            consentBar.addView(allowBtn, allowLp);
+
+            TextView stayBtn = makeActionChip("Stay Local", false);
+            stayBtn.setOnClickListener(new View.OnClickListener() {
+                @Override
+                public void onClick(View v) {
+                    cloudOcrConsentDismissed = true;
+                    OcrPipeline.evaluateCloudOcrGate(
+                            PrivacyModeController.getInstance(appContext),
+                            false,
+                            lastClassification != null ? lastClassification.taskLines.size() : 0
+                    );
+                    if (statusBadge != null) {
+                        statusBadge.setText("Stayed local · On-device ink staging");
+                    }
+                    populatePreviewCards(false);
+                }
+            });
+            consentBar.addView(stayBtn);
+
+            LinearLayout.LayoutParams barLp = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            barLp.bottomMargin = dp(6);
+            previewListContainer.addView(consentBar, barLp);
+        }
 
         for (int tIdx = 0; tIdx < lastParsedTasks.size(); tIdx++) {
             final OcrPipeline.ParsedTask task = lastParsedTasks.get(tIdx);
@@ -1698,8 +1801,9 @@ public final class StylusChecklistOverlay {
         @Override
         public boolean onHoverEvent(MotionEvent event) {
             int tool = event.getToolType(0);
+            long eventTimeMs = event.getEventTime() > 0L ? event.getEventTime() : SystemClock.uptimeMillis();
             if (tool == MotionEvent.TOOL_TYPE_STYLUS || tool == MotionEvent.TOOL_TYPE_ERASER) {
-                stylusEverSeen = true;
+                lastStylusEventTimeMs = eventTimeMs;
                 updateStylusBadge(tool, isBarrelClutchActive(event));
             }
             int action = event.getActionMasked();
@@ -1727,13 +1831,15 @@ public final class StylusChecklistOverlay {
             int actionIdx = event.getActionIndex();
             int pointerId = event.getPointerId(actionIdx);
             int toolType = event.getToolType(actionIdx);
+            long eventTimeMs = event.getEventTime() > 0L ? event.getEventTime() : SystemClock.uptimeMillis();
 
             if (toolType == MotionEvent.TOOL_TYPE_STYLUS || toolType == MotionEvent.TOOL_TYPE_ERASER) {
-                stylusEverSeen = true;
+                lastStylusEventTimeMs = eventTimeMs;
             }
 
-            // Palm rejection: ignore resting finger/palm touches once Wacom EMR stylus is active
-            if (palmRejectEnabled && stylusEverSeen && toolType == MotionEvent.TOOL_TYPE_FINGER) {
+            // Timed palm rejection (1200ms after last stylus hover/contact): finger input recovers once pen lifts
+            if (toolType == MotionEvent.TOOL_TYPE_FINGER
+                    && shouldRejectFingerTouch(palmRejectEnabled, isHovering, lastStylusEventTimeMs, eventTimeMs)) {
                 stylusModeBadge.setText("Palm Rejected");
                 return true;
             }
@@ -1822,15 +1928,35 @@ public final class StylusChecklistOverlay {
                 }
 
                 case MotionEvent.ACTION_UP:
-                case MotionEvent.ACTION_POINTER_UP:
-                case MotionEvent.ACTION_CANCEL:
-                    if (pointerId == activePointerId || action == MotionEvent.ACTION_CANCEL) {
-                        activeStroke = null;
-                        activePointerId = MotionEvent.INVALID_POINTER_ID;
-                        saveActiveSlipDraft();
-                        updateStatusSummary();
-                        invalidate();
+                case MotionEvent.ACTION_POINTER_UP: {
+                    boolean isCanceledUp = (event.getFlags() & MOTION_FLAG_CANCELED) != 0;
+                    if (pointerId == activePointerId) {
+                        if (isCanceledUp && activeStroke != null) {
+                            strokes.remove(activeStroke);
+                            activeStroke = null;
+                            activePointerId = MotionEvent.INVALID_POINTER_ID;
+                            updateStatusSummary();
+                            invalidate();
+                        } else {
+                            activeStroke = null;
+                            activePointerId = MotionEvent.INVALID_POINTER_ID;
+                            saveActiveSlipDraft();
+                            updateStatusSummary();
+                            invalidate();
+                        }
                     }
+                    return true;
+                }
+
+                case MotionEvent.ACTION_CANCEL:
+                    // Astra #224 P0-F: roll back interrupted in-flight stroke — NEVER persist canceled strokes!
+                    if (activeStroke != null) {
+                        strokes.remove(activeStroke);
+                        activeStroke = null;
+                    }
+                    activePointerId = MotionEvent.INVALID_POINTER_ID;
+                    updateStatusSummary();
+                    invalidate();
                     return true;
             }
             return super.onTouchEvent(event);

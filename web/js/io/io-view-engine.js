@@ -334,9 +334,14 @@
     return free;
   }
 
-  /** Distills an active Email record into 3 bullets, explicit Decision Ask, and Suggested Reply. */
+  /**
+   * Truthfully distills an active Email record into grounded bullets, Decision Ask, and Suggested Reply.
+   * NEVER strips short negations (e.g. "Do not file.") and NEVER hardcodes sender-specific coaching branches
+   * that contradict the actual email body (e.g. Rachel canceling or a TRO filing deadline).
+   */
   function extractEmailDecision(emailObj, opts) {
     const demoMode = Boolean(opts && opts.demoMode);
+    const maxBullets = Math.max(1, Math.min(5, Number(opts && opts.bulletCount) || 3));
     if (!emailObj || (!emailObj.subject && !emailObj.body && !emailObj.preview)) {
       if (!demoMode) {
         return {
@@ -345,6 +350,8 @@
           from: '',
           subject: 'No live email captured',
           bullets: [],
+          hasNegation: false,
+          hasDeadline: false,
           decisionAsk: EMPTY_STATE_MESSAGE,
           suggestedReply: '',
           todoTitle: ''
@@ -358,52 +365,73 @@
       body: 'Hi Anjan,\n\nLooking forward to our session tonight. Bring the one product decision you want real clarity on this week, plus one thing you are proud of shipping.\n\nSee you on Zoom at 8pm!\n— Rachel'
     };
 
-    const rawBody = String(mail.body || mail.preview || '').replace(/\s+/g, ' ').trim();
-    const from = mail.from || 'Sender';
-    const subject = mail.subject || 'Active Thread';
+    const rawOriginal = String(mail.body || mail.preview || '').trim();
+    const from = String(mail.from || 'Sender').trim();
+    const subject = String(mail.subject || 'Active Thread').trim();
+    const firstName = from.split(/\s+/)[0] || 'there';
 
-    // Craft high-signal tailored extraction for known inbox threads + deterministic fallback for arbitrary emails
-    if (/rachel/i.test(from) || /coaching/i.test(subject)) {
-      return {
-        emailId: mail.id,
-        from,
-        subject,
-        bullets: [
-          'Session locked for tonight at 8:00 PM on Zoom.',
-          'Bring the #1 product decision requiring Q3 clarity this week.',
-          'Share one concrete win shipped recently (Light Ring + Universal App I/O).'
-        ],
-        decisionAsk: 'Choose the single product decision to unpack at 8:00 PM & confirm attendance.',
-        suggestedReply: 'Confirmed for 8pm! Bringing our Sol:OS Universal App I/O architecture decision and a live demo of the DC1 Light Ring + Ink Checklist.',
-        todoTitle: `Prep Q3 product decision for ${from} (8:00 PM Zoom)`
-      };
+    const NEGATION_RE = /\b(do\s+not|don't|cannot|can't|must\s+not|never|hold\s+off|withhold|stop\s+before|do\s+not\s+file|do\s+not\s+send|do\s+not\s+sign)\b/i;
+    const CANCEL_RE = /\b(cancel\w*|postpone\w*|reschedule\w*|can't\s+make|cannot\s+make|won't\s+make|call\s+off|push\s+back)\b/i;
+    const DEADLINE_RE = /\b(tro\b|urgent|asap|deadline|file\s+by|due\s+by|submit\s+by|by\s+\d{1,2}(?::\d{2})?\s*(?:am|pm)|today\s+at|tonight|\d{1,2}(?::\d{2})?\s*(?:am|pm)|thursday|friday|tomorrow|5\s*pm)\b/i;
+
+    // Split across paragraphs AND sentence boundaries — NEVER drop short sentences (<16 chars)!
+    const rawUnits = rawOriginal
+      .split(/\r?\n+/)
+      .flatMap((line) => line.trim().split(/(?<=[.!?])\s+/))
+      .map((s) => s.replace(/\s+/g, ' ').trim())
+      .filter((s) => {
+        if (!s) return false;
+        // Skip trivial greetings / signoffs only, NEVER substantive short clauses like "Do not file."
+        if (/^(?:hi|hello|hey|dear)\s+[A-Za-z0-9 .,'-]{1,24}[,!]?$/i.test(s)) return false;
+        if (/^(?:—|--|-)\s*[A-Za-z0-9 .'-]{1,24}$/.test(s)) return false;
+        if (/^(?:thanks|thank you|best|regards|cheers|sincerely)[,.!]?$/i.test(s)) return false;
+        return true;
+      });
+
+    // Prioritize negations, cancellations, and deadlines so short critical instructions are NEVER lost
+    const negations = rawUnits.filter((s) => NEGATION_RE.test(s));
+    const cancellations = rawUnits.filter((s) => !NEGATION_RE.test(s) && CANCEL_RE.test(s));
+    const deadlines = rawUnits.filter((s) => !NEGATION_RE.test(s) && !CANCEL_RE.test(s) && DEADLINE_RE.test(s));
+    const rest = rawUnits.filter((s) => !NEGATION_RE.test(s) && !CANCEL_RE.test(s) && !DEADLINE_RE.test(s));
+
+    const prioritized = [...negations, ...cancellations, ...deadlines, ...rest];
+    const bullets = [];
+    for (const item of prioritized) {
+      if (bullets.length >= maxBullets) break;
+      if (!bullets.includes(item)) bullets.push(item);
+    }
+    if (bullets.length === 0) {
+      bullets.push(`Subject from ${from}: "${subject}".`);
     }
 
-    if (/livepaper|frame pacing|daylight/i.test(subject + ' ' + rawBody)) {
-      return {
-        emailId: mail.id,
-        from,
-        subject,
-        bullets: [
-          'FLAG_HARDWARE_ACCELERATED overlays hold flat 120fps on 1184×1584 DC1.',
-          'Verified across both 200dpi consumer and 270dpi developer DC1 units.',
-          'Zero Choreographer vsync frame drops observed under active overlays.'
-        ],
-        decisionAsk: 'Approve merging hardware-accelerated View Lens overlay flags into Sol:OS.',
-        suggestedReply: 'Awesome telemetry—approved to ship FLAG_HARDWARE_ACCELERATED across all Sol:OS View Lenses on 200dpi & 270dpi DC1 builds.',
-        todoTitle: `Sign off on DC1 120Hz overlay telemetry from ${from}`
-      };
-    }
+    const combinedText = `${subject} ${rawOriginal}`;
+    const hasNegation = negations.length > 0 || NEGATION_RE.test(subject);
+    const hasCancel = cancellations.length > 0 || CANCEL_RE.test(subject);
+    const hasDeadline = deadlines.length > 0 || DEADLINE_RE.test(subject);
 
-    const sentences = rawBody
-      .split(/(?<=[.!?])\s+/)
-      .map((s) => s.trim())
-      .filter((s) => s.length >= 16);
-    const bullets = sentences.slice(0, 3);
-    while (bullets.length < 3) {
-      if (bullets.length === 0) bullets.push(`Thread from ${from} regarding "${subject}".`);
-      else if (bullets.length === 1) bullets.push('No urgent deadline detected; suitable for batched review.');
-      else bullets.push('Optional follow-up or archive after quick skim.');
+    let decisionAsk;
+    let suggestedReply;
+    let todoTitle;
+
+    if (hasNegation) {
+      const negLine = negations[0] || subject;
+      decisionAsk = `HOLD / NEGATION: "${negLine}" — verify this instruction before taking action.`;
+      suggestedReply = `Received, ${firstName} — holding off as instructed ("${negLine}"). Will confirm next steps before acting.`;
+      todoTitle = `[HOLD] ${subject} (${from}): ${negLine}`;
+    } else if (hasCancel) {
+      const cancelLine = cancellations[0] || subject;
+      decisionAsk = `SCHEDULE CHANGE / CANCEL: ${cancelLine} — acknowledge and propose a new time.`;
+      suggestedReply = `Thanks for the heads-up, ${firstName} — noted on "${subject}". Let's find a new time that works.`;
+      todoTitle = `Reschedule with ${from}: ${subject}`;
+    } else if (hasDeadline) {
+      const dlLine = deadlines[0] || bullets[0];
+      decisionAsk = `DEADLINE / ACTION (${subject}): ${dlLine}`;
+      suggestedReply = `Got it, ${firstName} — tracking "${subject}" (${dlLine.slice(0, 72)}) and will follow up promptly.`;
+      todoTitle = `Action required (${from}): ${subject}`;
+    } else {
+      decisionAsk = `Review "${subject}" from ${from} and decide whether to reply now or defer.`;
+      suggestedReply = `Thanks ${firstName} — read your note on "${subject}" and will follow up with next steps.`;
+      todoTitle = `Follow up with ${from}: ${subject}`;
     }
 
     return {
@@ -411,9 +439,12 @@
       from,
       subject,
       bullets,
-      decisionAsk: `Decide whether to reply to ${from} now or defer "${subject}" to Todoist.`,
-      suggestedReply: `Thanks ${from.split(' ')[0]}—read through your note on "${subject}". Will follow up with concrete next steps tomorrow.`,
-      todoTitle: `Follow up with ${from}: ${subject}`
+      hasNegation,
+      hasCancel,
+      hasDeadline,
+      decisionAsk,
+      suggestedReply,
+      todoTitle
     };
   }
 
@@ -423,29 +454,46 @@
     const clauses = Array.isArray(doc.clauses) && doc.clauses.length
       ? doc.clauses
       : (cfg && Array.isArray(cfg.clauses) ? cfg.clauses : []);
+    const resolvedTitle = doc.docTitle || doc.documentTitle || (cfg && (cfg.docTitle || cfg.documentTitle || cfg.title)) || 'Document Track Changes';
+    const writebackMode = doc.writebackMode || (cfg && cfg.writebackMode) || 'read_only_preview';
+    const writebackLabel = writebackMode === 'ooxml_writeback'
+      ? 'OOXML Writeback Enabled'
+      : 'Read-Only Lens · Local Preview (No OOXML Writeback)';
 
     if (!clauses.length) {
       return {
         empty: true,
-        docTitle: doc.docTitle || (cfg && cfg.title) || 'Document Track Changes',
+        docTitle: resolvedTitle,
+        writebackMode,
+        writebackLabel,
         clauses: []
       };
     }
 
     return {
       empty: false,
-      docTitle: doc.docTitle || 'Hardware Supply & IP License Agreement — v4.docx',
+      docTitle: resolvedTitle,
+      writebackMode,
+      writebackLabel,
       clauses: clauses.map((c, idx) => {
-        const author = String(c.author || '');
-        const authorTag = /opposing/i.test(author)
-          ? '[OP]'
-          : (/internal|chen|anjan|ak/i.test(author) ? '[AK]' : '[ED]');
+        const author = String(c.author || c.authorInitials || '').trim();
+        let authorTag = '[ED]';
+        if (/^op$|opposing/i.test(author) || String(c.authorInitials || '').toUpperCase() === 'OP') {
+          authorTag = '[OP]';
+        } else if (/^ak$|internal|chen|anjan/i.test(author) || String(c.authorInitials || '').toUpperCase() === 'AK') {
+          authorTag = '[AK]';
+        } else if (c.authorInitials) {
+          authorTag = `[${String(c.authorInitials).toUpperCase().slice(0, 3)}]`;
+        } else if (author) {
+          const initials = author.replace(/[^A-Za-z\s]/g, ' ').split(/\s+/).filter(Boolean).map((w) => w[0]).join('').toUpperCase().slice(0, 2);
+          if (initials) authorTag = `[${initials}]`;
+        }
         return {
           id: c.id || `clause_${idx}`,
-          number: c.number || `§${idx + 1}`,
-          heading: c.heading || 'Tracked Revision',
-          delText: String(c.delText || '').trim(),
-          insText: String(c.insText || '').trim(),
+          number: c.number || c.section || `§${idx + 1}`,
+          heading: c.heading || c.title || 'Tracked Revision',
+          delText: String(c.delText != null ? c.delText : (c.deletedText != null ? c.deletedText : '')).trim(),
+          insText: String(c.insText != null ? c.insText : (c.insertedText != null ? c.insertedText : '')).trim(),
           author,
           authorTag,
           risk: c.risk || '',
@@ -1029,7 +1077,10 @@
   function renderDecisionCardBody(lens, state, ui) {
     const em = (state && state.appData && state.appData.email) || { emails: [], activeEmailId: null };
     const activeEmail = (em.emails || []).find((m) => m.id === em.activeEmailId) || (em.emails && em.emails[0]) || null;
-    const distilled = extractEmailDecision(activeEmail, { demoMode: Boolean(lens.config && lens.config.demoMode) });
+    const distilled = extractEmailDecision(activeEmail, {
+      demoMode: Boolean(lens.config && lens.config.demoMode),
+      bulletCount: lens.config && lens.config.bulletCount
+    });
     if (distilled.empty) {
       return `
         <div class="sol-vlen-callout">
@@ -1114,6 +1165,10 @@
     const pendingCount = diff.clauses.filter((c) => c.status === 'pending').length;
     return `
       <div class="sol-vlen-sub">${esc(diff.docTitle)} · ${pendingCount} pending · <s>del</s> / <ins class="sol-vlen-ins">ins</ins></div>
+      <div class="sol-taint-strip" style="margin-bottom:6px;">
+        <span class="sol-taint-pill">${diff.writebackMode === 'ooxml_writeback' ? 'OOXML WRITEBACK' : 'READ-ONLY LENS'}</span>
+        <span>${esc(diff.writebackLabel)}</span>
+      </div>
       ${diff.clauses.map((c) => `
         <div class="sol-vlen-redline-card">
           <div class="sol-vlen-redline-head">
@@ -1540,7 +1595,7 @@
             });
           }
           if (api && typeof api.showToast === 'function') {
-            api.showToast(`Clause marked ${nextStatus}`);
+            api.showToast(`Previewed · Local review marked "${nextStatus}" (read-only — no .docx OOXML writeback)`, 'Previewed');
           }
           rerender(api);
           return;

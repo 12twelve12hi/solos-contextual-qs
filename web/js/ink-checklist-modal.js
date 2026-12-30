@@ -10,8 +10,11 @@
 
   const SLIP_ROLL_KEY = 'solos_todoist_slip_roll_v1';
   const GEMINI_KEY_STORAGE = 'solos_ink_gemini_key_v1';
+  const FALLBACK_RULES_STORAGE = 'solos_v3_teaching_rules_v1';
   const MAX_HISTORY_SLIPS = 20;
   const CHECKBOX_MARGIN_CSS = 42;
+  const DEFAULT_MAX_ATTACH_DISTANCE_PX = 280;
+  const PALM_REJECT_WINDOW_MS = 1200;
   const INK_COLOR = '#1A1A1A';
 
   let lineSpacingCss = 42;
@@ -20,6 +23,7 @@
   let currentApi = null;
   let currentOptions = null;
   let keydownHandler = null;
+  let privacyUnsub = null;
   let resizeObserver = null;
   let liveSegTimer = null;
 
@@ -28,13 +32,15 @@
   let undoClearSnapshot = [];
   let activeStroke = null;
   let activePointerId = null;
-  let penEverSeen = false;
+  let lastPenEventMs = 0;
   let palmRejectEnabled = true;
   let eraserMode = false;
   let tagMode = null; // null = Auto, 'task', 'diagram'
   let analysisState = null; // { taskLines, diagrams, parsedTasks, attachments, isStaged, ocrSource }
   let manualDiagramAssignments = {}; // { [diagramId]: taskLineIndex }
   let canvasHitTags = []; // [{ x, y, w, h, isDiagram, index }]
+  let pendingRuleSuggestion = null; // EditDelta -> teachingRules[] whisper candidate
+  let rulesDrawerOpen = false;
 
   let canvasEl = null;
   let canvasScrollEl = null;
@@ -697,16 +703,240 @@
   }
 
   // ---------------------------------------------------------------------------
-  // Wave 2 Notebook-Aware Spatial Proximity Matching (T5 & T6) & PNG Cropping
+  // V3 Privacy Mode & Personal Teaching Rules Bridge (window.SolOSArtifact)
   // ---------------------------------------------------------------------------
 
-  function findClosestTaskIndex(diagBounds, taskLines, customRowH) {
+  function getArtifactApi() {
+    if (typeof window !== 'undefined' && window.SolOSArtifact) return window.SolOSArtifact;
+    if (typeof globalThis !== 'undefined' && globalThis.SolOSArtifact) return globalThis.SolOSArtifact;
+    return null;
+  }
+
+  function getCurrentPrivacyMode() {
+    const art = getArtifactApi();
+    if (art && typeof art.getPrivacyMode === 'function') {
+      try {
+        return art.getPrivacyMode();
+      } catch (_) {}
+    }
+    return 'local_strict';
+  }
+
+  function isCloudOcrAllowedByPrivacy() {
+    const art = getArtifactApi();
+    if (art && typeof art.isCloudAllowed === 'function') {
+      try {
+        return Boolean(art.isCloudAllowed());
+      } catch (_) {}
+    }
+    return getCurrentPrivacyMode() === 'cloud_consent';
+  }
+
+  function getTodoistTeachingRules() {
+    const art = getArtifactApi();
+    if (art && art.TeachingRulesStore && typeof art.TeachingRulesStore.getTeachingRules === 'function') {
+      try {
+        return Array.from(art.TeachingRulesStore.getTeachingRules('todoist') || []);
+      } catch (_) {}
+    }
+    try {
+      const raw = localStorage.getItem(FALLBACK_RULES_STORAGE);
+      const parsed = raw ? JSON.parse(raw) : [];
+      return Array.isArray(parsed) ? parsed.filter((r) => !r.appId || r.appId === 'todoist' || r.appId === '*') : [];
+    } catch (_) {
+      return [];
+    }
+  }
+
+  function addTodoistTeachingRule(ruleSpec) {
+    const art = getArtifactApi();
+    if (art && art.TeachingRulesStore && typeof art.TeachingRulesStore.addTeachingRule === 'function') {
+      return art.TeachingRulesStore.addTeachingRule(Object.assign({ appId: 'todoist' }, ruleSpec));
+    }
+    const existing = getTodoistTeachingRules();
+    const rule = Object.assign(
+      {
+        id: 'rule_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 5),
+        appId: 'todoist',
+        createdAtMs: Date.now()
+      },
+      ruleSpec
+    );
+    const filtered = existing.filter(
+      (r) => !(r.kind === rule.kind && String(r.trigger || '').toLowerCase() === String(rule.trigger || '').toLowerCase())
+    );
+    filtered.unshift(rule);
+    try {
+      localStorage.setItem(FALLBACK_RULES_STORAGE, JSON.stringify(filtered));
+    } catch (_) {}
+    return rule;
+  }
+
+  function removeTodoistTeachingRule(id) {
+    const art = getArtifactApi();
+    if (art && art.TeachingRulesStore && typeof art.TeachingRulesStore.removeTeachingRule === 'function') {
+      return art.TeachingRulesStore.removeTeachingRule(id);
+    }
+    const next = getTodoistTeachingRules().filter((r) => r.id !== id);
+    try {
+      localStorage.setItem(FALLBACK_RULES_STORAGE, JSON.stringify(next));
+    } catch (_) {}
+    return true;
+  }
+
+  function getDiagramAttachPreference() {
+    const art = getArtifactApi();
+    if (art && art.TeachingRulesStore && typeof art.TeachingRulesStore.getDiagramAttachPreference === 'function') {
+      try {
+        return art.TeachingRulesStore.getDiagramAttachPreference('todoist');
+      } catch (_) {}
+    }
+    const pref = getTodoistTeachingRules().find((r) => r.kind === 'diagram_attach_pref');
+    return pref ? pref.action : null;
+  }
+
+  function applyTeachingRulesToStagedTask(task) {
+    const art = getArtifactApi();
+    if (art && art.TeachingRulesStore && typeof art.TeachingRulesStore.applyTeachingRulesToTask === 'function') {
+      try {
+        return art.TeachingRulesStore.applyTeachingRulesToTask(task, 'todoist');
+      } catch (_) {}
+    }
+    const rules = getTodoistTeachingRules();
+    let title = String(task.title || '');
+    let due = task.due || '';
+    let priority = task.priority || 4;
+    const appliedRuleIds = [];
+    const appliedRuleLabels = [];
+    for (const r of rules) {
+      if ((r.kind === 'shorthand_expand' || r.kind === 'tag_expand' || r.kind === 'text_replace') && r.trigger) {
+        const rx = new RegExp(r.trigger.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'gi');
+        if (rx.test(title)) {
+          title = title.replace(rx, r.action).replace(/\s{2,}/g, ' ').trim();
+          appliedRuleIds.push(r.id);
+          appliedRuleLabels.push(r.label || `${r.trigger} → ${r.action}`);
+        }
+      } else if (r.kind === 'due_override') {
+        if (!r.trigger || r.trigger === '*' || title.toLowerCase().includes(r.trigger.toLowerCase())) {
+          due = r.action;
+          appliedRuleIds.push(r.id);
+          appliedRuleLabels.push(r.label || `Due → ${r.action}`);
+        }
+      }
+    }
+    return Object.assign({}, task, { title, due, priority, appliedRuleIds, appliedRuleLabels });
+  }
+
+  function isRuleAlreadySaved(candidate) {
+    if (!candidate) return true;
+    const existing = getTodoistTeachingRules();
+    return existing.some(
+      (r) =>
+        r.kind === candidate.kind &&
+        String(r.trigger || '').toLowerCase() === String(candidate.trigger || '').toLowerCase() &&
+        String(r.action || '').toLowerCase() === String(candidate.action || '').toLowerCase()
+    );
+  }
+
+  /**
+   * Detects a teachable `EditDelta -> teachingRules[]` candidate from a user's inline edit
+   * (e.g. `[R]` -> `@Rachel`, `[W]` -> `#Work`, or adding a Friday due date for `@Rachel`).
+   */
+  function detectEditDeltaRule(origTask, editedTask) {
+    if (!origTask || !editedTask) return null;
+    const prevTitle = String(origTask.title || '').trim();
+    const nextTitle = String(editedTask.title || '').trim();
+
+    // 1. Bracket shorthand expansion: `[R]` -> `@Rachel` or `#tag` or capitalized phrase
+    const bracketMatch = prevTitle.match(/(\[[A-Za-z0-9]{1,4}\])/);
+    if (bracketMatch) {
+      const token = bracketMatch[1];
+      if (nextTitle && !nextTitle.toLowerCase().includes(token.toLowerCase())) {
+        const mentionMatch = nextTitle.match(/(@[A-Za-z][A-Za-z0-9_-]{1,24}|#[A-Za-z][A-Za-z0-9_-]{1,24})/);
+        let replacement = mentionMatch ? mentionMatch[1] : '';
+        if (!replacement) {
+          const prevWords = new Set(
+            prevTitle
+              .replace(token, '')
+              .toLowerCase()
+              .split(/\s+/)
+              .filter(Boolean)
+          );
+          const addedWords = nextTitle.split(/\s+/).filter((w) => w && !prevWords.has(w.toLowerCase()));
+          if (addedWords.length && addedWords.length <= 2) {
+            replacement = addedWords.join(' ');
+          }
+        }
+        if (replacement && replacement.length >= 2) {
+          const cand = {
+            appId: 'todoist',
+            kind: 'shorthand_expand',
+            trigger: token,
+            action: replacement,
+            label: `Always expand ${token} → ${replacement}`
+          };
+          if (!isRuleAlreadySaved(cand)) return cand;
+        }
+      }
+    }
+
+    // 2. Due-date override delta (e.g., user sets Friday due tag on a @Rachel / Rachel task)
+    const prevDue = String(origTask.due || '').trim();
+    const nextDue = String(editedTask.due || '').trim();
+    if (nextDue && nextDue.toLowerCase() !== prevDue.toLowerCase()) {
+      const mention = nextTitle.match(/(@[A-Za-z][A-Za-z0-9_-]{1,24}|\[[A-Za-z0-9]{1,4}\])/);
+      const personMatch = nextTitle.match(/\b(Rachel|Alex|Sarah|David|Mom|Dad|Team|Design|Board)\b/i);
+      const trigger = mention ? mention[1] : personMatch ? personMatch[1] : '';
+      if (trigger) {
+        const cand = {
+          appId: 'todoist',
+          kind: 'due_override',
+          trigger,
+          action: nextDue,
+          label: `Always set ${trigger} due ${nextDue}`
+        };
+        if (!isRuleAlreadySaved(cand)) return cand;
+      }
+    }
+
+    return null;
+  }
+
+  function detectDiagramReassignRule(att, nextTaskIndex, taskLines) {
+    if (!att || nextTaskIndex < 0 || !Array.isArray(taskLines)) return null;
+    const nextTask = taskLines.find((t) => t.lineIndex === nextTaskIndex);
+    if (!nextTask) return null;
+    const diagCy = (att.sourceBounds.top + att.sourceBounds.bottom) * 0.5;
+    const taskCy = (nextTask.bounds.top + nextTask.bounds.bottom) * 0.5;
+    const action = taskCy <= diagCy ? 'prefer_task_above' : 'prefer_task_below';
+    const label = action === 'prefer_task_above' ? 'Always prefer task above' : 'Always prefer task below';
+    const cand = {
+      appId: 'todoist',
+      kind: 'diagram_attach_pref',
+      trigger: 'sketch_proximity',
+      action,
+      label
+    };
+    return isRuleAlreadySaved(cand) ? null : cand;
+  }
+
+  // ---------------------------------------------------------------------------
+  // Wave 2 + V3 Notebook-Aware Spatial Proximity Matching (Max-Distance Cutoff <= 280px)
+  // ---------------------------------------------------------------------------
+
+  function findClosestTaskIndex(diagBounds, taskLines, customRowH, maxAttachDistancePx) {
     if (!diagBounds || !taskLines || !taskLines.length) return -1;
     const rowH = Math.max(24, customRowH || lineSpacingCss || 42);
+    const maxDist =
+      Number.isFinite(maxAttachDistancePx) && maxAttachDistancePx > 0
+        ? maxAttachDistancePx
+        : DEFAULT_MAX_ATTACH_DISTANCE_PX;
+    const attachPref = getDiagramAttachPreference();
 
-    // Check if diagram sits in the right margin overlapping >= 1 task vertically (T6)
+    // Check if diagram sits in the right margin overlapping >= 1 eligible task vertically (T6)
     let hasRightMarginOverlap = false;
     for (const task of taskLines) {
+      if (rectEdgeDistance(diagBounds, task.bounds) > maxDist) continue;
       const inRightMargin = diagBounds.left >= task.bounds.right - rowH * 0.4;
       const overlapsBand = diagBounds.top <= task.bounds.bottom + 12 && diagBounds.bottom >= task.bounds.top - 12;
       if (inRightMargin && overlapsBand) {
@@ -732,6 +962,10 @@
     let bestScore = Infinity;
 
     for (const task of taskLines) {
+      const edgeDist = rectEdgeDistance(diagBounds, task.bounds);
+      // Astra Student #221 fix: never misattach a diagram beyond maxDist (<= 280px default)
+      if (edgeDist > maxDist) continue;
+
       const inRightMargin = diagBounds.left >= task.bounds.right - rowH * 0.4;
       const overlapsBand = diagBounds.top <= task.bounds.bottom + 12 && diagBounds.bottom >= task.bounds.top - 12;
       const diagCy = (diagBounds.top + diagBounds.bottom) * 0.5;
@@ -744,7 +978,6 @@
         const dxGap = Math.max(0, diagBounds.left - task.bounds.right);
         score = 0.65 * topAlign + 0.35 * centerAlign + 0.14 * dxGap;
       } else {
-        const edgeDist = rectEdgeDistance(diagBounds, task.bounds);
         const dyCenter = diagCy - taskCy;
         let dxGap = 0;
         if (diagBounds.right < task.bounds.left) dxGap = task.bounds.left - diagBounds.right;
@@ -760,6 +993,15 @@
           score *= 0.85;
         }
         score += dxGap * 0.04 + Math.abs(dyCenter) * 0.02;
+      }
+
+      // Apply learned personal diagram-attachment preference from TeachingRulesStore
+      if (attachPref === 'prefer_task_above') {
+        if (taskCy <= diagCy) score *= 0.45;
+        else score = score * 2.2 + rowH * 1.5;
+      } else if (attachPref === 'prefer_task_below') {
+        if (taskCy >= diagCy) score *= 0.45;
+        else score = score * 2.2 + rowH * 1.5;
       }
 
       if (score < bestScore) {
@@ -868,7 +1110,7 @@
     }
     c.restore();
 
-    c.strokeStyle = '#DCD5C9';
+    c.strokeStyle = '#D4D4D4';
     c.lineWidth = 1.5;
     c.strokeRect(0.75, 0.75, w - 1.5, h - 1.5);
 
@@ -879,15 +1121,34 @@
     };
   }
 
-  // Optional Browser Gemini Vision OCR (task-only masked PNG with [#N] row anchors)
+  // Optional Browser Gemini Vision OCR (strictly gated by SolOSArtifact Privacy Mode!)
   async function refineWithGeminiVisionIfConfigured(taskLines, parsedTasks) {
+    // Astra V3 Privacy Gate: NEVER transmit strokes to cloud in Local-First Strict mode!
+    if (!isCloudOcrAllowedByPrivacy()) {
+      return { blockedByPrivacy: true, status: 'Needs your action', reason: 'Local-First Strict mode active' };
+    }
+
     let apiKey = '';
     try {
       apiKey = (localStorage.getItem(GEMINI_KEY_STORAGE) || '').trim();
     } catch (_) {
-      return;
+      return { skipped: true };
     }
-    if (!apiKey || !taskLines.length || typeof fetch !== 'function') return;
+    if (!apiKey || !taskLines.length || typeof fetch !== 'function') return { skipped: true };
+
+    // Per-action Nutrition Consent check when Cloud AI mode is active
+    const art = getArtifactApi();
+    if (art && typeof art.requestCloudConsent === 'function') {
+      const consent = await art.requestCloudConsent({
+        actionLabel: 'Refine Handwritten Tasks via Gemini Vision OCR',
+        destination: 'Gemini 2.0 Flash Vision',
+        fieldsShared: [`${taskLines.length} masked task ink row(s) (diagrams excluded)`]
+      });
+      if (!consent || !consent.allowed) {
+        setHint('Cloud OCR declined — using Sol:OS on-device ink staging');
+        return { blockedByConsent: true, consent };
+      }
+    }
 
     // Render clean task-only PNG (diagrams masked out, [#N] margin anchors)
     const off = document.createElement('canvas');
@@ -1132,7 +1393,7 @@
     // Horizontal ruled lines + subtle checkbox guides
     const boxSize = 14;
     for (let y = lineSpacingCss; y < canvasHeight - 8; y += lineSpacingCss) {
-      ctx.strokeStyle = '#DCD5C9';
+      ctx.strokeStyle = '#D4D4D4';
       ctx.lineWidth = 1;
       ctx.beginPath();
       ctx.moveTo(0, y);
@@ -1244,7 +1505,7 @@
       const tag =
         att.matchedTaskIndex >= 0
           ? `DIAGRAM → #${att.matchedTaskIndex + 1} (${att.distancePx}px) ▾`
-          : 'DIAGRAM (UNATTACHED) ▾';
+          : 'UNATTACHED · TAP TO ASSIGN ▾';
       const hit = drawCanvasTag(c, tag, rx, ry - 4, '#535353');
       canvasHitTags.push(Object.assign(hit, { isDiagram: true, index: att.diagramIndex }));
 
@@ -1340,7 +1601,9 @@
     '4': [[[0.72,0.96],[0.72,0.06],[0.12,0.65],[0.88,0.65]]],
     '6': [[[0.76,0.12],[0.36,0.06],[0.12,0.46],[0.18,0.88],[0.55,0.96],[0.84,0.74],[0.72,0.48],[0.18,0.52]]],
     '+': [[[0.5,0.2],[0.5,0.82]], [[0.18,0.52],[0.82,0.52]]],
-    '-': [[[0.18,0.52],[0.82,0.52]]]
+    '-': [[[0.18,0.52],[0.82,0.52]]],
+    '[': [[[0.72,0.05],[0.26,0.05],[0.26,0.95],[0.72,0.95]]],
+    ']': [[[0.28,0.05],[0.74,0.05],[0.74,0.95],[0.28,0.95]]]
   };
 
   function addHandwrittenText(text, startX, baselineY, charH, hint) {
@@ -1549,9 +1812,9 @@
         'Weekly sprint flowchart (Plan -> Build -> Ship)'
       );
 
-      const t3 = 'Send Rachel coaching recap notes';
+      const t3 = '[R] Send coaching recap notes';
       addSampleCheckbox(step * 5.5, true, t3);
-      addHandwrittenText('SEND RACHEL RECAP', leftX, step * 5.76, 15, t3);
+      addHandwrittenText('[R] COACHING RECAP', leftX, step * 5.76, 15, t3);
     } else {
       const t1 = 'Test DC1 Wacom EMR palm rejection today p1';
       addSampleCheckbox(step * 0.5, false, t1);
@@ -1618,7 +1881,7 @@
           line.estimatedWords === 1 ? 'word' : 'words'
         })`;
       const meta = parseInlineMetadata(raw);
-      return {
+      const baseTask = {
         lineIndex: line.lineIndex,
         title: meta.title,
         due: meta.due,
@@ -1626,6 +1889,10 @@
         completed: line.isChecked,
         isPlaceholder
       };
+      const ruledTask = applyTeachingRulesToStagedTask(baseTask);
+      ruledTask._origTitle = ruledTask.title;
+      ruledTask._origDue = ruledTask.due || '';
+      return ruledTask;
     });
 
     const attachments = matchAndCropDiagrams(taskLines, diagrams, lineSpacingCss);
@@ -1681,13 +1948,15 @@
   function nextDueOption(current) {
     if (!current) return 'Today';
     if (current.toLowerCase() === 'today') return 'Tomorrow';
-    if (current.toLowerCase() === 'tomorrow') return 'Next Week';
+    if (current.toLowerCase() === 'tomorrow') return 'Friday';
+    if (current.toLowerCase() === 'friday') return 'Next Week';
     return '';
   }
 
   function cycleDiagramTarget(att) {
     if (!analysisState) return;
     const tasks = analysisState.parsedTasks;
+    const prevIdx = att.matchedTaskIndex;
     let nextIdx = -1;
     if (tasks.length) {
       if (att.matchedTaskIndex < 0) {
@@ -1698,9 +1967,14 @@
       }
     }
     rebindAttachmentToTask(att, nextIdx, analysisState.taskLines);
+    if (nextIdx >= 0 && nextIdx !== prevIdx) {
+      const cand = detectDiagramReassignRule(att, nextIdx, analysisState.taskLines);
+      if (cand) pendingRuleSuggestion = cand;
+    }
     saveActiveSlipDraft();
     redrawCanvas();
     renderPreviewPanel();
+    renderRuleWhisper();
   }
 
   function flipTaskToDiagram(lineIndex) {
@@ -1794,6 +2068,14 @@
       input.addEventListener('input', () => {
         task.title = input.value;
         task.isPlaceholder = false;
+        const cand = detectEditDeltaRule(
+          { title: task._origTitle, due: task._origDue },
+          { title: task.title, due: task.due }
+        );
+        if (cand) {
+          pendingRuleSuggestion = cand;
+          renderRuleWhisper();
+        }
       });
 
       const dueBtn = document.createElement('button');
@@ -1804,6 +2086,14 @@
       dueBtn.addEventListener('click', () => {
         task.due = nextDueOption(task.due);
         dueBtn.textContent = task.due || 'No Due';
+        const cand = detectEditDeltaRule(
+          { title: task._origTitle, due: task._origDue },
+          { title: task.title, due: task.due }
+        );
+        if (cand) {
+          pendingRuleSuggestion = cand;
+          renderRuleWhisper();
+        }
       });
 
       const prioBtn = document.createElement('button');
@@ -1840,6 +2130,21 @@
       row.appendChild(delBtn);
       card.appendChild(row);
 
+      if (Array.isArray(task.appliedRuleLabels) && task.appliedRuleLabels.length) {
+        const ruleRow = document.createElement('div');
+        ruleRow.style.display = 'flex';
+        ruleRow.style.flexWrap = 'wrap';
+        ruleRow.style.gap = '4px';
+        ruleRow.style.paddingLeft = '20px';
+        for (const rLbl of task.appliedRuleLabels) {
+          const b = document.createElement('span');
+          b.className = 'ink-rule-applied-badge';
+          b.textContent = `Rule applied: ${rLbl}`;
+          ruleRow.appendChild(b);
+        }
+        card.appendChild(ruleRow);
+      }
+
       if (taskAtts.length) {
         card.appendChild(buildAttachmentsRowEl(taskAtts, task));
       }
@@ -1852,12 +2157,14 @@
       unCard.className = 'ink-task-card';
       const lbl = document.createElement('div');
       lbl.className = 'ink-attachment-dist';
-      lbl.textContent = 'UNATTACHED SKETCHES — tap → Attach to pair with a task';
+      lbl.textContent = 'UNATTACHED · TAP TO ASSIGN (beyond 280px spatial cutoff)';
       unCard.appendChild(lbl);
       unCard.appendChild(buildAttachmentsRowEl(unattached, null));
       listEl.appendChild(unCard);
     }
 
+    updateActiveRulesPill();
+    renderRuleWhisper();
     updateSendButtonLabel();
   }
 
@@ -1901,7 +2208,7 @@
       dist.textContent =
         att.matchedTaskIndex >= 0
           ? `PNG (${att.width}×${att.height}) · ${att.distancePx}px closest`
-          : `PNG (${att.width}×${att.height}) · detached`;
+          : `PNG (${att.width}×${att.height}) · Unattached · tap to assign`;
 
       const ctrls = document.createElement('div');
       ctrls.className = 'ink-attachment-controls';
@@ -1910,7 +2217,7 @@
       reassignBtn.type = 'button';
       reassignBtn.className = 'ink-reassign-pill';
       reassignBtn.textContent =
-        att.matchedTaskIndex >= 0 ? `→ Task #${att.matchedTaskIndex + 1} ▾` : '→ Attach ▾';
+        att.matchedTaskIndex >= 0 ? `→ Task #${att.matchedTaskIndex + 1} ▾` : '→ Assign ▾';
       reassignBtn.title = '1-tap cycle which task this diagram attaches to';
       reassignBtn.addEventListener('click', () => cycleDiagramTarget(att));
 
@@ -2169,10 +2476,16 @@
     }
 
     canvasEl.addEventListener('pointerdown', (e) => {
-      if (e.pointerType === 'pen') penEverSeen = true;
+      const nowMs = Date.now();
+      if (e.pointerType === 'pen') lastPenEventMs = nowMs;
 
-      // Wacom EMR Palm Rejection: reject touch contacts once pen is observed & Palm Reject is ON
-      if (palmRejectEnabled && penEverSeen && e.pointerType === 'touch') {
+      // Timed Wacom EMR Palm Rejection (1200ms window): touch recovers naturally after pen lift
+      if (
+        palmRejectEnabled &&
+        e.pointerType === 'touch' &&
+        lastPenEventMs > 0 &&
+        nowMs - lastPenEventMs < PALM_REJECT_WINDOW_MS
+      ) {
         updateEmrPill('palm-rejected', false);
         return;
       }
@@ -2250,8 +2563,19 @@
       redrawCanvas();
     });
 
-    function finishStroke(e) {
+    function finishStroke(e, canceled) {
       if (activePointerId !== null && e && e.pointerId !== activePointerId) return;
+      if (canceled && activeStroke) {
+        const idx = strokes.indexOf(activeStroke);
+        if (idx >= 0) strokes.splice(idx, 1);
+        activeStroke = null;
+        activePointerId = null;
+        lastPt = null;
+        updateStrokeCount();
+        updateEmptyGhostVisibility();
+        redrawCanvas();
+        return;
+      }
       activeStroke = null;
       activePointerId = null;
       lastPt = null;
@@ -2263,8 +2587,8 @@
       }
     }
 
-    canvasEl.addEventListener('pointerup', finishStroke);
-    canvasEl.addEventListener('pointercancel', finishStroke);
+    canvasEl.addEventListener('pointerup', (e) => finishStroke(e, false));
+    canvasEl.addEventListener('pointercancel', (e) => finishStroke(e, true));
   }
 
   function ensureVirtualCanvasHeight() {
@@ -2318,6 +2642,97 @@
     else if (pointerType === 'pen') el.textContent = 'Wacom EMR Active';
     else if (pointerType === 'touch') el.textContent = 'Touch Ink';
     else el.textContent = 'Stylus / Mouse';
+  }
+
+  function updatePrivacyBadge() {
+    if (!modalEl) return;
+    const pill = modalEl.querySelector('.ink-privacy-pill');
+    const cloudAllowed = isCloudOcrAllowedByPrivacy();
+    if (pill) {
+      pill.textContent = cloudAllowed ? 'Cloud AI (Consent)' : 'Local-First';
+      pill.title = cloudAllowed
+        ? 'Cloud AI enabled — Gemini Vision OCR asks per-action consent before upload'
+        : 'Local-First Strict — zero strokes ever leave this device';
+    }
+    const keyNote = modalEl.querySelector('.ink-ocr-privacy-note');
+    if (keyNote) {
+      keyNote.textContent = cloudAllowed
+        ? 'Cloud AI Consent active — asks before upload:'
+        : 'Local-First Strict active — cloud OCR blocked:';
+    }
+  }
+
+  function updateActiveRulesPill() {
+    if (!modalEl) return;
+    const rules = getTodoistTeachingRules();
+    const pill = modalEl.querySelector('[data-action="toggle-rules-drawer"]');
+    if (pill) {
+      const n = rules.length;
+      pill.textContent = n === 1 ? '1 personal rule active' : `${n} personal rules active`;
+      pill.classList.toggle('has-rules', n > 0);
+    }
+    const drawer = modalEl.querySelector('.ink-rules-drawer');
+    if (drawer) {
+      drawer.hidden = !rulesDrawerOpen;
+      drawer.innerHTML = '';
+      if (!rules.length) {
+        const empty = document.createElement('span');
+        empty.className = 'ink-attachment-dist';
+        empty.textContent = 'No personal rules saved yet · Edit a task shorthand (e.g. [R] → @Rachel) or reassign a sketch to teach Sol:OS.';
+        drawer.appendChild(empty);
+      } else {
+        for (const r of rules) {
+          const tag = document.createElement('span');
+          tag.className = 'ink-rule-tag';
+          tag.textContent = r.label || `${r.trigger} → ${r.action}`;
+          const del = document.createElement('button');
+          del.type = 'button';
+          del.className = 'ink-rule-tag-del';
+          del.textContent = '×';
+          del.title = 'Remove personal rule';
+          del.addEventListener('click', () => {
+            removeTodoistTeachingRule(r.id);
+            updateActiveRulesPill();
+            if (strokes.length) runSegmentationAndPreview({ openPreview: Boolean(analysisState && analysisState.isStaged) });
+          });
+          tag.appendChild(del);
+          drawer.appendChild(tag);
+        }
+      }
+    }
+  }
+
+  function renderRuleWhisper() {
+    if (!modalEl) return;
+    const whisper = modalEl.querySelector('.ink-rule-whisper');
+    if (!whisper) return;
+    if (!pendingRuleSuggestion || isRuleAlreadySaved(pendingRuleSuggestion)) {
+      whisper.hidden = true;
+      return;
+    }
+    whisper.hidden = false;
+    const saveBtn = whisper.querySelector('[data-action="save-learned-rule"]');
+    if (saveBtn) {
+      saveBtn.textContent = `Save: ${pendingRuleSuggestion.label}`;
+    }
+  }
+
+  function acceptPendingTeachingRule() {
+    if (!pendingRuleSuggestion) return null;
+    const saved = addTodoistTeachingRule(pendingRuleSuggestion);
+    const label = saved.label || pendingRuleSuggestion.label;
+    pendingRuleSuggestion = null;
+    updateActiveRulesPill();
+    renderRuleWhisper();
+    if (strokes.length) {
+      manualDiagramAssignments = {};
+      runSegmentationAndPreview({ openPreview: true });
+    }
+    setHint(`Personal rule saved: ${label}`);
+    if (currentApi && typeof currentApi.showToast === 'function') {
+      currentApi.showToast(`Rule saved: ${label}`);
+    }
+    return saved;
   }
 
   function updateStrokeCount() {
@@ -2389,6 +2804,8 @@
     analysisState = null;
     manualDiagramAssignments = {};
     canvasHitTags = [];
+    pendingRuleSuggestion = null;
+    rulesDrawerOpen = false;
 
     const mount = resolveMountTarget(api, options);
 
@@ -2406,6 +2823,7 @@
             <h2 class="ink-title">Ink Checklist &amp; Spatial Diagrams</h2>
           </div>
           <div class="ink-header-right">
+            <span class="ink-privacy-pill">Local-First</span>
             <span class="ink-emr-pill">Wacom EMR Ready</span>
             <button type="button" class="ink-close-btn" data-action="close" aria-label="Close">×</button>
           </div>
@@ -2429,10 +2847,12 @@
         </div>
 
         <div class="ink-ocr-key-bar" hidden>
-          <span>Gemini Vision OCR Key (optional):</span>
+          <span class="ink-ocr-privacy-note">Local-First Strict active — cloud OCR blocked:</span>
           <input type="password" class="ink-ocr-key-input" placeholder="AIza... (stored locally in browser)" />
           <button type="button" class="ink-chip is-active" data-action="save-ocr-key">Save</button>
         </div>
+
+        <div class="ink-rules-drawer" hidden></div>
 
         <div class="ink-canvas-wrap">
           <div class="ink-canvas-scroll">
@@ -2456,9 +2876,20 @@
         <div class="ink-preview-panel" hidden>
           <div class="ink-preview-bar">
             <span class="ink-preview-summary">OCR + SPATIAL MATCH</span>
-            <button type="button" class="ink-chip" data-action="hide-preview">Collapse Preview</button>
+            <div style="display:flex;align-items:center;gap:5px;">
+              <button type="button" class="ink-rules-pill" data-action="toggle-rules-drawer">0 personal rules active</button>
+              <button type="button" class="ink-chip" data-action="hide-preview">Collapse Preview</button>
+            </div>
           </div>
           <div class="ink-preview-list"></div>
+        </div>
+
+        <div class="ink-rule-whisper" hidden>
+          <div class="ink-rule-whisper-left">
+            <span class="ink-rule-whisper-label">Rule learned?</span>
+            <button type="button" class="ink-rule-save-btn" data-action="save-learned-rule">Save rule</button>
+          </div>
+          <button type="button" class="ink-rule-dismiss-btn" data-action="dismiss-learned-rule" aria-label="Dismiss rule suggestion">×</button>
         </div>
 
         <div class="ink-footer">
@@ -2551,6 +2982,14 @@
         if (bar) bar.hidden = true;
       } else if (action === 'hide-preview') {
         hidePreviewPanel();
+      } else if (action === 'toggle-rules-drawer') {
+        rulesDrawerOpen = !rulesDrawerOpen;
+        updateActiveRulesPill();
+      } else if (action === 'save-learned-rule') {
+        acceptPendingTeachingRule();
+      } else if (action === 'dismiss-learned-rule') {
+        pendingRuleSuggestion = null;
+        renderRuleWhisper();
       } else if (action === 'analyze') {
         runSegmentationAndPreview({ openPreview: true, focusFirstFreehand: true });
       } else if (action === 'send') {
@@ -2570,6 +3009,13 @@
     bindCanvasEvents();
     ensureVirtualCanvasHeight();
     updateRecentSlipsChip();
+    updatePrivacyBadge();
+    updateActiveRulesPill();
+
+    const art = getArtifactApi();
+    if (art && typeof art.subscribePrivacy === 'function') {
+      privacyUnsub = art.subscribePrivacy(() => updatePrivacyBadge());
+    }
 
     if (typeof ResizeObserver !== 'undefined') {
       resizeObserver = new ResizeObserver(() => ensureVirtualCanvasHeight());
@@ -2624,6 +3070,10 @@
       window.removeEventListener('keydown', keydownHandler, true);
       keydownHandler = null;
     }
+    if (privacyUnsub) {
+      try { privacyUnsub(); } catch (_) {}
+      privacyUnsub = null;
+    }
     if (modalEl && modalEl.parentNode) {
       modalEl.parentNode.removeChild(modalEl);
     }
@@ -2642,7 +3092,7 @@
     if (cb) cb();
   }
 
-  window.SolOSInkChecklist = {
+  const checklistExport = {
     open: openModal,
     close: closeModal,
     isOpen: () => Boolean(modalEl),
@@ -2650,11 +3100,29 @@
     closeDiagramLightbox,
     // Exposed for automated unit & parity verification
     _internals: {
+      DEFAULT_MAX_ATTACH_DISTANCE_PX,
+      PALM_REJECT_WINDOW_MS,
       classifyStrokes,
       findClosestTaskIndex,
       matchAndCropDiagrams,
       rebindAttachmentToTask,
-      parseInlineMetadata
+      parseInlineMetadata,
+      detectEditDeltaRule,
+      detectDiagramReassignRule,
+      applyTeachingRulesToStagedTask,
+      refineWithGeminiVisionIfConfigured,
+      getTodoistTeachingRules,
+      addTodoistTeachingRule,
+      removeTodoistTeachingRule
     }
   };
+
+  if (typeof window !== 'undefined') {
+    window.SolOSInkChecklist = checklistExport;
+  } else if (typeof globalThis !== 'undefined') {
+    globalThis.SolOSInkChecklist = checklistExport;
+  }
+  if (typeof module !== 'undefined' && module.exports) {
+    module.exports = checklistExport;
+  }
 })();

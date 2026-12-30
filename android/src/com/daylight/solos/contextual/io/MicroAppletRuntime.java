@@ -96,7 +96,7 @@ public final class MicroAppletRuntime {
 
     public static final Set<String> ALLOWED_REDUCER_OPS = Collections.unmodifiableSet(
             new HashSet<>(Arrays.asList(
-                    "set", "increment", "decrement", "toggle",
+                    "set", "increment", "decrement", "toggle", "clamp",
                     "append_history", "reset", "emit_bridge")));
 
     public static final Set<String> ALLOWED_BRIDGE_INTENTS = Collections.unmodifiableSet(
@@ -653,7 +653,7 @@ public final class MicroAppletRuntime {
                         }
                     }
                     if (!"reset".equals(op)) {
-                        String target = opObj.optString("target", "");
+                        String target = opObj.optString("target", opObj.optString("targetVar", ""));
                         if (!declaredStateKeys.contains(target)) {
                             errors.add("Action '" + actionId + "' op '" + op + "' targets undeclared state '" + target + "'");
                         }
@@ -745,7 +745,7 @@ public final class MicroAppletRuntime {
                     }
 
                     String op = opObj.optString("op", "");
-                    String target = opObj.optString("target", "");
+                    String target = opObj.optString("target", opObj.optString("targetVar", ""));
                     JSONObject varDef = stateSchema.optJSONObject(target);
 
                     if ("set".equals(op)) {
@@ -790,6 +790,20 @@ public final class MicroAppletRuntime {
                         double delta = toDouble(opObj.opt("delta"), 1.0);
                         double next = clampWithOpAndDef(cur - delta, opObj, varDef);
                         nextState.put(target, next);
+                    } else if ("clamp".equals(op)) {
+                        double cur = opObj.has("value") || opObj.has("fromState") || opObj.has("fromPayload")
+                                ? toDouble(resolveValue(opObj, nextState, safePayload), toDouble(nextState.opt(target), 0.0))
+                                : toDouble(nextState.opt(target), 0.0);
+                        double clamped = clampWithOpAndDef(cur, opObj, varDef);
+                        String minStateKey = opObj.optString("minState", "");
+                        if (!minStateKey.isEmpty() && nextState.has(minStateKey)) {
+                            clamped = Math.max(clamped, toDouble(nextState.opt(minStateKey), clamped));
+                        }
+                        String maxStateKey = opObj.optString("maxState", "");
+                        if (!maxStateKey.isEmpty() && nextState.has(maxStateKey)) {
+                            clamped = Math.min(clamped, toDouble(nextState.opt(maxStateKey), clamped));
+                        }
+                        nextState.put(target, clamped);
                     } else if ("toggle".equals(op)) {
                         String type = varDef != null ? varDef.optString("type", "boolean") : "boolean";
                         if ("checklist".equals(type)) {
@@ -1279,15 +1293,16 @@ public final class MicroAppletRuntime {
 
     private static MicroAppletSpec buildAnkiHesitationCoach() throws JSONException {
         JSONObject state = new JSONObject();
-        state.put("currentSec", numVar(4, 0, 120));
+        state.put("currentSec", numVar(0, 0, 120));
         state.put("thresholdSec", numVar(8, 2, 30));
         state.put("timerRunning", boolVar(true));
+        state.put("revealedLogged", boolVar(false));
+        state.put("cardStage", strVar("CARD_SHOWN"));
         state.put("history", new JSONObject()
                 .put("type", "history")
-                .put("initial", new JSONArray().put(3.2).put(4.1).put(2.8).put(9.4).put(5.0)
-                        .put(3.6).put(11.2).put(4.4).put(6.1).put(8.7)));
+                .put("initial", new JSONArray()));
         state.put("mnemonicText", strVar(""));
-        state.put("leechesFixed", numVar(1, 0, 999));
+        state.put("leechesFixed", numVar(0, 0, 999));
 
         JSONObject computed = new JSONObject();
         computed.put("isSlowCard", new JSONObject()
@@ -1320,22 +1335,31 @@ public final class MicroAppletRuntime {
         actions.put("on_tick", new JSONArray().put(new JSONObject()
                 .put("op", "increment").put("target", "currentSec").put("delta", 1)
                 .put("when", new JSONObject().put("stateKey", "timerRunning").put("equals", true))));
+        // Single-log guarantee: log_reveal records latency ONCE and moves CARD_SHOWN -> ANSWER_REVEALED
         actions.put("log_reveal", new JSONArray()
                 .put(new JSONObject().put("op", "append_history").put("target", "history")
-                        .put("fromState", "currentSec").put("maxLen", 10))
-                .put(new JSONObject().put("op", "set").put("target", "currentSec").put("value", 0))
+                        .put("fromState", "currentSec").put("maxLen", 10)
+                        .put("when", new JSONObject().put("stateKey", "revealedLogged").put("equals", false)))
+                .put(new JSONObject().put("op", "set").put("target", "revealedLogged").put("value", true))
+                .put(new JSONObject().put("op", "set").put("target", "cardStage").put("value", "ANSWER_REVEALED"))
+                .put(new JSONObject().put("op", "set").put("target", "timerRunning").put("value", false))
                 .put(new JSONObject().put("op", "emit_bridge").put("intent", "host.toast")
-                        .put("payload", new JSONObject().put("message", "Logged hesitation latency"))));
+                        .put("payload", new JSONObject().put("message", "Logged recall latency once for card"))));
         actions.put("synth_mnemonic", new JSONArray()
                 .put(new JSONObject().put("op", "set").put("target", "mnemonicText")
-                        .put("value", "Anchor: 1184×1584 = '11-84 bezel shaved 8px from 1200×1600'"))
+                        .put("value", "Mnemonic cue requested for current card"))
                 .put(new JSONObject().put("op", "increment").put("target", "leechesFixed").put("delta", 1))
                 .put(new JSONObject().put("op", "emit_bridge").put("intent", "anki.synthesize_mnemonic")
                         .put("payload", new JSONObject().put("elapsedSec", "{{currentSec}}"))));
+        // Single-log guarantee: next_card ONLY logs if user skipped log_reveal, then resets cleanly for next card
         actions.put("next_card", new JSONArray()
                 .put(new JSONObject().put("op", "append_history").put("target", "history")
-                        .put("fromState", "currentSec").put("maxLen", 10))
+                        .put("fromState", "currentSec").put("maxLen", 10)
+                        .put("when", new JSONObject().put("stateKey", "revealedLogged").put("equals", false)))
                 .put(new JSONObject().put("op", "set").put("target", "currentSec").put("value", 0))
+                .put(new JSONObject().put("op", "set").put("target", "revealedLogged").put("value", false))
+                .put(new JSONObject().put("op", "set").put("target", "cardStage").put("value", "CARD_SHOWN"))
+                .put(new JSONObject().put("op", "set").put("target", "timerRunning").put("value", true))
                 .put(new JSONObject().put("op", "set").put("target", "mnemonicText").put("value", ""))
                 .put(new JSONObject().put("op", "emit_bridge").put("intent", "anki.next_card")
                         .put("payload", new JSONObject())));

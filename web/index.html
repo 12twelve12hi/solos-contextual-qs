@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#1A1A1A" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <title>Sol:OS Contextual Quick Settings — Daylight DC1 LivePaper Prototype</title>
+  <title>Sol:OS Astra V3 · Focused — Daylight DC1 LivePaper Prototype</title>
   <link rel="manifest" href="./manifest.json" />
   <link rel="icon" type="image/svg+xml" href="./icons/icon.svg" />
   <link rel="stylesheet" href="./styles/tokens.css" />
@@ -15,6 +15,7 @@
   <link rel="stylesheet" href="./styles/perm-de.css" />
   <link rel="stylesheet" href="./styles/ink-checklist.css" />
   <link rel="stylesheet" href="./styles/io-pillars.css" />
+  <link rel="stylesheet" href="./styles/image-occlusion.css" />
 </head>
 <body class="night-ambience">
   <div class="proto-shell">
@@ -23,14 +24,26 @@
       <div class="proto-brand">
         <div class="proto-brand-mark">DC1</div>
         <div>
-          <div class="proto-brand-title">Sol:OS Universal App I/O &amp; Contextual QS</div>
-          <div class="proto-brand-sub">LivePaper 120Hz · 8-Bit Grayscale · Input · View · Applet · Pipe</div>
+          <div class="proto-brand-title-row">
+            <div class="proto-brand-title">Sol:OS Contextual QS</div>
+            <span class="proto-v3-badge">Astra V3 · Focused</span>
+            <a class="proto-v2-link" href="../" title="Open V2 Universal App I/O side-by-side">← Compare V2</a>
+          </div>
+          <div class="proto-brand-sub">LivePaper 120Hz · 8-Bit Grayscale · Perm B · CapturedArtifact · Truthful Receipts</div>
         </div>
       </div>
 
-      <div class="proto-group" aria-label="UX Permutations">
-        <span class="proto-label">UX Perm</span>
-        <div class="proto-group" id="proto-perm-switcher"></div>
+      <div class="proto-group" aria-label="UX Permutations & Privacy Mode">
+        <div class="proto-perm-compare" id="proto-perm-compare">
+          <button class="proto-pill" id="proto-perm-dropdown-btn" type="button" aria-expanded="false" aria-haspopup="menu">
+            <span id="proto-perm-current-label">Perm B · Zero-Swipe</span> · Compare A–E ▾
+          </button>
+          <div class="proto-perm-menu" id="proto-perm-switcher" role="menu" hidden></div>
+        </div>
+        <button class="proto-privacy-toggle" id="proto-privacy-toggle" type="button" title="Toggle Local-First Strict (zero cloud calls) vs Cloud AI with Per-Action Consent">
+          <span class="proto-privacy-icon" id="proto-privacy-icon" aria-hidden="true"></span>
+          <span id="proto-privacy-label">Local-First</span>
+        </button>
       </div>
 
       <div class="proto-group" aria-label="View Controls">
@@ -40,38 +53,34 @@
       </div>
     </header>
 
-    <!-- Active App Switcher + 1-Click Flagship 4-Pillar Showcase Strip -->
-    <section class="proto-subbar" aria-label="Active Foreground App & Flagship Showcase">
+    <!-- Active App Switcher + 5 Deep Flagship Workflows Strip -->
+    <section class="proto-subbar" aria-label="Active Foreground App & 5 Deep Flagship Workflows">
       <div class="proto-group">
         <span class="proto-label">Active App</span>
         <div class="proto-group" id="proto-app-switcher"></div>
       </div>
 
-      <div class="proto-showcase-group" aria-label="Flagship DC1 & Universal I/O Pillars">
-        <button class="proto-hero-cta" id="hero-test-zoom-ring" type="button" title="DC1 Optical Hero: 14 lux dark call ramping smoothly into Zoom Light Ring">
-          ✦ #1 Zoom Ring
+      <div class="proto-showcase-group" aria-label="5 Deep Flagship Workflows">
+        <button class="proto-hero-cta" id="hero-test-zoom-ring" type="button" title="Workflow #1: 14 lux dark Zoom call ramping smoothly into bounded Light Ring">
+          ✦ Zoom Ring Light
         </button>
-        <button class="proto-hero-cta" id="hero-test-todoist-ink" type="button" title="DC1 Stylus Hero: Todoist Wacom Stylus Ink Checklist → OCR + Diagram Attach">
-          ✦ #2 Todoist Ink
+        <button class="proto-hero-cta" id="hero-test-todoist-ink" type="button" title="Workflow #2: Todoist Wacom Stylus Ink Checklist + EditDelta Teaching Rules">
+          ✦ Todoist Ink + Rules
         </button>
-        <span class="proto-hero-divider" aria-hidden="true"></span>
-        <button class="proto-hero-cta is-pillar" id="hero-pillar-input" type="button" title="Pillar 1 (INPUT): Voice-to-Action Commander on Calendar/Todoist with Staged Plan + Undo">
-          ✦ Input: Voice
+        <button class="proto-hero-cta is-pillar" id="hero-pdf-occlusion" type="button" title="Workflow #3: 15-second PDF Textbook Wacom Image Occlusion → Anki + solos://doc-anchor/v1 jump-back">
+          ✦ PDF → Anki Occlusion
         </button>
-        <button class="proto-hero-cta is-pillar" id="hero-pillar-view" type="button" title="Pillar 2 (VIEW): Email 3-Bullet Decision Card Lens &amp; Zoom Rachel Context Briefing">
-          ✦ View: Lens
+        <button class="proto-hero-cta is-pillar" id="hero-word-redline" type="button" title="Workflow #4: MS Word Monochrome Track-Changes Redline Diff Lens (Read-Only Verified)">
+          ✦ Word Redline Lens
         </button>
-        <button class="proto-hero-cta is-pillar" id="hero-pillar-applet" type="button" title="Pillar 3 (APPLET): Bounded Spotify A–B Practice Looper / Anki Hesitation Sparkline">
-          ✦ Applet: Looper
-        </button>
-        <button class="proto-hero-cta is-pillar" id="hero-pillar-pipe" type="button" title="Pillar 4 (PIPE): Live Kindle → Anki Cloze Cross-App Output Pipe + Personal Memory Vault">
-          ✦ Pipe: Kindle→Anki
+        <button class="proto-hero-cta is-pillar" id="hero-email-decision" type="button" title="Workflow #5: Truthful Email Decision Card preserving short negations">
+          ✦ Email Decision Card
         </button>
         <span class="proto-hero-divider" aria-hidden="true"></span>
-        <button class="proto-hero-cta" id="hero-test-ai-forge" type="button" title="Ask Daylight AI 4-Pillar Studio + Draw-on-Glass Spatial Placement">
-          ✦ AI Forge
+        <button class="proto-hero-cta" id="hero-privacy-toggle" type="button" title="Flip Privacy Stance: Local-First Strict ↔ Cloud AI (Consent)">
+          Privacy: Local-First
         </button>
-        <button class="proto-hero-cta" id="hero-reset-demo" type="button" title="Reset prototype state to fresh defaults">
+        <button class="proto-hero-cta" id="hero-reset-demo" type="button" title="Reset prototype state to fresh V3 defaults">
           ↺ Reset
         </button>
       </div>
@@ -127,6 +136,7 @@
 
   <!-- Core PWA Modules -->
   <script src="./js/icons.js"></script>
+  <script src="./js/io/captured-artifact.js"></script>
   <script src="./js/ai-composer.js"></script>
   <script src="./js/store.js"></script>
   <script src="./js/shim-runtime.js"></script>
@@ -138,9 +148,10 @@
   <script src="./js/io/io-view-engine.js"></script>
   <script src="./js/io/io-applet-engine.js"></script>
 
-  <!-- Shared Modals (Customize/AI Studio + Todoist Stylus Ink Checklist) -->
+  <!-- Shared Modals (Customize/AI Studio + Todoist Stylus Ink Checklist + PDF Image Occlusion) -->
   <script src="./js/customize-modal.js"></script>
   <script src="./js/ink-checklist-modal.js"></script>
+  <script src="./js/io/image-occlusion-modal.js"></script>
 
   <!-- 5 UX Permutations (register via window.SolOSProto.registerPermutation) -->
   <script src="./js/permutations/perm-a-carousel.js"></script>

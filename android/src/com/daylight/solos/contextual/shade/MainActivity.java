@@ -13,6 +13,7 @@ import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
 
+import com.daylight.solos.contextual.artifact.PrivacyModeController;
 import com.daylight.solos.contextual.core.ForegroundAppObserverService;
 import com.daylight.solos.contextual.core.ForegroundAppPoller;
 import com.daylight.solos.contextual.core.ShimEventBus;
@@ -45,6 +46,11 @@ import org.json.JSONObject;
 public class MainActivity extends Activity {
 
     private ShimRegistryStore store;
+    private PrivacyModeController privacyModeController;
+    private TextView privacyModeBadgeView;
+    private TextView privacyModeDescView;
+    private TextView privacyLocalBtn;
+    private TextView privacyCloudBtn;
     private TextView permOverlayPill;
     private TextView permWritePill;
     private TextView permUsagePill;
@@ -60,6 +66,7 @@ public class MainActivity extends Activity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         store = ShimRegistryStore.getInstance(this);
+        privacyModeController = PrivacyModeController.getInstance(this);
         ShimEventBus.getInstance().attachContext(this);
 
         setContentView(buildConsoleView());
@@ -106,6 +113,33 @@ public class MainActivity extends Activity {
         activeStatusView.setTextColor(SolTheme.OS_400);
         activeStatusView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
         root.addView(activeStatusView);
+
+        // V3 PRIVACY STANCE TOGGLE CARD (Top of Console — Local-First Strict <-> Cloud AI Consent)
+        LinearLayout privacyCard = makeSectionCard("PRIVACY STANCE · LOCAL-FIRST STRICT ↔ CLOUD AI CONSENT");
+        root.addView(privacyCard, sectionLp());
+
+        privacyModeBadgeView = new TextView(this);
+        privacyModeBadgeView.setTypeface(SolTheme.FONT_MONO);
+        privacyModeBadgeView.setTextColor(SolTheme.OS_900);
+        privacyModeBadgeView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
+        privacyCard.addView(privacyModeBadgeView);
+
+        privacyModeDescView = new TextView(this);
+        privacyModeDescView.setTypeface(SolTheme.FONT_SANS);
+        privacyModeDescView.setTextColor(SolTheme.OS_400);
+        privacyModeDescView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
+        privacyModeDescView.setPadding(0, SolTheme.dp(this, 4), 0, SolTheme.dp(this, 10));
+        privacyCard.addView(privacyModeDescView);
+
+        LinearLayout privacyRow = new LinearLayout(this);
+        privacyRow.setOrientation(LinearLayout.HORIZONTAL);
+        privacyLocalBtn = makeButton("Local-First Strict", true, v -> applyPrivacyMode(PrivacyModeController.MODE_LOCAL_STRICT));
+        LinearLayout.LayoutParams pLeftLp = new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
+        pLeftLp.rightMargin = SolTheme.dp(this, 8);
+        privacyRow.addView(privacyLocalBtn, pLeftLp);
+        privacyCloudBtn = makeButton("Cloud AI (Consent)", false, v -> applyPrivacyMode(PrivacyModeController.MODE_CLOUD_CONSENT));
+        privacyRow.addView(privacyCloudBtn, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+        privacyCard.addView(privacyRow);
 
         // Primary CTA Row
         LinearLayout ctaRow = new LinearLayout(this);
@@ -312,7 +346,49 @@ public class MainActivity extends Activity {
         return scroll;
     }
 
+    private void applyPrivacyMode(String targetMode) {
+        if (privacyModeController == null) {
+            privacyModeController = PrivacyModeController.getInstance(this);
+        }
+        try {
+            Bundle extras = new Bundle();
+            extras.putString(ContextualSlotContract.EXTRA_PRIVACY_MODE, targetMode);
+            Bundle res = getContentResolver().call(
+                    ContextualSlotContract.CONTENT_URI,
+                    ContextualSlotContract.METHOD_SET_PRIVACY_MODE,
+                    targetMode,
+                    extras);
+            if (res == null || !res.getBoolean(ContextualSlotContract.RESULT_OK, false)) {
+                privacyModeController.setMode(targetMode);
+            }
+        } catch (Throwable ignored) {
+            privacyModeController.setMode(targetMode);
+        }
+        refreshPrivacyUi();
+        inspectIpcContract("Privacy stance updated -> " + privacyModeController.getDisplayLabel());
+    }
+
+    private void refreshPrivacyUi() {
+        if (privacyModeController == null || privacyModeBadgeView == null) return;
+        boolean localStrict = privacyModeController.isLocalStrict();
+        privacyModeBadgeView.setText("ACTIVE: " + privacyModeController.getDisplayLabel().toUpperCase(java.util.Locale.US));
+        privacyModeDescView.setText(localStrict
+                ? "Zero cloud OCR/LLM inference. Deterministic on-device pipelines only; external AI actions return Needs Your Action."
+                : "Cloud AI / Gemini enabled ONLY with explicit per-action Nutrition Consent logging artifactId, destination & fields.");
+        if (privacyLocalBtn != null) {
+            privacyLocalBtn.setTextColor(localStrict ? SolTheme.OS_0 : SolTheme.OS_900);
+            privacyLocalBtn.setBackground(SolTheme.pill(
+                    this, localStrict ? SolTheme.OS_900 : SolTheme.OS_0, SolTheme.OS_900, 1.5f));
+        }
+        if (privacyCloudBtn != null) {
+            privacyCloudBtn.setTextColor(!localStrict ? SolTheme.OS_0 : SolTheme.OS_900);
+            privacyCloudBtn.setBackground(SolTheme.pill(
+                    this, !localStrict ? SolTheme.OS_900 : SolTheme.OS_0, SolTheme.OS_900, 1.5f));
+        }
+    }
+
     private void refreshStatus() {
+        refreshPrivacyUi();
         ActiveAppState state = ForegroundAppPoller.resolveCurrentActiveApp(this, store);
         activeStatusView.setText("Active context: " + state.appName + " (" + state.packageName
                 + ") · source=" + state.source);

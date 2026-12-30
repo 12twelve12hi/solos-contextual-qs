@@ -1011,3 +1011,38 @@ body.night-ambience .proto-hero-divider {
     transform: translateY(0);
   }
 }
+
+/* Truthful 5-State Receipt Pills (Previewed · Applied · Queued · Needs your action · Unavailable) */
+.sol-receipt-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 7px;
+  border-radius: 999px;
+  font-family: var(--font-mono);
+  font-size: 9px;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  border: 1px solid var(--dc-border-strong);
+  background: var(--dc-bg);
+  color: var(--dc-ink-max);
+}
+
+.sol-receipt-pill[data-status="applied"] {
+  background: var(--dc-active-bg);
+  color: var(--dc-active-ink);
+}
+
+.sol-receipt-pill[data-status="previewed"],
+.sol-receipt-pill[data-status="queued"] {
+  background: var(--dc-surface);
+  color: var(--dc-ink);
+}
+
+.sol-receipt-pill[data-status="needs_your_action"],
+.sol-receipt-pill[data-status="unavailable"] {
+  border-style: dashed;
+  background: var(--dc-bg);
+  color: var(--dc-ink-secondary);
+}

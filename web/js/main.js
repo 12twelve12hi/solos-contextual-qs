@@ -21,7 +21,13 @@
   async function boot() {
     const api = window.SolOSProto.getApi();
 
+    const permCompareEl = document.getElementById('proto-perm-compare');
+    const permDropdownBtn = document.getElementById('proto-perm-dropdown-btn');
+    const permCurrentLabelEl = document.getElementById('proto-perm-current-label');
     const permSwitchEl = document.getElementById('proto-perm-switcher');
+    const privacyToggleBtn = document.getElementById('proto-privacy-toggle');
+    const privacyIconEl = document.getElementById('proto-privacy-icon');
+    const privacyLabelEl = document.getElementById('proto-privacy-label');
     const appSwitchEl = document.getElementById('proto-app-switcher');
     const permTaglineEl = document.getElementById('proto-perm-tagline');
     const shadeBtn = document.getElementById('proto-toggle-shade');
@@ -31,12 +37,55 @@
 
     const heroZoomBtn = document.getElementById('hero-test-zoom-ring');
     const heroInkBtn = document.getElementById('hero-test-todoist-ink');
-    const heroInputBtn = document.getElementById('hero-pillar-input');
-    const heroViewBtn = document.getElementById('hero-pillar-view');
-    const heroAppletBtn = document.getElementById('hero-pillar-applet');
-    const heroPipeBtn = document.getElementById('hero-pillar-pipe');
-    const heroAiBtn = document.getElementById('hero-test-ai-forge');
+    const heroPdfOcclusionBtn = document.getElementById('hero-pdf-occlusion');
+    const heroWordRedlineBtn = document.getElementById('hero-word-redline');
+    const heroEmailDecisionBtn = document.getElementById('hero-email-decision');
+    const heroPrivacyBtn = document.getElementById('hero-privacy-toggle');
     const resetBtn = document.getElementById('hero-reset-demo');
+
+    const LOCK_SVG = '<svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="7" width="10" height="7" rx="1.5"/><path d="M5 7V5a3 3 0 0 1 6 0v2"/></svg>';
+    const CLOUD_SVG = '<svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 12.5h7.2a2.8 2.8 0 0 0 .5-5.55A4 4 0 0 0 4.6 5.9 2.6 2.6 0 0 0 4.5 12.5z"/></svg>';
+
+    function getPrivacyModeSafe() {
+      if (window.SolOSArtifact && typeof window.SolOSArtifact.getPrivacyMode === 'function') {
+        return window.SolOSArtifact.getPrivacyMode();
+      }
+      return 'local_strict';
+    }
+
+    function renderPrivacyToggle() {
+      const mode = getPrivacyModeSafe();
+      const isCloud = mode === 'cloud_consent';
+      if (privacyToggleBtn) {
+        privacyToggleBtn.classList.toggle('is-cloud', isCloud);
+        privacyToggleBtn.setAttribute('aria-pressed', String(isCloud));
+      }
+      if (privacyIconEl) {
+        privacyIconEl.innerHTML = isCloud ? CLOUD_SVG : LOCK_SVG;
+      }
+      if (privacyLabelEl) {
+        privacyLabelEl.textContent = isCloud ? 'Cloud AI (Consent)' : 'Local-First';
+      }
+      if (heroPrivacyBtn) {
+        heroPrivacyBtn.classList.toggle('is-primary-hero', isCloud);
+        heroPrivacyBtn.textContent = isCloud ? 'Privacy: Cloud AI (Consent)' : 'Privacy: Local-First';
+      }
+    }
+
+    function flipPrivacyMode() {
+      const current = getPrivacyModeSafe();
+      const next = current === 'cloud_consent' ? 'local_strict' : 'cloud_consent';
+      if (window.SolOSArtifact && typeof window.SolOSArtifact.setPrivacyMode === 'function') {
+        window.SolOSArtifact.setPrivacyMode(next);
+      }
+      renderPrivacyToggle();
+      api.showToast(
+        next === 'cloud_consent'
+          ? 'Applied · Privacy Mode: Cloud AI (Per-Action Consent required)'
+          : 'Applied · Privacy Mode: Local-First Strict (zero cloud calls)',
+        'Applied'
+      );
+    }
 
     const screenEl = document.getElementById('dc1-screen');
     const frontlightEl = document.getElementById('dc1-frontlight-layer');
@@ -85,19 +134,29 @@
         frontlightEl.style.opacity = '0';
       }
 
-      // Permutation Switcher pills
-      permSwitchEl.innerHTML = PERM_ORDER.map((id) => {
-        const def = window.SolOSProto.getPermutation(id);
-        const label = def?.shortName || PERM_FALLBACK_LABELS[id];
-        return `<button class="proto-pill ${state.activePermId === id ? 'is-active' : ''}" data-perm-id="${id}">${label}</button>`;
-      }).join('');
-      permSwitchEl.querySelectorAll('[data-perm-id]').forEach((btn) => {
-        btn.addEventListener('click', () => {
-          api.setActivePerm(btn.getAttribute('data-perm-id'));
-          api.setShadeOpen(true);
-          syncUrl(api.getState());
+      // Quiet Compare A–E Dropdown (Perm B is default V3 UX!)
+      const currentPermDef = window.SolOSProto.getPermutation(state.activePermId);
+      if (permCurrentLabelEl) {
+        permCurrentLabelEl.textContent = currentPermDef?.shortName || PERM_FALLBACK_LABELS[state.activePermId] || 'B · Zero-Swipe';
+      }
+      if (permSwitchEl) {
+        permSwitchEl.innerHTML = PERM_ORDER.map((id) => {
+          const def = window.SolOSProto.getPermutation(id);
+          const label = def?.shortName || PERM_FALLBACK_LABELS[id];
+          const recTag = id === 'b' ? ' · Recommended' : '';
+          return `<button class="proto-perm-menu-item ${state.activePermId === id ? 'is-active' : ''}" role="menuitem" data-perm-id="${id}"><span>${label}${recTag}</span>${state.activePermId === id ? '<span>●</span>' : ''}</button>`;
+        }).join('');
+        permSwitchEl.querySelectorAll('[data-perm-id]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            api.setActivePerm(btn.getAttribute('data-perm-id'));
+            api.setShadeOpen(true);
+            syncUrl(api.getState());
+            permSwitchEl.hidden = true;
+            if (permDropdownBtn) permDropdownBtn.setAttribute('aria-expanded', 'false');
+          });
         });
-      });
+      }
+      renderPrivacyToggle();
 
       const activeDef = window.SolOSProto.getPermutation(state.activePermId);
       permTaglineEl.innerHTML = activeDef
@@ -148,9 +207,14 @@
       shadeSheetEl.classList.toggle('is-peek-scrub', peek === 'scrub');
       shadeSheetEl.classList.toggle('is-peek-modal', peek === 'modal');
 
-      // Toast
+      // Truthful 5-State Receipt Toast (Previewed · Applied · Queued · Needs your action · Unavailable)
       if (state.toast) {
-        toastEl.textContent = state.toast.message;
+        const status = state.toast.status;
+        if (status) {
+          toastEl.innerHTML = `<span class="dc1-toast-status" data-receipt-status="${status.toLowerCase().replace(/\s+/g, '_')}">${status}</span><span>${state.toast.message.replace(new RegExp('^' + status.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\s*[·:\\-]\\s*', 'i'), '')}</span>`;
+        } else {
+          toastEl.textContent = state.toast.message;
+        }
         toastEl.classList.add('is-visible');
       } else {
         toastEl.classList.remove('is-visible');
@@ -193,6 +257,26 @@
     }
 
     // Bind chrome controls
+    if (permDropdownBtn && permSwitchEl) {
+      permDropdownBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const nextOpen = permSwitchEl.hidden;
+        permSwitchEl.hidden = !nextOpen;
+        permDropdownBtn.setAttribute('aria-expanded', String(nextOpen));
+      });
+      document.addEventListener('click', (e) => {
+        if (permCompareEl && !permCompareEl.contains(e.target)) {
+          permSwitchEl.hidden = true;
+          permDropdownBtn.setAttribute('aria-expanded', 'false');
+        }
+      });
+    }
+    if (privacyToggleBtn) privacyToggleBtn.addEventListener('click', flipPrivacyMode);
+    if (heroPrivacyBtn) heroPrivacyBtn.addEventListener('click', flipPrivacyMode);
+    if (window.SolOSArtifact && typeof window.SolOSArtifact.subscribePrivacy === 'function') {
+      window.SolOSArtifact.subscribePrivacy(() => renderPrivacyToggle());
+    }
+
     shadeBtn.addEventListener('click', () => api.toggleShade());
     pullPillBtn.addEventListener('click', () => api.toggleShade());
     shadeBackdropEl.addEventListener('click', () => api.setShadeOpen(false));
@@ -201,96 +285,70 @@
     fullBtn.addEventListener('click', () => document.body.classList.toggle('fullscreen-pwa'));
     exitFullBtn.addEventListener('click', () => document.body.classList.remove('fullscreen-pwa'));
 
-    // Hero #1: Zoom Light Ring (500ms Dark-Before -> 300ms rotary ramp)
-    heroZoomBtn.addEventListener('click', () => {
-      if (heroTimer) clearTimeout(heroTimer);
-      api.setNightAmbience(true);
-      api.setActiveApp('zoom');
-      api.setShadeOpen(false);
-      if (api.isShimActive('zoom_light_ring')) {
-        api.setShimActive('zoom_light_ring', false, 'zoom', { silent: true });
-      }
-      api.showToast('Night Call w/ Rachel (14 lux) — activating Light Ring...');
-      heroTimer = setTimeout(() => {
-        api.setShimActive('zoom_light_ring', true, 'zoom');
-      }, 500);
-    });
-
-    // Hero #2: Todoist Stylus Ink Checklist
-    heroInkBtn.addEventListener('click', () => {
-      if (heroTimer) clearTimeout(heroTimer);
-      api.setNightAmbience(false);
-      api.setActiveApp('todoist');
-      api.setShadeOpen(false);
-      api.setShimActive('todoist-ink-checklist', true, 'todoist');
-    });
-
-    // Pillar 1 (INPUT): Voice-to-Action Commander (Calendar / Todoist)
-    if (heroInputBtn) {
-      heroInputBtn.addEventListener('click', () => {
+    // Workflow #1: Zoom Ring Light (14 lux dark call -> bounded Light Ring)
+    if (heroZoomBtn) {
+      heroZoomBtn.addEventListener('click', () => {
         if (heroTimer) clearTimeout(heroTimer);
-        api.setNightAmbience(false);
-        const cur = api.getState().activeAppId;
-        const targetApp = cur === 'calendar' ? 'todoist' : 'calendar';
-        api.setActiveApp(targetApp, { closeShade: true });
-        const tileId = targetApp === 'calendar' ? 'cal_voice_rescheduler' : 'todoist_voice_commander';
-        api.triggerTile(tileId, targetApp);
+        api.setNightAmbience(true);
+        api.setActiveApp('zoom');
+        api.setShadeOpen(false);
+        if (api.isShimActive('zoom_light_ring')) {
+          api.setShimActive('zoom_light_ring', false, 'zoom', { silent: true });
+        }
+        api.showToast('Previewed · Night Call w/ Rachel (14 lux) — activating Light Ring', 'Previewed');
+        heroTimer = setTimeout(() => {
+          api.setShimActive('zoom_light_ring', true, 'zoom');
+        }, 320);
         syncUrl(api.getState());
       });
     }
 
-    // Pillar 2 (VIEW): View Transform Lens (Email 3-Bullet Decision Card / Zoom Rachel Context Briefing)
-    if (heroViewBtn) {
-      heroViewBtn.addEventListener('click', () => {
+    // Workflow #2: Todoist Ink + Teaching Rules
+    if (heroInkBtn) {
+      heroInkBtn.addEventListener('click', () => {
         if (heroTimer) clearTimeout(heroTimer);
-        const cur = api.getState().activeAppId;
-        if (cur === 'email') {
-          api.setNightAmbience(true);
-          api.setActiveApp('zoom', { closeShade: true });
-          api.setShimActive('zoom_rachel_context_lens', true, 'zoom');
+        api.setNightAmbience(false);
+        api.setActiveApp('todoist');
+        api.setShadeOpen(false);
+        api.setShimActive('todoist-ink-checklist', true, 'todoist');
+        syncUrl(api.getState());
+      });
+    }
+
+    // Workflow #3: PDF → Anki 15-Second Wacom Image Occlusion
+    if (heroPdfOcclusionBtn) {
+      heroPdfOcclusionBtn.addEventListener('click', () => {
+        if (heroTimer) clearTimeout(heroTimer);
+        api.setNightAmbience(false);
+        api.setActiveApp('pdf_textbook', { closeShade: true });
+        if (window.SolOSImageOcclusion && typeof window.SolOSImageOcclusion.open === 'function') {
+          window.SolOSImageOcclusion.open(api);
         } else {
-          api.setNightAmbience(false);
-          api.setActiveApp('email', { closeShade: true });
-          api.setShimActive('email_decision_card', true, 'email');
+          api.triggerTile('pdf_equation_pipe_anki', 'pdf_textbook');
         }
         syncUrl(api.getState());
       });
     }
 
-    // Pillar 3 (APPLET): Bounded MicroApplet (Spotify A-B Practice Looper / Anki Hesitation Sparkline)
-    if (heroAppletBtn) {
-      heroAppletBtn.addEventListener('click', () => {
+    // Workflow #4: Word Monochrome Redline Lens (Read-Only Verified)
+    if (heroWordRedlineBtn) {
+      heroWordRedlineBtn.addEventListener('click', () => {
         if (heroTimer) clearTimeout(heroTimer);
         api.setNightAmbience(false);
-        const cur = api.getState().activeAppId;
-        if (cur === 'spotify') {
-          api.setActiveApp('anki', { closeShade: true });
-          api.setShimActive('anki_hesitation_coach', true, 'anki');
-        } else {
-          api.setActiveApp('spotify', { closeShade: true });
-          api.setShimActive('spotify_ab_looper', true, 'spotify');
-        }
+        api.setActiveApp('word', { closeShade: true });
+        api.setShimActive('word_redline_diff_lens', true, 'word');
         syncUrl(api.getState());
       });
     }
 
-    // Pillar 4 (PIPE): Live Cross-App Output Pipe (Kindle -> Anki Cloze + Memory Vault)
-    if (heroPipeBtn) {
-      heroPipeBtn.addEventListener('click', () => {
+    // Workflow #5: Truthful Email Decision Card (Zero-Negation-Strip)
+    if (heroEmailDecisionBtn) {
+      heroEmailDecisionBtn.addEventListener('click', () => {
         if (heroTimer) clearTimeout(heroTimer);
         api.setNightAmbience(false);
-        api.setActiveApp('kindle', { closeShade: true });
-        api.triggerTile('kindle_pipe_anki', 'kindle');
+        api.setActiveApp('email', { closeShade: true });
+        api.setShimActive('email_decision_card', true, 'email');
         syncUrl(api.getState());
-      });
-    }
-
-    // Ask Daylight AI 4-Pillar Studio
-    if (heroAiBtn) {
-      heroAiBtn.addEventListener('click', () => {
-        if (heroTimer) clearTimeout(heroTimer);
-        api.setShadeOpen(true);
-        api.openCustomizer(api.getState().activeAppId, 0, { tab: 'ai' });
       });
     }
 
@@ -342,6 +400,8 @@
           api.cancelDrawOnGlass();
         } else if (document.getElementById('sol-diagram-lightbox')) {
           appSim.closeDiagramLightbox();
+        } else if (window.SolOSImageOcclusion?.isOpen?.()) {
+          window.SolOSImageOcclusion.close();
         } else if (window.SolOSIOOutput?.isOpen?.()) {
           window.SolOSIOOutput.close();
         } else if (window.SolOSIOInput?.isOpen?.()) {

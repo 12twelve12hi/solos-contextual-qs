@@ -227,22 +227,8 @@
           "minItems": 1,
           "maxItems": 6,
           "uniqueItems": true,
-          "description": "Package-independent behavioral app archetypes (synced with spec/app-archetypes.json) so any unseen Play Store / Aurora / F-Droid app (Word, Xodo, ReadEra, Adobe, Librera, Obsidian, Slack, etc.) binds automatically without hardcoded package allowlists.",
-          "items": {
-            "type": "string",
-            "enum": [
-              "pdf_textbook_reader",
-              "word_doc_editor",
-              "video_meeting",
-              "inbox_messaging",
-              "task_calendar_planner",
-              "media_audio_practice",
-              "flashcard_spaced_rep",
-              "web_longform_browser",
-              "ai_chat_workbench",
-              "code_issue_tracker"
-            ]
-          }
+          "description": "Package-independent behavioral app archetypes (synced with spec/app-archetypes.json — 11 canonical archetypes including exam_qbank) so any unseen Play Store / Aurora / F-Droid app (Word, Xodo, ReadEra, Adobe, Librera, Obsidian, Slack, UWorld, AMBOSS, Kaplan, etc.) binds automatically without hardcoded package allowlists.",
+          "items": { "$ref": "#/$defs/ArchetypeId" }
         },
         "archetypeSignals": {
           "type": "object",
@@ -535,6 +521,23 @@
     }
   },
   "$defs": {
+    "ArchetypeId": {
+      "type": "string",
+      "description": "Canonical Sol:OS behavioral app archetype identifiers synced 1:1 with spec/app-archetypes.json (11 archetypes).",
+      "enum": [
+        "pdf_textbook_reader",
+        "word_doc_editor",
+        "video_meeting",
+        "inbox_messaging",
+        "task_calendar_planner",
+        "media_audio_practice",
+        "flashcard_spaced_rep",
+        "web_longform_browser",
+        "ai_chat_workbench",
+        "code_issue_tracker",
+        "exam_qbank"
+      ]
+    },
     "PillarKind": {
       "type": "string",
       "enum": ["input", "view", "applet", "pipe", "optic", "composite"]

@@ -29,6 +29,9 @@ import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
 
+import com.daylight.solos.contextual.artifact.CapturedArtifact;
+import com.daylight.solos.contextual.artifact.DocAnchorResolver;
+import com.daylight.solos.contextual.artifact.ExecutionReceipt;
 import com.daylight.solos.contextual.model.ShimSpec;
 import com.daylight.solos.contextual.shade.SolTheme;
 
@@ -160,6 +163,9 @@ public final class ViewTransformEngine {
         public final BoundsDp boundsDp;
         public final boolean blocked;
         public final String blockReason;
+        public final String artifactId;
+        public final String docAnchorUri;
+        public final ExecutionReceipt receipt;
 
         public LensProjection(
                 String lensKind,
@@ -176,6 +182,29 @@ public final class ViewTransformEngine {
                 BoundsDp boundsDp,
                 boolean blocked,
                 String blockReason) {
+            this(lensKind, appId, title, subtitle, bullets, decisionAsk, suggestedReply,
+                    conceptNodes, conceptEdges, freeBlocks, memoryNotes, boundsDp,
+                    blocked, blockReason, "", "", null);
+        }
+
+        public LensProjection(
+                String lensKind,
+                String appId,
+                String title,
+                String subtitle,
+                List<String> bullets,
+                String decisionAsk,
+                String suggestedReply,
+                List<String> conceptNodes,
+                List<String> conceptEdges,
+                List<String> freeBlocks,
+                List<String> memoryNotes,
+                BoundsDp boundsDp,
+                boolean blocked,
+                String blockReason,
+                String artifactId,
+                String docAnchorUri,
+                ExecutionReceipt receipt) {
             this.lensKind = lensKind;
             this.appId = appId != null ? appId : "generic";
             this.title = title != null ? title : "";
@@ -190,6 +219,27 @@ public final class ViewTransformEngine {
             this.boundsDp = boundsDp;
             this.blocked = blocked;
             this.blockReason = blockReason != null ? blockReason : "";
+            this.artifactId = artifactId != null ? artifactId : "";
+            this.docAnchorUri = docAnchorUri != null ? docAnchorUri : "";
+            if (receipt != null) {
+                this.receipt = receipt;
+            } else if (blocked) {
+                this.receipt = ExecutionReceipt.unavailable(this.lensKind, this.blockReason, this.artifactId);
+            } else if (this.bullets.isEmpty() && this.conceptNodes.isEmpty()
+                    && this.freeBlocks.isEmpty() && this.memoryNotes.isEmpty()
+                    && !LENS_PAPER_MAT.equals(this.lensKind)) {
+                this.receipt = ExecutionReceipt.unavailable(this.lensKind, this.subtitle, this.artifactId);
+            } else {
+                this.receipt = ExecutionReceipt.previewed(this.lensKind, this.title + ": " + this.subtitle, this.artifactId);
+            }
+        }
+
+        public LensProjection withArtifactProvenance(CapturedArtifact artifact) {
+            if (artifact == null) return this;
+            return new LensProjection(
+                    lensKind, appId, title, subtitle, bullets, decisionAsk, suggestedReply,
+                    conceptNodes, conceptEdges, freeBlocks, memoryNotes, boundsDp,
+                    blocked, blockReason, artifact.artifactId, artifact.docAnchorUri, null);
         }
 
         public JSONObject toJson() {
@@ -209,6 +259,9 @@ public final class ViewTransformEngine {
                 if (boundsDp != null) obj.put("boundsDp", boundsDp.toJson());
                 obj.put("blocked", blocked);
                 obj.put("blockReason", blockReason);
+                obj.put("artifactId", artifactId);
+                obj.put("docAnchorUri", docAnchorUri);
+                obj.put("receipt", receipt.toJson());
             } catch (JSONException ignored) {}
             return obj;
         }
@@ -266,6 +319,100 @@ public final class ViewTransformEngine {
 
     public LensProjection getActiveProjection() {
         return activeProjection;
+    }
+
+    /**
+     * V3 Artifact-grounded lens evaluator: verifies immutable {@link CapturedArtifact} integrity,
+     * validates {@code solos://doc-anchor/v1} if present, projects without inventing content, and
+     * binds {@code artifactId}, {@code docAnchorUri}, and truthful {@link ExecutionReceipt}.
+     */
+    public static LensProjection evaluateLens(
+            String lensKind,
+            CapturedArtifact artifact,
+            JSONObject config,
+            JSONObject memoryContext) {
+        String kind = normalizeLensKind(lensKind);
+        JSONObject cfg = config != null ? config : new JSONObject();
+        BoundsDp bounds = BoundsDp.fromJson(cfg.optJSONObject("boundsDp"));
+
+        if (artifact == null) {
+            return new LensProjection(
+                    kind,
+                    cfg.optString("appId", "generic"),
+                    "Awaiting Captured Artifact",
+                    "No immutable CapturedArtifact supplied",
+                    Collections.emptyList(),
+                    EMPTY_STATE_MESSAGE,
+                    "",
+                    Collections.emptyList(),
+                    Collections.emptyList(),
+                    Collections.emptyList(),
+                    Collections.emptyList(),
+                    bounds,
+                    false,
+                    "");
+        }
+        if (!artifact.verifyIntegrity()) {
+            return new LensProjection(
+                    kind,
+                    artifact.sourceAppId,
+                    "Artifact Integrity Failed",
+                    "CapturedArtifact SHA-256 contentHash mismatch",
+                    Collections.emptyList(),
+                    "",
+                    "",
+                    Collections.emptyList(),
+                    Collections.emptyList(),
+                    Collections.emptyList(),
+                    Collections.emptyList(),
+                    bounds,
+                    true,
+                    "CapturedArtifact failed SHA-256 integrity verification",
+                    artifact.artifactId,
+                    artifact.docAnchorUri,
+                    ExecutionReceipt.unavailable(kind, "CapturedArtifact failed SHA-256 integrity check", artifact.artifactId));
+        }
+        if (!artifact.docAnchorUri.isEmpty() && !DocAnchorResolver.isValid(artifact.docAnchorUri)) {
+            return new LensProjection(
+                    kind,
+                    artifact.sourceAppId,
+                    "Invalid Document Anchor",
+                    "Artifact docAnchorUri failed safety validation",
+                    Collections.emptyList(),
+                    "",
+                    "",
+                    Collections.emptyList(),
+                    Collections.emptyList(),
+                    Collections.emptyList(),
+                    Collections.emptyList(),
+                    bounds,
+                    true,
+                    "Invalid solos://doc-anchor/v1 URI",
+                    artifact.artifactId,
+                    "",
+                    ExecutionReceipt.unavailable(kind, "Invalid solos://doc-anchor/v1 URI", artifact.artifactId));
+        }
+
+        List<String> titles = artifact.title.isEmpty()
+                ? Collections.emptyList()
+                : Collections.singletonList(artifact.title);
+        List<String> paragraphs = new ArrayList<>();
+        if (!artifact.contentText.isEmpty()) {
+            for (String line : artifact.contentText.split("\\r?\\n")) {
+                String t = line.trim();
+                if (!t.isEmpty()) paragraphs.add(t);
+            }
+        }
+        boolean isRestricted = CapturedArtifact.TAINT_RESTRICTED.equals(artifact.taintLevel);
+        SemanticScreenReader.ScreenSnapshot snap = SemanticScreenReader.captureFromSynthetic(
+                !artifact.sourcePackage.isEmpty() ? artifact.sourcePackage : artifact.sourceAppId,
+                isRestricted,
+                titles,
+                paragraphs,
+                Collections.emptyList(),
+                Collections.emptyList());
+        LensProjection base = evaluateLens(kind, snap, cfg, memoryContext);
+        return base.withArtifactProvenance(artifact);
     }
 
     /**
@@ -349,20 +496,35 @@ public final class ViewTransformEngine {
         boolean demoMode = cfg.optBoolean("demoMode", false);
         String docTitle = (snap != null && !snap.primaryTitle().isEmpty())
                 ? snap.primaryTitle()
-                : cfg.optString("docTitle", cfg.optString("title", "Monochrome Redline Diff"));
+                : cfg.optString("docTitle", cfg.optString("documentTitle", cfg.optString("title", "Monochrome Redline Diff")));
 
         List<String> redlines = new ArrayList<>();
-        JSONArray clausesArr = cfg.optJSONArray("clauses");
+        JSONArray clausesArr = cfg.optJSONArray("redlineClauses");
+        if (clausesArr == null) {
+            clausesArr = cfg.optJSONArray("clauses");
+        }
         if (clausesArr != null) {
             for (int i = 0; i < clausesArr.length() && redlines.size() < 6; i++) {
                 JSONObject c = clausesArr.optJSONObject(i);
                 if (c == null) continue;
-                String num = c.optString("number", "§" + (i + 1));
-                String authorRaw = c.optString("author", "");
-                String tag = authorRaw.toLowerCase().contains("opposing") ? "[OP]"
-                        : (authorRaw.isEmpty() ? "[ED]" : "[AK]");
-                String del = c.optString("delText", "").trim();
-                String ins = c.optString("insText", "").trim();
+                String num = c.optString("number", c.optString("section", "§" + (i + 1)));
+                String authorRaw = c.optString("author", "").trim();
+                String tag;
+                String authorLower = authorRaw.toLowerCase(java.util.Locale.US);
+                if (authorLower.contains("opposing") || "op".equals(authorLower) || "[op]".equals(authorLower)) {
+                    tag = "[OP]";
+                } else if (authorRaw.isEmpty()) {
+                    tag = "[ED]";
+                } else if (authorRaw.startsWith("[") && authorRaw.endsWith("]")) {
+                    tag = authorRaw;
+                } else {
+                    // Preserve distinct counsel initials rather than collapsing all non-opposing authors to [AK]
+                    String initials = buildAuthorInitials(authorRaw);
+                    tag = "[" + initials + "]";
+                }
+                String del = c.optString("delText", c.optString("deletedText", "")).trim();
+                String ins = c.optString("insText", c.optString("insertedText", "")).trim();
+                if (del.isEmpty() && ins.isEmpty()) continue;
                 String heading = c.optString("heading", "").trim();
                 StringBuilder line = new StringBuilder();
                 line.append(num).append(" ").append(tag);
@@ -375,22 +537,32 @@ public final class ViewTransformEngine {
             }
         }
 
+        // Astra V3 Truthfulness Invariant: NEVER fabricate [OP] INS: redlines from plain unchanged prose!
+        // Only parse paragraphs carrying genuine tracked-change markup ([+ ...], [- ...], del:/ins:, DEL:/INS:, ->/→, or leading - / + ).
         if (redlines.isEmpty() && snap != null && !snap.paragraphs.isEmpty()) {
             int idx = 1;
             for (String p : snap.paragraphs) {
                 if (redlines.size() >= 6) break;
-                String trimmed = p.trim();
+                String trimmed = p != null ? p.trim() : "";
                 if (trimmed.isEmpty()) continue;
-                if (trimmed.contains("DEL:") || trimmed.contains("INS:") || trimmed.contains("->") || trimmed.contains("→")) {
+                String lower = trimmed.toLowerCase(java.util.Locale.US);
+                boolean hasExplicitMarkup = lower.contains("del:")
+                        || lower.contains("ins:")
+                        || trimmed.contains("[+")
+                        || trimmed.contains("[-")
+                        || trimmed.contains("->")
+                        || trimmed.contains("→");
+                if (hasExplicitMarkup) {
                     redlines.add(trimmed);
+                    idx++;
                 } else if (trimmed.startsWith("- ")) {
-                    redlines.add("§" + idx + " [OP] DEL:" + trimmed.substring(2).trim());
+                    redlines.add("§" + idx + " [ED] DEL:" + trimmed.substring(2).trim());
+                    idx++;
                 } else if (trimmed.startsWith("+ ")) {
-                    redlines.add("§" + idx + " [AK] INS:" + trimmed.substring(2).trim());
-                } else {
-                    redlines.add("§" + idx + " [OP] INS:" + (trimmed.length() > 120 ? trimmed.substring(0, 119) + "…" : trimmed));
+                    redlines.add("§" + idx + " [ED] INS:" + trimmed.substring(2).trim());
+                    idx++;
                 }
-                idx++;
+                // Plain unchanged prose is intentionally NOT fabricated into a tracked edit.
             }
         }
 
@@ -406,9 +578,9 @@ public final class ViewTransformEngine {
                     LENS_REDLINE_DIFF,
                     appId,
                     "Monochrome Redline Diff",
-                    "No live Track Changes captured yet",
+                    "Revision metadata unavailable — open Word Review or supply redline markup",
                     Collections.emptyList(),
-                    EMPTY_STATE_MESSAGE,
+                    "Revision metadata unavailable. Plain unchanged prose is never fabricated into tracked edits.",
                     "",
                     Collections.emptyList(),
                     Collections.emptyList(),
@@ -434,6 +606,25 @@ public final class ViewTransformEngine {
                 bounds,
                 false,
                 "");
+    }
+
+    private static String buildAuthorInitials(String authorRaw) {
+        if (authorRaw == null || authorRaw.trim().isEmpty()) return "ED";
+        String cleaned = authorRaw.replaceAll("[^A-Za-z0-9\\s]", " ").trim();
+        if (cleaned.isEmpty()) return "ED";
+        String[] parts = cleaned.split("\\s+");
+        if (parts.length == 1) {
+            return parts[0].length() <= 3
+                    ? parts[0].toUpperCase(java.util.Locale.US)
+                    : parts[0].substring(0, 2).toUpperCase(java.util.Locale.US);
+        }
+        StringBuilder sb = new StringBuilder();
+        for (int i = 0; i < parts.length && sb.length() < 3; i++) {
+            if (!parts[i].isEmpty()) {
+                sb.append(Character.toUpperCase(parts[i].charAt(0)));
+            }
+        }
+        return sb.length() > 0 ? sb.toString() : "ED";
     }
 
     private static LensProjection buildDecisionCardProjection(

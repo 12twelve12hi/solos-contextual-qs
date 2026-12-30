@@ -36,6 +36,13 @@ public class JSONArray {
         return (index >= 0 && index < list.size()) ? list.get(index) : null;
     }
 
+    public Object get(int index) throws JSONException {
+        if (index < 0 || index >= list.size()) {
+            throw new JSONException("Index " + index + " out of range [0.." + list.size() + ")");
+        }
+        return list.get(index);
+    }
+
     public JSONObject optJSONObject(int index) {
         Object v = opt(index);
         return v instanceof JSONObject ? (JSONObject) v : null;

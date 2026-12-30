@@ -930,6 +930,81 @@
   background: var(--os-50, #f7f7f7);
 }
 
+/* Full-width Sculpt strip when all 6 contextual slots carry user-pinned tools (zero vanish) */
+.perm-b-sculpt-full {
+  grid-column: 1 / -1;
+  min-height: 44px;
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 11px;
+}
+
+.perm-b-sculpt-full-left {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+}
+
+/* Calm monochrome Privacy Stance Pill inside Perm B QS Header */
+.perm-b-privacy-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 28px;
+  padding: 3px 9px;
+  border-radius: var(--radius-pill, 999px);
+  border: 1.5px solid var(--os-900, #1a1a1a);
+  background: var(--os-0, #ffffff);
+  color: var(--os-900, #1a1a1a);
+  font-family: var(--font-mono, ui-monospace, SFMono-Regular, monospace);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  line-height: 1;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background 130ms var(--ease-livepaper, cubic-bezier(0.22, 0.61, 0.36, 1)),
+              color 130ms var(--ease-livepaper, cubic-bezier(0.22, 0.61, 0.36, 1)),
+              border-color 130ms ease;
+}
+
+.perm-b-privacy-pill:hover {
+  background: var(--os-50, #f7f7f7);
+  border-color: var(--os-1000, #000000);
+}
+
+.perm-b-privacy-pill.is-cloud {
+  background: var(--os-900, #1a1a1a);
+  color: var(--os-0, #ffffff);
+  border-color: var(--os-1000, #000000);
+}
+
+.perm-b-privacy-pill.is-cloud:hover {
+  background: var(--os-800, #343434);
+}
+
+.perm-b-custom-tag {
+  font-family: var(--font-mono, ui-monospace, SFMono-Regular, monospace);
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  padding: 1px 5px;
+  border-radius: 4px;
+  border: 1px solid var(--os-900, #1a1a1a);
+  background: var(--os-0, #ffffff);
+  color: var(--os-900, #1a1a1a);
+  line-height: 1.15;
+}
+
+.pabc-tile.is-active .perm-b-custom-tag {
+  border-color: var(--os-0, #ffffff);
+  background: var(--os-0, #ffffff);
+  color: var(--os-1000, #000000);
+}
+
 /* ============================================================================
  * PERMUTATION C — Expandable Live Micro-Widget Deck (Strict Spatial Constancy)
  * NOTE: Intentionally NO grid-auto-flow: dense so slots never scramble order!

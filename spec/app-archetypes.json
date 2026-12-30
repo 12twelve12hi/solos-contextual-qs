@@ -7,7 +7,7 @@
     "colorPolicy": "solos_grayscale_strict"
   },
   "classificationPipeline": {
-    "description": "Zero-hardcode multi-signal runtime classifier that maps ANY installed Play Store, Aurora, or F-Droid app to one of 10 behavioral App Archetypes.",
+    "description": "Zero-hardcode multi-signal runtime classifier that maps ANY installed Play Store, Aurora, or F-Droid app to one of 11 behavioral App Archetypes.",
     "confidenceThreshold": 0.45,
     "fallbackArchetype": "web_longform_browser",
     "signalWeights": {
@@ -49,7 +49,7 @@
       "name": "Archetype & Context Classifier",
       "layer": "classification",
       "capabilityTier": 0,
-      "summary": "Classifies any foreground package into 1 of 10 archetypes via Intent/MIME, ApplicationInfo.category, MediaSession, Camera/Audio streams, and A11y heuristics."
+      "summary": "Classifies any foreground package into 1 of 11 archetypes via Intent/MIME, ApplicationInfo.category, MediaSession, Camera/Audio streams, and A11y heuristics."
     },
     {
       "id": "mw_semantic_extractor",
@@ -3024,6 +3024,322 @@
           }
         }
       ]
+    },
+    {
+      "id": "exam_qbank",
+      "name": "Exam Question Bank & Board Prep",
+      "shortName": "Exam QBank",
+      "category": "Timed Practice & Error Diagnosis",
+      "icon": "target",
+      "accentTag": "QBank · Timed & Post-Block",
+      "priority": "generalized_flagship",
+      "examplePersonas": [
+        "Medical Students (USMLE / COMLEX)",
+        "Law Students (Bar Exam / LSAT)",
+        "STEM & Engineering Exam Prep",
+        "Graduate & Licensing Candidates"
+      ],
+      "exampleApps": [
+        "UWorld QBank",
+        "AMBOSS Medical Knowledge",
+        "Kaplan QBank",
+        "TrueLearn",
+        "Osmosis",
+        "Barbri",
+        "Themis Bar Review",
+        "Khan Academy MCAT"
+      ],
+      "packageHints": [
+        "com.uworld.qbank",
+        "com.uworld.med",
+        "com.amboss.medical.knowledge",
+        "com.kaplan.qbank",
+        "com.kaplan.mcat",
+        "com.truelearn.app",
+        "org.osmosis.app",
+        "com.barbri.mobile",
+        "com.themisbar.app"
+      ],
+      "detectionSignals": {
+        "mimeTypes": [],
+        "intentActions": [
+          "android.intent.action.VIEW"
+        ],
+        "androidCategories": [
+          "CATEGORY_PRODUCTIVITY"
+        ],
+        "packageKeywords": [
+          "qbank",
+          "uworld",
+          "amboss",
+          "kaplan",
+          "usmle",
+          "comlex",
+          "mcat",
+          "barbri",
+          "themis",
+          "truelearn",
+          "examprep",
+          "lsat"
+        ],
+        "a11ySignals": {
+          "viewClasses": [
+            "WebView",
+            "QuestionStemView",
+            "RecyclerView",
+            "ScrollView"
+          ],
+          "textPatterns": [
+            "Question \\d+ of \\d+",
+            "Block Time",
+            "Lab Values",
+            "End Block",
+            "Incorrect",
+            "Explanation",
+            "Educational Objective"
+          ]
+        },
+        "runtimeSignals": {
+          "requiresMediaSession": false,
+          "requiresCameraOrMic": false
+        }
+      },
+      "middlewareDeps": [
+        "mw_archetype_classifier",
+        "mw_micro_applet_runtime",
+        "mw_spatial_input_router",
+        "mw_cross_app_pipe_broker",
+        "mw_personal_memory_vault"
+      ],
+      "aiPromptChips": [
+        "Quiet timed-block pace bar (zero answers or coaching during exam)",
+        "Blank EMR scratchpad that auto-clears between questions",
+        "Post-block error diagnosis tally (knowledge gap vs misread vs time)",
+        "Pipe personal missed-concept notes into Anki & Obsidian after block"
+      ],
+      "defaults": [
+        {
+          "id": "qbank_timed_block_pacer",
+          "label": "Block Pacer",
+          "subtitle": "Timed · quiet bar",
+          "icon": "timer",
+          "description": "Minimal timed-block pace indicator showing quiet elapsed time and question budget with zero answers, zero coaching, and zero question extraction during live timed blocks.",
+          "featured": true,
+          "toggleable": true,
+          "defaultActive": false,
+          "shim": {
+            "type": "overlay_bar",
+            "pillar": "applet",
+            "androidSurface": "overlay_pill",
+            "touchPassthrough": false,
+            "config": {
+              "position": "top_pill",
+              "mode": "pomodoro",
+              "durationMinutes": 60,
+              "labelPrefix": "Block",
+              "showControls": true,
+              "examSubMode": "timed_block",
+              "suppressCoaching": true
+            }
+          }
+        },
+        {
+          "id": "qbank_blank_scratchpad",
+          "label": "Scratchpad",
+          "subtitle": "EMR work space",
+          "icon": "stylus",
+          "description": "Blank 120Hz Wacom EMR scratchpad for lab calculations, pathway sketches, and differential elimination during a timed block; auto-clears on next question.",
+          "featured": true,
+          "toggleable": true,
+          "defaultActive": false,
+          "shim": {
+            "type": "floating_drawer",
+            "pillar": "applet",
+            "androidSurface": "overlay_sheet",
+            "touchPassthrough": false,
+            "config": {
+              "drawerKind": "ink_recall_scratchpad",
+              "title": "Exam Scratchpad",
+              "allowDraw": true,
+              "clearOnNextCard": true,
+              "examSubMode": "timed_block",
+              "persistKey": "qbank_scratchpad"
+            }
+          }
+        },
+        {
+          "id": "qbank_error_diagnosis",
+          "label": "Error Audit",
+          "subtitle": "Post-block tally",
+          "icon": "sliders",
+          "description": "Post-block error diagnosis applet tallying missed questions by root cause (Knowledge Gap, Misread Stem, Changed Right Answer, Ran Out of Time) to drive targeted tonight review.",
+          "featured": true,
+          "toggleable": true,
+          "defaultActive": false,
+          "shim": {
+            "type": "micro_applet",
+            "pillar": "applet",
+            "androidSurface": "bounded_card",
+            "touchPassthrough": false,
+            "config": {
+              "appletId": "qbank_error_diagnosis",
+              "title": "Post-Block Error Diagnosis",
+              "subtitle": "Gap · Misread · Changed · Time",
+              "examSubMode": "post_block_review",
+              "boundsDp": {
+                "width": 328,
+                "height": 248
+              },
+              "categories": [
+                "knowledge_gap",
+                "misread_question",
+                "changed_correct",
+                "ran_out_of_time"
+              ]
+            }
+          }
+        },
+        {
+          "id": "qbank_missed_to_anki",
+          "label": "Miss -> Anki",
+          "subtitle": "Post-block card",
+          "icon": "swap",
+          "description": "Post-block pipe converting your own missed-concept notes and reasoning comparisons into Anki recall cards and Obsidian synthesis while strictly respecting protected QBank content.",
+          "featured": true,
+          "toggleable": false,
+          "defaultActive": false,
+          "shim": {
+            "type": "cross_app_pipe",
+            "pillar": "pipe",
+            "androidSurface": "pipe_broker",
+            "touchPassthrough": false,
+            "config": {
+              "pipeId": "qbank_missed_to_anki",
+              "sourceArchetype": "exam_qbank",
+              "examSubMode": "post_block_review",
+              "sinks": [
+                "anki",
+                "markdown_vault"
+              ],
+              "targetSinks": [
+                "anki",
+                "markdown_vault"
+              ],
+              "respectProtectedContent": true,
+              "requireUserAuthoredNotes": true,
+              "requireConsentSheet": true
+            }
+          }
+        },
+        {
+          "id": "qbank_reasoning_log",
+          "label": "Why Missed",
+          "subtitle": "My vs right logic",
+          "icon": "note_pad",
+          "description": "Post-block missed-concept notebook contrasting your reasoning against the correct mechanism, tagged by error type for end-of-day review.",
+          "toggleable": true,
+          "defaultActive": false,
+          "shim": {
+            "type": "floating_drawer",
+            "pillar": "applet",
+            "androidSurface": "overlay_sheet",
+            "touchPassthrough": false,
+            "config": {
+              "drawerKind": "post_block_reasoning_log",
+              "title": "Missed-Concept Notebook",
+              "examSubMode": "post_block_review",
+              "allowDraw": true,
+              "presets": [
+                "Knowledge Gap: ",
+                "Misread Stem: ",
+                "Changed Right Answer: ",
+                "Time Pressure: "
+              ],
+              "persistKey": "qbank_error_notebook"
+            }
+          }
+        },
+        {
+          "id": "qbank_exam_quiet_mat",
+          "label": "Exam Calm",
+          "subtitle": "DND + clean stem",
+          "icon": "moon_quiet",
+          "description": "Enables Quiet DND and silences non-urgent interruptions for the duration of a timed exam block, restoring automatically on exit.",
+          "toggleable": true,
+          "defaultActive": false,
+          "shim": {
+            "type": "automation",
+            "pillar": "input",
+            "androidSurface": "service_macro",
+            "touchPassthrough": true,
+            "config": {
+              "summaryBadge": "Exam Quiet",
+              "examSubMode": "timed_block",
+              "rollbackOnDisable": true,
+              "steps": [
+                {
+                  "op": "set_system_setting",
+                  "params": {
+                    "key": "quiet",
+                    "value": true
+                  }
+                }
+              ]
+            }
+          }
+        }
+      ],
+      "alternates": [
+        {
+          "id": "qbank_export_obsidian",
+          "label": "Audit -> Vault",
+          "subtitle": "Study sheet sync",
+          "icon": "book_open",
+          "description": "Exports your post-block error diagnosis breakdown and personal missed-concept synthesis to a Markdown / Obsidian study sheet.",
+          "toggleable": false,
+          "defaultActive": false,
+          "shim": {
+            "type": "cross_app_pipe",
+            "pillar": "pipe",
+            "androidSurface": "pipe_broker",
+            "touchPassthrough": false,
+            "config": {
+              "pipeId": "qbank_audit_to_obsidian",
+              "sourceArchetype": "exam_qbank",
+              "examSubMode": "post_block_review",
+              "sinks": [
+                "markdown_vault"
+              ],
+              "targetSinks": [
+                "markdown_vault"
+              ],
+              "requireConsentSheet": true
+            }
+          }
+        },
+        {
+          "id": "qbank_stem_ruler",
+          "label": "Stem Ruler",
+          "subtitle": "Read carefully",
+          "icon": "align_left",
+          "description": "Draggable local monochrome line guide for dense clinical vignettes and bar-exam fact patterns (zero screen reading).",
+          "toggleable": true,
+          "defaultActive": false,
+          "shim": {
+            "type": "focus_mask",
+            "pillar": "view",
+            "androidSurface": "overlay_window",
+            "touchPassthrough": true,
+            "config": {
+              "maskKind": "reading_ruler",
+              "color": "#1A1A1A",
+              "opacity": 0.22,
+              "windowHeightDp": 88,
+              "draggable": true
+            }
+          }
+        }
+      ]
     }
   ],
   "featuredGeneralizedApps": [
@@ -3036,6 +3352,7 @@
       "icon": "edit",
       "accentTag": "Track Changes · MSA Redline v4",
       "simulatorSeed": {
+        "docTitle": "Series A SaaS MSA — Mutual Redline v4.docx",
         "documentTitle": "Series A SaaS MSA — Mutual Redline v4.docx",
         "reviewMode": "Track Changes (All Markup)",
         "authors": [
@@ -3055,29 +3372,47 @@
         "clauses": [
           {
             "id": "c41",
+            "number": "§4.1",
+            "heading": "Payment & Notice",
             "section": "§4.1 Payment & Notice",
             "status": "pending",
-            "author": "OP",
+            "author": "Opposing Counsel (OP)",
+            "authorInitials": "OP",
+            "delText": "Net 30 days from invoice receipt",
             "deletedText": "Net 30 days from invoice receipt",
+            "insText": "Net 45 days from approved milestone acceptance",
             "insertedText": "Net 45 days from approved milestone acceptance",
+            "risk": "MEDIUM · +15d cashflow cycle",
             "comment": "Finance requested 45-day cycle; check cashflow impact before closing Fri 5pm."
           },
           {
             "id": "c42",
+            "number": "§4.2",
+            "heading": "Limitation of Liability",
             "section": "§4.2 Limitation of Liability",
             "status": "pending",
-            "author": "OP",
+            "author": "Opposing Counsel (OP)",
+            "authorInitials": "OP",
+            "delText": "twelve (12) months of fees paid under this Agreement",
             "deletedText": "twelve (12) months of fees paid under this Agreement",
+            "insText": "thirty-six (36) months of fees paid, uncapped for data-breach claims",
             "insertedText": "thirty-six (36) months of fees paid, uncapped for data-breach claims",
+            "risk": "HIGH · Uncapped data-breach carve-out",
             "comment": "HIGH RISK: Uncapped carve-out deviates from Daylight standard playbook."
           },
           {
             "id": "c63",
+            "number": "§6.3",
+            "heading": "Renewal Notice Window",
             "section": "§6.3 Renewal Notice Window",
             "status": "pending",
-            "author": "AK",
+            "author": "Anjan / Internal Legal (AK)",
+            "authorInitials": "AK",
+            "delText": "auto-renews unless canceled 90 days prior",
             "deletedText": "auto-renews unless canceled 90 days prior",
+            "insText": "auto-renews unless canceled 30 days prior to Renewal Date (Dec 15)",
             "insertedText": "auto-renews unless canceled 30 days prior to Renewal Date (Dec 15)",
+            "risk": "LOW · Shortened notice window",
             "comment": "Add Calendar reminder 45 days before renewal."
           }
         ]

@@ -40,6 +40,19 @@ public class JSONObject {
 
     public Iterator<String> keys() { return map.keySet().iterator(); }
 
+    public JSONArray names() {
+        if (map.isEmpty()) return null;
+        JSONArray arr = new JSONArray();
+        for (String k : map.keySet()) arr.put(k);
+        return arr;
+    }
+
+    public JSONArray getJSONArray(String key) throws JSONException {
+        Object v = map.get(key);
+        if (v instanceof JSONArray) return (JSONArray) v;
+        throw new JSONException("No JSONArray for " + key);
+    }
+
     public Object opt(String key) {
         return key == null ? null : map.get(key);
     }

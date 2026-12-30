@@ -423,29 +423,33 @@
           </div>
           <div class="sol-view-lens-body">
             <div class="sol-taint-strip">
-              <span class="sol-taint-pill">CHROMA → MONO REMAP</span>
-              <span>Red/Blue Track Changes → Strikethrough / Double-Underline + Author</span>
+              <span class="sol-taint-pill">${w.writebackMode === 'ooxml_writeback' ? 'OOXML WRITEBACK' : 'READ-ONLY LENS'}</span>
+              <span>${w.writebackMode === 'ooxml_writeback' ? 'OOXML writeback enabled' : 'Local preview only (no .docx OOXML writeback)'}</span>
             </div>
-            ${w.clauses.map((c) => `
+            ${w.clauses.map((c) => {
+              const delT = c.delText != null ? c.delText : (c.deletedText || '');
+              const insT = c.insText != null ? c.insText : (c.insertedText || '');
+              return `
               <div class="sol-view-decision-box" style="display:flex;flex-direction:column;gap:4px;">
                 <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
-                  <strong>${esc(c.number)} ${esc(c.heading)}</strong>
-                  <span class="sol-taint-pill ${c.risk.startsWith('HIGH') ? 'is-strict' : ''}">${esc(c.risk)}</span>
+                  <strong>${esc(c.number || c.section || '')} ${esc(c.heading || '')}</strong>
+                  <span class="sol-taint-pill ${String(c.risk || '').startsWith('HIGH') ? 'is-strict' : ''}">${esc(c.risk || '')}</span>
                 </div>
                 <div style="font-size:11.5px;line-height:1.45;">
-                  <span style="text-decoration:line-through;opacity:0.6;">[DEL: ${esc(c.delText)}]</span>
-                  →
-                  <span style="border-bottom:2px double var(--dc-ink-max);font-weight:600;">[INS: ${esc(c.insText)}]</span>
+                  ${delT ? `<span style="text-decoration:line-through;opacity:0.6;">[DEL: ${esc(delT)}]</span>` : ''}
+                  ${delT && insT ? ' → ' : ''}
+                  ${insT ? `<span style="border-bottom:2px double var(--dc-ink-max);font-weight:600;">[INS: ${esc(insT)}]</span>` : ''}
                 </div>
                 <div style="display:flex;justify-content:space-between;align-items:center;font-family:var(--font-mono);font-size:9.5px;color:var(--dc-ink-secondary);">
-                  <span>Author: ${esc(c.author)} · Status: ${esc(c.status.toUpperCase())}</span>
+                  <span>Author: ${esc(c.author || 'Editor')} · Status: ${esc((c.status || 'pending').toUpperCase())}</span>
                   <div style="display:flex;gap:4px;">
                     <button class="shim-bar-btn" data-word-clause-act="accept::${esc(c.id)}">Accept</button>
                     <button class="shim-bar-btn" data-word-clause-act="counter::${esc(c.id)}">Flag Counter</button>
                   </div>
                 </div>
               </div>
-            `).join('')}
+            `;
+            }).join('')}
           </div>
           <div class="sol-view-lens-actions">
             <button class="sol-io-btn is-sm is-primary" data-word-pipe-obligations="1">Pipe Deadlines → Calendar + Todoist</button>

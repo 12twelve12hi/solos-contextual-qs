@@ -40,6 +40,7 @@ public final class ArchetypeClassifier {
     public static final String ARCH_WEB_LONGFORM = "web_longform_browser";
     public static final String ARCH_AI_CHAT = "ai_chat_workbench";
     public static final String ARCH_CODE_ISSUES = "code_issue_tracker";
+    public static final String ARCH_EXAM_QBANK = "exam_qbank";
 
     private static final class LoadedArchetype {
         final String id;
@@ -165,6 +166,9 @@ public final class ArchetypeClassifier {
         }
         if (containsAny(lower, "anki", "quizlet", "remnote", "duolingo", "memrise", "flashcard")) {
             return ARCH_FLASHCARD;
+        }
+        if (containsAny(lower, "uworld", "amboss", "kaplan", "qbank", "questionbank", "nbme", "barbri", "themis")) {
+            return ARCH_EXAM_QBANK;
         }
         if (containsAny(lower, "chatgpt", "openai", "claude", "anthropic", "perplexity", "gemini", "poe")) {
             return ARCH_AI_CHAT;

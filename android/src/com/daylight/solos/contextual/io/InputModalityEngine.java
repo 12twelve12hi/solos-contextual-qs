@@ -36,6 +36,7 @@ import android.widget.ScrollView;
 import android.widget.TextView;
 import android.widget.Toast;
 
+import com.daylight.solos.contextual.artifact.CapturedArtifact;
 import com.daylight.solos.contextual.ink.StylusChecklistOverlay;
 import com.daylight.solos.contextual.model.ShimSpec;
 import com.daylight.solos.contextual.shade.SolTheme;
@@ -100,18 +101,38 @@ public final class InputModalityEngine {
         public final boolean succeeded;
         public final String detail;
         public final String rollbackToken;
+        public final com.daylight.solos.contextual.artifact.ExecutionReceipt.Status status;
 
         public StepOutcome(String stepId, boolean succeeded, String detail, String rollbackToken) {
+            this(stepId, succeeded, detail, rollbackToken,
+                    succeeded
+                            ? com.daylight.solos.contextual.artifact.ExecutionReceipt.Status.APPLIED
+                            : com.daylight.solos.contextual.artifact.ExecutionReceipt.Status.NEEDS_USER_ACTION);
+        }
+
+        public StepOutcome(
+                String stepId,
+                boolean succeeded,
+                String detail,
+                String rollbackToken,
+                com.daylight.solos.contextual.artifact.ExecutionReceipt.Status status) {
             this.stepId = stepId;
             this.succeeded = succeeded;
             this.detail = detail != null ? detail : "";
             this.rollbackToken = rollbackToken != null ? rollbackToken : "";
+            this.status = status != null
+                    ? status
+                    : (succeeded
+                            ? com.daylight.solos.contextual.artifact.ExecutionReceipt.Status.APPLIED
+                            : com.daylight.solos.contextual.artifact.ExecutionReceipt.Status.NEEDS_USER_ACTION);
         }
 
         public JSONObject toJson() throws JSONException {
             JSONObject obj = new JSONObject();
             obj.put("stepId", stepId);
             obj.put("succeeded", succeeded);
+            obj.put("status", status.name());
+            obj.put("statusLabel", status.displayLabel);
             obj.put("detail", detail);
             obj.put("rollbackToken", rollbackToken);
             return obj;
@@ -123,6 +144,7 @@ public final class InputModalityEngine {
         public final VoiceCommandRouter.ParsedInputPlan plan;
         public final long executedAtMs;
         public final List<StepOutcome> outcomes;
+        public final com.daylight.solos.contextual.artifact.ExecutionReceipt artifactReceipt;
         private boolean rolledBack;
 
         public ExecutionReceipt(
@@ -130,11 +152,69 @@ public final class InputModalityEngine {
                 VoiceCommandRouter.ParsedInputPlan plan,
                 long executedAtMs,
                 List<StepOutcome> outcomes) {
+            this(receiptId, plan, executedAtMs, outcomes, null);
+        }
+
+        public ExecutionReceipt(
+                String receiptId,
+                VoiceCommandRouter.ParsedInputPlan plan,
+                long executedAtMs,
+                List<StepOutcome> outcomes,
+                com.daylight.solos.contextual.artifact.ExecutionReceipt artifactReceipt) {
             this.receiptId = receiptId;
             this.plan = plan;
             this.executedAtMs = executedAtMs;
             this.outcomes = Collections.unmodifiableList(new ArrayList<>(outcomes));
             this.rolledBack = false;
+            this.artifactReceipt = artifactReceipt != null
+                    ? artifactReceipt
+                    : deriveTruthfulReceipt(plan, this.outcomes, "");
+        }
+
+        private static com.daylight.solos.contextual.artifact.ExecutionReceipt deriveTruthfulReceipt(
+                VoiceCommandRouter.ParsedInputPlan plan,
+                List<StepOutcome> outcomes,
+                String artifactId) {
+            String target = plan != null && plan.targetPackage != null ? plan.targetPackage : "input_modality";
+            if (plan == null || plan.blockedBySafetyPolicy || plan.isEmpty()) {
+                return com.daylight.solos.contextual.artifact.ExecutionReceipt.unavailable(
+                        target,
+                        plan != null && plan.blockedBySafetyPolicy
+                                ? "Blocked by Sol:OS safety policy"
+                                : "No executable steps in plan",
+                        artifactId);
+            }
+            int appliedCount = 0;
+            int previewedCount = 0;
+            for (StepOutcome o : outcomes) {
+                if (o.succeeded && o.status == com.daylight.solos.contextual.artifact.ExecutionReceipt.Status.APPLIED) {
+                    appliedCount++;
+                } else if (o.status == com.daylight.solos.contextual.artifact.ExecutionReceipt.Status.PREVIEWED) {
+                    previewedCount++;
+                }
+            }
+            if (appliedCount > 0) {
+                return com.daylight.solos.contextual.artifact.ExecutionReceipt.applied(
+                        target,
+                        "Verified " + appliedCount + "/" + outcomes.size() + " step(s) via target execution bridge",
+                        "",
+                        com.daylight.solos.contextual.artifact.ExecutionReceipt.UndoScope.LOCAL_RECORD_ONLY,
+                        artifactId);
+            }
+            if (previewedCount == outcomes.size() && previewedCount > 0) {
+                return com.daylight.solos.contextual.artifact.ExecutionReceipt.previewed(
+                        target,
+                        "Previewed " + previewedCount + " step(s) only — no target app bridge executed",
+                        artifactId);
+            }
+            return com.daylight.solos.contextual.artifact.ExecutionReceipt.needsUserAction(
+                    target,
+                    "Needs user action: no verified target app bridge attached to apply " + outcomes.size() + " staged step(s)",
+                    artifactId);
+        }
+
+        public com.daylight.solos.contextual.artifact.ExecutionReceipt.Status getStatus() {
+            return artifactReceipt.status;
         }
 
         public boolean isRolledBack() {
@@ -148,7 +228,9 @@ public final class InputModalityEngine {
         public int succeededCount() {
             int n = 0;
             for (StepOutcome o : outcomes) {
-                if (o.succeeded) n++;
+                if (o.succeeded && o.status == com.daylight.solos.contextual.artifact.ExecutionReceipt.Status.APPLIED) {
+                    n++;
+                }
             }
             return n;
         }
@@ -159,6 +241,9 @@ public final class InputModalityEngine {
             obj.put("executedAtMs", executedAtMs);
             obj.put("rolledBack", rolledBack);
             obj.put("succeededCount", succeededCount());
+            obj.put("status", artifactReceipt.status.name());
+            obj.put("statusLabel", artifactReceipt.status.displayLabel);
+            obj.put("artifactReceipt", artifactReceipt.toJson());
             obj.put("plan", plan.toJson());
             JSONArray arr = new JSONArray();
             for (StepOutcome o : outcomes) {
@@ -189,6 +274,7 @@ public final class InputModalityEngine {
     private final WindowManager windowManager;
     private final Handler mainHandler;
     private final StepExecutionBridge executionBridge;
+    private final boolean hasRealExecutionBridge;
     private final Deque<ExecutionReceipt> historyStack = new ArrayDeque<>();
     private final Map<String, String> localRollbackJournal = new LinkedHashMap<>();
 
@@ -210,9 +296,20 @@ public final class InputModalityEngine {
         this.windowManager = this.overlayContext != null
                 ? (WindowManager) this.overlayContext.getSystemService(Context.WINDOW_SERVICE)
                 : null;
-        Looper mainLooper = Looper.getMainLooper();
-        this.mainHandler = mainLooper != null ? new Handler(mainLooper) : null;
+        Handler h = null;
+        if (context != null) {
+            try {
+                Looper mainLooper = Looper.getMainLooper();
+                if (mainLooper != null) h = new Handler(mainLooper);
+            } catch (Throwable ignored) {}
+        }
+        this.mainHandler = h;
+        this.hasRealExecutionBridge = (bridge != null);
         this.executionBridge = bridge != null ? bridge : createDefaultBridge();
+    }
+
+    public boolean hasRealExecutionBridge() {
+        return hasRealExecutionBridge;
     }
 
     static Context createOverlayWindowContext(Context context) {
@@ -259,8 +356,8 @@ public final class InputModalityEngine {
             String macroId = spec != null ? spec.getString("macroId", "running_5m_late") : "running_5m_late";
             VoiceCommandRouter.ParsedInputPlan plan = VoiceCommandRouter.buildMacroPlan(targetPackage, macroId);
             ExecutionReceipt receipt = executePlan(plan);
-            showFeedbackToast(plan.summary + " (" + receipt.succeededCount() + " steps)");
-            return receipt.succeededCount() > 0;
+            showFeedbackToast(receipt.artifactReceipt.getStatusLabel() + ": " + receipt.artifactReceipt.summary);
+            return receipt.artifactReceipt.isApplied();
         }
         return activateVoiceCommander(slotId, targetPackage, spec, onDismiss);
     }
@@ -378,7 +475,7 @@ public final class InputModalityEngine {
                 VoiceCommandRouter.ParsedInputPlan plan =
                         VoiceCommandRouter.buildBatchLassoPlan(pkg, ids, labels, specBtn[1]);
                 ExecutionReceipt receipt = executePlan(plan);
-                showFeedbackToast(plan.summary + " (" + receipt.succeededCount() + " applied \u00b7 Undo ready)");
+                showFeedbackToast(receipt.artifactReceipt.getStatusLabel() + ": " + receipt.artifactReceipt.summary);
                 deactivate();
             });
             dock.addView(btn, blp);
@@ -423,19 +520,33 @@ public final class InputModalityEngine {
     }
 
     /**
-     * Executes a {@link VoiceCommandRouter.ParsedInputPlan} atomically and records an
-     * {@link ExecutionReceipt} on the undo stack for 1-tap rollback.
+     * Executes a {@link VoiceCommandRouter.ParsedInputPlan} atomically and records a truthful
+     * {@link ExecutionReceipt}. NEVER claims "Applied" unless a real {@link StepExecutionBridge}
+     * actually executed and verified the mutation (Astra 6.3 P0.6 fix).
      */
     public ExecutionReceipt executePlan(VoiceCommandRouter.ParsedInputPlan plan) {
+        return executePlan(plan, null);
+    }
+
+    public ExecutionReceipt executePlan(VoiceCommandRouter.ParsedInputPlan plan, CapturedArtifact artifact) {
+        String artifactId = artifact != null ? artifact.artifactId : "";
         if (plan == null || plan.blockedBySafetyPolicy || plan.isEmpty()) {
             VoiceCommandRouter.ParsedInputPlan safePlan = plan != null
                     ? plan
                     : VoiceCommandRouter.parse("", "");
+            com.daylight.solos.contextual.artifact.ExecutionReceipt truthful =
+                    com.daylight.solos.contextual.artifact.ExecutionReceipt.unavailable(
+                            safePlan.targetPackage,
+                            safePlan.blockedBySafetyPolicy
+                                    ? "Blocked by Sol:OS safety policy"
+                                    : "No executable steps in plan",
+                            artifactId);
             return new ExecutionReceipt(
                     "rcpt_" + UUID.randomUUID().toString().substring(0, 8),
                     safePlan,
                     System.currentTimeMillis(),
-                    Collections.emptyList()
+                    Collections.emptyList(),
+                    truthful
             );
         }
 
@@ -445,16 +556,49 @@ public final class InputModalityEngine {
             try {
                 outcome = executionBridge.executeStep(step);
             } catch (Throwable t) {
-                outcome = new StepOutcome(step.id, false, "Error: " + t.getMessage(), "");
+                outcome = new StepOutcome(
+                        step.id,
+                        false,
+                        "Error: " + t.getMessage(),
+                        "",
+                        com.daylight.solos.contextual.artifact.ExecutionReceipt.Status.UNAVAILABLE);
             }
             outcomes.add(outcome);
+        }
+
+        int verifiedApplied = 0;
+        for (StepOutcome o : outcomes) {
+            if (hasRealExecutionBridge && o.succeeded
+                    && o.status == com.daylight.solos.contextual.artifact.ExecutionReceipt.Status.APPLIED) {
+                verifiedApplied++;
+            }
+        }
+        com.daylight.solos.contextual.artifact.ExecutionReceipt truthfulReceipt;
+        if (hasRealExecutionBridge && verifiedApplied > 0) {
+            truthfulReceipt = com.daylight.solos.contextual.artifact.ExecutionReceipt.applied(
+                    plan.targetPackage,
+                    "Applied " + verifiedApplied + "/" + outcomes.size() + " step(s) via verified execution bridge",
+                    "",
+                    com.daylight.solos.contextual.artifact.ExecutionReceipt.UndoScope.LOCAL_RECORD_ONLY,
+                    artifactId);
+        } else if (!hasRealExecutionBridge) {
+            truthfulReceipt = com.daylight.solos.contextual.artifact.ExecutionReceipt.needsUserAction(
+                    plan.targetPackage,
+                    "Needs user action: staged " + outcomes.size() + " step(s) locally — no verified target app bridge attached",
+                    artifactId);
+        } else {
+            truthfulReceipt = com.daylight.solos.contextual.artifact.ExecutionReceipt.previewed(
+                    plan.targetPackage,
+                    "Previewed " + outcomes.size() + " step(s) — target bridge did not apply any mutations",
+                    artifactId);
         }
 
         ExecutionReceipt receipt = new ExecutionReceipt(
                 "rcpt_" + UUID.randomUUID().toString().substring(0, 8),
                 plan,
                 System.currentTimeMillis(),
-                outcomes
+                outcomes,
+                truthfulReceipt
         );
         synchronized (historyStack) {
             historyStack.addFirst(receipt);
@@ -713,8 +857,7 @@ public final class InputModalityEngine {
             VoiceCommandRouter.ParsedInputPlan plan = currentPlan[0];
             if (plan == null || plan.isEmpty() || plan.blockedBySafetyPolicy) return;
             ExecutionReceipt receipt = executePlan(plan);
-            showFeedbackToast("Executed " + receipt.succeededCount() + "/" + plan.steps.size()
-                    + " steps \u00b7 Tap Undo to rollback");
+            showFeedbackToast(receipt.artifactReceipt.getStatusLabel() + ": " + receipt.artifactReceipt.summary);
             refreshPlan.run();
         });
 
@@ -906,15 +1049,9 @@ public final class InputModalityEngine {
             } catch (Throwable ignored) {}
         }
 
-        // Graceful simulated capture when offline / no SpeechRecognizer service
-        if (mainHandler != null && !examples.isEmpty()) {
-            mainHandler.postDelayed(() -> {
-                if (isListening) {
-                    transcriptInput.setText(examples.get(0));
-                    stopVoiceListening(micBtn, waveView);
-                }
-            }, 1400L);
-        }
+        // Astra P0.6 Fix: NEVER inject simulated fake speech when SpeechRecognizer is unavailable!
+        stopVoiceListening(micBtn, waveView);
+        showFeedbackToast("SpeechRecognizer unavailable — type command or tap an example chip explicitly");
     }
 
     private void stopVoiceListening(TextView micBtn, WaveformBarView waveView) {
@@ -973,14 +1110,20 @@ public final class InputModalityEngine {
         return new StepExecutionBridge() {
             @Override
             public StepOutcome executeStep(VoiceCommandRouter.ActionStep step) {
-                String token = "rb_" + step.id + "_" + System.currentTimeMillis();
-                localRollbackJournal.put(token, step.action + "::" + step.preview);
-                return new StepOutcome(step.id, true, "Applied: " + step.preview, token);
+                // Astra 6.3 P0.6 Fix: NEVER return fake "Applied" when no real target app bridge executed!
+                // Record preview only and emit truthful NEEDS_USER_ACTION (succeeded = false).
+                return new StepOutcome(
+                        step.id,
+                        false,
+                        "Needs user action: no verified target bridge for '" + step.action + "' (" + step.preview + ")",
+                        "",
+                        com.daylight.solos.contextual.artifact.ExecutionReceipt.Status.NEEDS_USER_ACTION);
             }
 
             @Override
             public boolean rollbackStep(VoiceCommandRouter.ActionStep step, String rollbackToken) {
-                return rollbackToken != null && localRollbackJournal.remove(rollbackToken) != null;
+                return rollbackToken != null && !rollbackToken.isEmpty()
+                        && localRollbackJournal.remove(rollbackToken) != null;
             }
         };
     }

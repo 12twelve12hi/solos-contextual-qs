@@ -1,19 +1,116 @@
 /**
- * Sol:OS Shared Slot Customizer & Ask Daylight AI Studio (Wave 3 — Universal 4-Pillar I/O + Draw on Glass)
- * - Live "Draw on Glass" Spatial Direct-Manipulation (`✎ Draw on Glass` + `Draw ✗ to Mask (Paper Mat)`)
- *   inside Live-Glass Vellum Tune Bar, Ask AI tab, and Tune Params tab!
- * - Resolves drawn `boundsPct: { x, y, w, h }` against 8-app semantic regions, immediately repositions/resizes
- *   active View Lenses, Paper Mats, or MicroApplets, and locks `spatialBounds` against future AI refinements.
- * - 4-Pillar Inspiration Chips (INPUT · VIEW · APPLET · PIPE · OPTIC) across all 8 apps + Data-Flow Taint Preview.
- * - Multi-Turn AI Refinement (`api.refineShim` + `[ ⟲ v1 | v2 ]` + `<16ms` Hold-to-Compare + locked knobs `🔒`).
- * - Strict Daylight DC1 LivePaper 60–120Hz reflective LCD, 8-bit grayscale (`--os-0`..`--os-1000`), zero EPD hacks.
+ * Sol:OS Live-Glass Vellum Sculptor & Shared Slot Customizer (Astra V3)
+ * - Docked Live-Glass Vellum Sculpt Bar (`api.setShadePeek('modal')`): keeps 80%+ of the live app
+ *   unoccluded above a slim bottom bar with single-row `Ask / Refine -> Try Live -> Adjust Knobs /
+ *   Draw on Glass -> Hold: Compare v1 -> Keep`, plus `Expand` toggle for full Swap Library & Tune.
+ * - Fixes Perm B Slot-6 vanish bug: default `targetSlot` is Slot #4 (index 3, guaranteed visible),
+ *   with explicit 1-tap `Replace Slot 1-5` picker so zero newly created tools can ever vanish.
+ * - Truthful 5-State Execution Receipts (`Previewed / Applied / Queued / Needs your action /
+ *   Unavailable`) + honest `{ supported: false }` handling (zero fake prose-note success!).
+ * - Toggleable Privacy Mode (`Local-First` <-> `Cloud AI` w/ explicit per-action Nutrition Consent
+ *   bar `Send to Gemini? [Allow Once] [Stay Local]`) synced with `window.SolOSArtifact`.
+ * - Strict Daylight DC1 LivePaper 60-120Hz reflective LCD, 8-bit grayscale (`--os-0`..`--os-1000`),
+ *   zero color leaks, zero color emojis, zero EPD workarounds.
  */
 (function () {
   let activeApi = null;
   let unsubStore = null;
+  let unsubPrivacy = null;
   let keyHandler = null;
   let openState = null;
   let activeDrawCancel = null;
+  let fallbackPrivacyMode = 'local_strict';
+
+  const VALID_RECEIPT_STATES = new Set([
+    'Previewed',
+    'Applied',
+    'Queued',
+    'Needs your action',
+    'Unavailable'
+  ]);
+
+  function getPrivacyMode() {
+    if (window.SolOSArtifact && typeof window.SolOSArtifact.getPrivacyMode === 'function') {
+      return window.SolOSArtifact.getPrivacyMode();
+    }
+    return fallbackPrivacyMode;
+  }
+
+  function setPrivacyMode(mode) {
+    if (window.SolOSArtifact && typeof window.SolOSArtifact.setPrivacyMode === 'function') {
+      return window.SolOSArtifact.setPrivacyMode(mode);
+    }
+    fallbackPrivacyMode = mode === 'cloud_consent' ? 'cloud_consent' : 'local_strict';
+    return fallbackPrivacyMode;
+  }
+
+  function normalizeReceiptStatus(raw) {
+    const s = String(raw || '').trim();
+    if (VALID_RECEIPT_STATES.has(s)) return s;
+    const lower = s.toLowerCase();
+    if (lower === 'previewed') return 'Previewed';
+    if (lower === 'applied') return 'Applied';
+    if (lower === 'queued') return 'Queued';
+    if (lower === 'unavailable') return 'Unavailable';
+    return 'Needs your action';
+  }
+
+  function createTruthfulReceipt(status, target, summary, extra) {
+    const normStatus = normalizeReceiptStatus(status);
+    const e = extra || {};
+    if (window.SolOSArtifact && typeof window.SolOSArtifact.createReceipt === 'function') {
+      try {
+        return window.SolOSArtifact.createReceipt({
+          status: normStatus,
+          target: String(target || 'Sol:OS'),
+          summary: String(summary || normStatus),
+          artifactId: e.artifactId || '',
+          undoScope: e.undoScope || 'not_applicable',
+          remoteId: e.remoteId || ''
+        });
+      } catch (_) {}
+    }
+    return Object.freeze({
+      receiptId: 'rcpt_' + Date.now().toString(36),
+      status: normStatus,
+      target: String(target || 'Sol:OS'),
+      summary: String(summary || normStatus),
+      undoScope: e.undoScope || 'not_applicable',
+      timestampMs: Date.now()
+    });
+  }
+
+  function renderReceiptBadgeHtml(receipt) {
+    if (!receipt || !receipt.status) return '';
+    if (window.SolOSArtifact && typeof window.SolOSArtifact.renderReceiptBadgeHtml === 'function') {
+      return window.SolOSArtifact.renderReceiptBadgeHtml(receipt);
+    }
+    const cls =
+      receipt.status === 'Applied'
+        ? 'is-applied'
+        : receipt.status === 'Unavailable'
+          ? 'is-unavailable'
+          : '';
+    return `<span class="sol-receipt-badge ${cls}">${esc(receipt.status)}</span>`;
+  }
+
+  function resolveDefaultTargetSlot(api, validSlot, opts) {
+    const activePerm = (opts && opts.fromPerm) || (api && api.getState ? api.getState().activePermId : 'b');
+    const maxVisible = activePerm === 'b' ? 4 : 5;
+    if (typeof validSlot === 'number' && validSlot >= 0 && validSlot <= maxVisible) {
+      return validSlot;
+    }
+    if (typeof validSlot === 'number' && validSlot === 5 && activePerm !== 'b') {
+      return 5;
+    }
+    // Guaranteed visible Slot #4 (index 3) so Perm B never pins into a hidden slot!
+    return 3;
+  }
+
+  function getVisibleSlotIndices(api) {
+    const activePerm = (openState && openState.fromPerm) || (api && api.getState ? api.getState().activePermId : 'b');
+    return activePerm === 'b' ? [0, 1, 2, 3, 4] : [0, 1, 2, 3, 4, 5];
+  }
 
   function esc(str) {
     return String(str ?? '')
@@ -1038,26 +1135,125 @@
     `;
   }
 
+  function renderPrivacyConsentBarHtml(api, appMeta, compact) {
+    const mode = getPrivacyMode();
+    const isCloud = mode === 'cloud_consent';
+    const pending = openState && openState.pendingCloudAction;
+
+    if (!isCloud) {
+      return `
+        <div class="sol-cm-privacy-strip is-local ${compact ? 'is-compact' : ''}" data-cm-privacy-bar="local_strict">
+          <span class="sol-cm-privacy-label">
+            ${api.icon('lock', 12)}
+            <span>Local-First · On-Device</span>
+          </span>
+          <button type="button" class="sol-cm-privacy-switch" data-cm-action="enable-cloud-ai">
+            Enable Cloud AI
+          </button>
+        </div>
+      `;
+    }
+
+    const actionDesc = pending
+      ? (pending.kind === 'refine' ? `Refine "${pending.prompt.slice(0, 34)}"` : `Ask "${pending.prompt.slice(0, 34)}"`)
+      : `${appMeta.name} prompt + active context`;
+
+    return `
+      <div class="sol-cm-privacy-strip is-cloud ${pending ? 'is-pending' : ''} ${compact ? 'is-compact' : ''}" data-cm-privacy-bar="cloud_consent" role="region" aria-label="Cloud AI Per-Action Nutrition Consent">
+        <div class="sol-cm-privacy-info">
+          <span class="sol-cm-privacy-label">
+            ${api.icon('shield', 12)}
+            <strong>Send to Gemini?</strong>
+          </span>
+          <span class="sol-cm-privacy-fields">${esc(actionDesc)} · Single-action only</span>
+        </div>
+        <div class="sol-cm-privacy-actions">
+          <button type="button" class="sol-cm-btn is-primary sol-cm-mini-btn" data-cm-action="cloud-consent-allow">Allow Once</button>
+          <button type="button" class="sol-cm-btn sol-cm-mini-btn" data-cm-action="cloud-consent-deny">Stay Local</button>
+          <button type="button" class="sol-cm-btn is-ghost sol-cm-mini-btn" data-cm-action="enable-local-first" title="Switch back to Local-First Strict">Local-First</button>
+        </div>
+      </div>
+    `;
+  }
+
+  function renderTruthfulReceiptBarHtml() {
+    if (!openState) return '';
+    const notice = openState.unsupportedNotice;
+    const receipt = openState.receipt;
+
+    if (notice) {
+      const rObj = receipt || createTruthfulReceipt(notice.status || 'Needs your action', openState.appId, notice.summary);
+      return `
+        <div class="sol-cm-receipt-callout is-unsupported" role="status" data-cm-unsupported="1">
+          <div class="sol-cm-receipt-head">
+            ${renderReceiptBadgeHtml(rObj)}
+            <span class="sol-cm-receipt-text">${esc(notice.summary)}</span>
+            <button type="button" class="sol-cm-receipt-dismiss" data-cm-action="dismiss-unsupported" aria-label="Dismiss notice">×</button>
+          </div>
+          ${notice.suggestion ? `<div class="sol-cm-receipt-guidance">${esc(notice.suggestion)}</div>` : ''}
+        </div>
+      `;
+    }
+
+    if (!receipt) return '';
+    return `
+      <div class="sol-cm-receipt-callout" role="status" data-cm-receipt-status="${esc(receipt.status)}">
+        <div class="sol-cm-receipt-head">
+          ${renderReceiptBadgeHtml(receipt)}
+          <span class="sol-cm-receipt-text">${esc(receipt.summary)}</span>
+        </div>
+      </div>
+    `;
+  }
+
+  function renderReplaceSlotStripHtml(api, appId) {
+    const slots = api.getContextualSlots(appId) || [];
+    const indices = getVisibleSlotIndices(api);
+    return `
+      <div class="sol-cm-replace-strip" data-cm-replace-strip="1">
+        <span class="sol-cm-replace-label">Keep in Slot:</span>
+        <div class="sol-cm-replace-pills">
+          ${indices.map((idx) => {
+            const existing = slots[idx];
+            const shortName = existing ? existing.label.slice(0, 12) : 'Empty';
+            const isSel = openState.targetSlot === idx;
+            return `
+              <button type="button"
+                      class="sol-cm-slot-pill ${isSel ? 'is-selected' : ''}"
+                      data-cm-action="pin-to-slot"
+                      data-slot="${idx}"
+                      title="Replace Slot ${idx + 1} (${esc(existing ? existing.label : 'Empty')})">
+                ${idx + 1}·${esc(shortName)}
+              </button>
+            `;
+          }).join('')}
+          <button type="button" class="sol-cm-slot-pill" data-cm-action="use-tonight" title="Run for this session only">Tonight</button>
+        </div>
+      </div>
+    `;
+  }
+
   function renderVellumPeekBar(api, appMeta) {
     const draft = openState.synthesis;
-    const isAi = openState.tab === 'ai' && draft;
+    const hasDraftTile = Boolean(draft && draft.tile);
+    const isAi = openState.tab === 'ai';
     const tuneTile = !isAi ? resolveTunableTile(api, openState.appId, openState.slotIndex, openState.tileId) : null;
-    const tile = isAi ? draft.tile : tuneTile;
+    const tile = isAi ? (hasDraftTile ? draft.tile : null) : tuneTile;
     const drawState = openState.drawOnGlass;
 
     if (drawState && drawState.active) {
       return `
-        <div class="sol-cm-vellum-bar is-drafting">
+        <div class="sol-cm-vellum-bar is-drafting" data-live-sculpt="1">
           <div class="sol-cm-vellum-head">
             <span class="sol-cm-vellum-title">
               <span>${drawState.mode === 'mask' ? '✗' : '✎'}</span>
               <span>Draw on Glass · ${esc(appMeta.name)}</span>
               <span class="sol-cm-badge">${drawState.mode === 'mask' ? 'PAPER MAT' : 'PLACE BOX'}</span>
             </span>
-            <div style="display:flex;align-items:center;gap:5px;">
+            <div class="sol-cm-vellum-head-actions">
               <button type="button" class="sol-cm-dog-btn ${drawState.mode === 'place' ? 'is-active' : ''}" data-cm-action="draw-place">✎ Place</button>
               <button type="button" class="sol-cm-dog-btn ${drawState.mode === 'mask' ? 'is-active' : ''}" data-cm-action="draw-mask">✗ Mask</button>
-              <button type="button" class="sol-cm-btn" data-cm-action="cancel-draw">Cancel</button>
+              <button type="button" class="sol-cm-btn sol-cm-mini-btn" data-cm-action="cancel-draw">Cancel</button>
             </div>
           </div>
           <div class="sol-cm-dog-hint">
@@ -1069,15 +1265,104 @@
       `;
     }
 
+    // Primary Astra V3 Docked Live-Glass Vellum Sculpt Bar (80%+ live app visible above!)
+    if (isAi) {
+      const hasHistory = Boolean(hasDraftTile && Array.isArray(draft.history) && draft.history.length > 1);
+      const isLive = Boolean(hasDraftTile && api.isShimActive(draft.tile.id));
+      const chips = hasDraftTile
+        ? getRefinementChips(draft.tile.shim?.type).slice(0, 4)
+        : getInspirationChips(appMeta).slice(0, 3);
+      const capSum = hasDraftTile && draft.capabilitySummary ? draft.capabilitySummary : null;
+      const requiresConsent = Boolean(capSum && capSum.requiresConsent);
+      const canPin = hasDraftTile && (!requiresConsent || openState.consentChecked);
+      const targetSlotNum = typeof openState.targetSlot === 'number' ? openState.targetSlot + 1 : 4;
+
+      return `
+        <div class="sol-cm-vellum-bar is-sculpt-bar" data-live-sculpt="1">
+          <div class="sol-cm-vellum-head">
+            <span class="sol-cm-vellum-title">
+              ${api.icon(hasDraftTile ? draft.tile.icon : 'stylus', 15)}
+              <span>${hasDraftTile ? esc(draft.tile.label) : `Sculpt on Glass · ${esc(appMeta.name)}`}</span>
+              ${hasDraftTile ? `<span class="sol-cm-badge">v${draft.revision || 1}</span>` : ''}
+            </span>
+            <div class="sol-cm-vellum-head-actions">
+              ${hasDraftTile ? `<button type="button" class="sol-cm-btn is-ghost sol-cm-mini-btn" data-cm-action="reset-ai-draft">+ New</button>` : ''}
+              <button type="button" class="sol-cm-btn is-ghost sol-cm-mini-btn" data-cm-action="exit-peek" title="Expand full Swap Library & Tune Studio">Expand ▴</button>
+              <button type="button" class="sol-cm-close sol-cm-mini-close" data-cm-action="close" aria-label="Close Live-Glass Sculpt Bar">
+                ${api.icon('x', 13)}
+              </button>
+            </div>
+          </div>
+
+          <!-- Single-row Ask / Refine -> Try Live -> Draw -> Hold: Compare v1 -> Keep -->
+          <div class="sol-cm-sculpt-row">
+            <input
+              type="text"
+              class="sol-cm-sculpt-input"
+              id="sol-cm-ai-input"
+              value="${esc(openState.prompt)}"
+              placeholder="${hasDraftTile
+                ? `Refine ${esc(draft.tile.label)} (e.g. "Softer", "Dry-run only")…`
+                : `Ask what to sculpt over ${esc(appMeta.name)}…`}"
+              aria-label="${hasDraftTile ? 'Refine tool on live glass' : 'Describe tool to sculpt on live glass'}"
+            />
+            <button type="button" class="sol-cm-btn is-primary sol-cm-mini-btn" data-cm-action="${hasDraftTile ? 'refine' : 'synthesize'}">
+              ${hasDraftTile ? 'Refine' : 'Ask'}
+            </button>
+            ${hasDraftTile ? `
+              <button type="button" class="sol-cm-btn ${isLive ? 'is-primary' : ''} sol-cm-mini-btn" data-cm-action="test-synthesized" title="Preview live directly on ${esc(appMeta.name)}">
+                ${isLive ? '● Live' : 'Try Live'}
+              </button>
+              <button type="button" class="sol-cm-dog-btn" data-cm-action="draw-place" title="Draw rectangle over live app to place & resize">✎ Draw</button>
+              ${hasHistory ? `
+                <button type="button" class="sol-ai-compare-btn" data-cm-hold-compare="1" title="Press & hold to compare v1 live (<16ms)">
+                  Hold: Compare v1
+                </button>
+              ` : ''}
+              <button type="button" class="sol-cm-btn is-primary sol-cm-mini-btn" data-cm-action="toggle-slot-picker" ${canPin ? '' : 'disabled'} title="Keep tool in visible Switchboard slot #${targetSlotNum}">
+                Keep · #${targetSlotNum} ▾
+              </button>
+            ` : `
+              <button type="button" class="sol-cm-dog-btn" data-cm-action="draw-place" title="Draw placement box directly over live app">✎ Draw</button>
+              <button type="button" class="sol-cm-dog-btn" data-cm-action="draw-mask" title="Draw ✗ over clutter to snap Paper Mat">✗ Mask</button>
+            `}
+          </div>
+
+          ${renderPrivacyConsentBarHtml(api, appMeta, true)}
+          ${renderTruthfulReceiptBarHtml()}
+          ${renderPlacementCalloutHtml()}
+
+          ${hasDraftTile && requiresConsent && !openState.consentChecked ? `
+            <label class="sol-ai-consent-row">
+              <input type="checkbox" data-cm-consent="1" ${openState.consentChecked ? 'checked' : ''} />
+              <span>Approve Tier ${capSum.maxTier} capability for ${esc(appMeta.name)} before pinning</span>
+            </label>
+          ` : ''}
+
+          ${hasDraftTile && openState.showSlotPicker ? renderReplaceSlotStripHtml(api, openState.appId) : ''}
+
+          ${hasDraftTile ? renderLiveKnobsHtml(draft, true) : `
+            <div class="sol-cm-sculpt-chips">
+              ${chips.map((chip) => `
+                <button type="button" class="sol-cm-chip" data-cm-action="pick-chip" data-prompt="${esc(chip.prompt)}">
+                  ${esc(chip.prompt)}
+                </button>
+              `).join('')}
+            </div>
+          `}
+        </div>
+      `;
+    }
+
     if (!tile) {
       return `
-        <div class="sol-cm-vellum-bar">
+        <div class="sol-cm-vellum-bar" data-live-sculpt="1">
           <div class="sol-cm-vellum-head">
             <span class="sol-cm-vellum-title">${api.icon('eye', 14)} Live-Glass Peek · ${esc(appMeta.name)}</span>
-            <div style="display:flex;align-items:center;gap:5px;">
+            <div class="sol-cm-vellum-head-actions">
               <button type="button" class="sol-cm-dog-btn" data-cm-action="draw-place" title="Sketch placement rectangle over live app">✎ Draw on Glass</button>
               <button type="button" class="sol-cm-dog-btn" data-cm-action="draw-mask" title="Draw ✗ to cover noisy region with opaque Paper Mat">✗ Mask</button>
-              <button type="button" class="sol-cm-btn is-primary" data-cm-action="exit-peek">Expand</button>
+              <button type="button" class="sol-cm-btn is-primary sol-cm-mini-btn" data-cm-action="exit-peek">Expand ▴</button>
             </div>
           </div>
           ${renderPlacementCalloutHtml()}
@@ -1087,33 +1372,25 @@
 
     const cfg = Object.assign({}, tile.shim?.config || {}, api.getShimConfig(tile.id) || {});
     const isRing = tile.shim?.type === 'light_ring';
-    const hasHistory = isAi && Array.isArray(draft.history) && draft.history.length > 1;
 
     return `
-      <div class="sol-cm-vellum-bar">
+      <div class="sol-cm-vellum-bar" data-live-sculpt="1">
         <div class="sol-cm-vellum-head">
           <span class="sol-cm-vellum-title">
             ${api.icon(tile.icon, 15)}
             <span>${esc(tile.label)}</span>
-            ${renderPillarBadgeHtml(api, tile)}
-            ${isAi ? `<span class="sol-cm-badge">v${draft.revision || 1}</span>` : ''}
           </span>
-          <div style="display:flex;align-items:center;gap:5px;flex-wrap:wrap;justify-content:flex-end;">
-            <button type="button" class="sol-cm-dog-btn" data-cm-action="draw-place" title="Draw a rectangle on glass to reposition & resize">✎ Draw on Glass</button>
+          <div class="sol-cm-vellum-head-actions">
+            <button type="button" class="sol-cm-dog-btn" data-cm-action="draw-place" title="Draw a rectangle on glass to reposition & resize">✎ Draw</button>
             <button type="button" class="sol-cm-dog-btn" data-cm-action="draw-mask" title="Draw ✗ over clutter to snap an opaque --os-0 Paper Mat">✗ Mask</button>
-            ${hasHistory ? `
-              <button type="button" class="sol-ai-compare-btn" data-cm-hold-compare="1" title="Hold to compare v1 vs current">
-                Hold: v1
-              </button>
-            ` : ''}
-            <button type="button" class="sol-cm-btn" data-cm-action="exit-peek">Expand</button>
-            <button type="button" class="sol-cm-btn is-primary" data-cm-action="close">Done</button>
+            <button type="button" class="sol-cm-btn sol-cm-mini-btn" data-cm-action="exit-peek">Expand ▴</button>
+            <button type="button" class="sol-cm-btn is-primary sol-cm-mini-btn" data-cm-action="close">Done</button>
           </div>
         </div>
 
         ${renderPlacementCalloutHtml()}
 
-        ${isAi ? renderLiveKnobsHtml(draft, true) : (isRing ? `
+        ${isRing ? `
           <div class="sol-cm-vellum-sliders">
             <div class="sol-ai-knob">
               <div class="sol-ai-knob-head">
@@ -1133,11 +1410,11 @@
         ` : `
           <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:11px;color:var(--cm-sub);">
             <span>Inspecting ${esc(tile.label)} over live ${esc(appMeta.name)} canvas</span>
-            <button type="button" class="sol-cm-btn" data-cm-action="toggle-tune-live" data-tile-id="${esc(tile.id)}">
+            <button type="button" class="sol-cm-btn sol-cm-mini-btn" data-cm-action="toggle-tune-live" data-tile-id="${esc(tile.id)}">
               ${api.isShimActive(tile.id) ? 'Turn Off' : 'Turn On'}
             </button>
           </div>
-        `)}
+        `}
       </div>
     `;
   }
@@ -1223,24 +1500,29 @@
 
   function renderAiTab(api, appMeta) {
     const { prompt, synthesis, showJson, targetSlot, consentChecked } = openState;
-    const isRefining = Boolean(synthesis);
+    const hasDraftTile = Boolean(synthesis && synthesis.tile);
+    const isRefining = hasDraftTile;
     const chips = isRefining
       ? getRefinementChips(synthesis.tile?.shim?.type)
       : getInspirationChips(appMeta);
-    const pinLabel = targetSlot === 'shelf' ? 'Save to AI Shelf' : `Pin to Slot #${Number(targetSlot) + 1}`;
+    const visibleSlots = getVisibleSlotIndices(api);
+    const pinLabel = targetSlot === 'shelf' ? 'Save to AI Shelf' : `Keep in Slot #${Number(targetSlot) + 1}`;
 
-    const capSum = synthesis && synthesis.capabilitySummary ? synthesis.capabilitySummary : null;
+    const capSum = hasDraftTile && synthesis.capabilitySummary ? synthesis.capabilitySummary : null;
     const requiresConsent = Boolean(capSum && capSum.requiresConsent);
-    const canPin = !requiresConsent || consentChecked;
-    const history = (synthesis && Array.isArray(synthesis.history)) ? synthesis.history : [];
-    const schemaVer = (synthesis && synthesis.solshim && synthesis.solshim.schemaVersion) || 'solshim/2.0';
-    const dataFlow = synthesis ? deriveDataFlowSummary(synthesis, appMeta) : null;
+    const canPin = hasDraftTile && (!requiresConsent || consentChecked);
+    const history = (hasDraftTile && Array.isArray(synthesis.history)) ? synthesis.history : [];
+    const schemaVer = (hasDraftTile && synthesis.solshim && synthesis.solshim.schemaVersion) || 'solshim/2.0';
+    const dataFlow = hasDraftTile ? deriveDataFlowSummary(synthesis, appMeta) : null;
 
     return `
+      ${renderPrivacyConsentBarHtml(api, appMeta, false)}
+      ${renderTruthfulReceiptBarHtml()}
+
       <div class="sol-cm-prompt-box">
         <div class="sol-cm-section-head" style="margin-bottom:0;">
           <span class="sol-cm-section-title">
-            ${isRefining ? `Refine v${synthesis.revision || 1} for ${esc(appMeta.name)}` : `Transform ${esc(appMeta.name)} across 4 Pillars`}
+            ${isRefining ? `Refine v${synthesis.revision || 1} for ${esc(appMeta.name)}` : `Sculpt on ${esc(appMeta.name)}`}
           </span>
           <div style="display:flex;align-items:center;gap:5px;flex-wrap:wrap;">
             <span class="sol-cm-badge">${esc(schemaVer)}</span>
@@ -1253,12 +1535,12 @@
           class="sol-cm-textarea"
           id="sol-cm-ai-input"
           placeholder="${isRefining
-            ? 'Tell AI what to adjust: e.g. "Make it more compact", "Also log to Memory Vault", "Thicker top"...'
-            : 'Describe a new Input, View Lens, MicroApplet, or Output Pipe (or tap ✎ Draw on Glass to place spatially)...'}"
+            ? 'Tell Sol:OS what to adjust: e.g. "Softer inner edge", "Dry-run only", "Strict local-only"...'
+            : 'Describe a tool to sculpt over this app (or tap ✎ Draw on Glass to place spatially)...'}"
         >${esc(prompt)}</textarea>
         <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
           <span style="font-size:10.5px;color:var(--cm-sub);">
-            ${isRefining ? 'Locked knobs &amp; drawn spatial bounds stay fixed across refinements' : 'Input · View · Applet · Pipe · SolShimVerifier active'}
+            ${isRefining ? 'Locked knobs &amp; drawn spatial bounds stay fixed across refinements' : 'Ask → Try Live → Adjust → Keep · Truthful Receipts'}
           </span>
           <div style="display:flex;align-items:center;gap:6px;">
             ${typeof api.openMemoryVault === 'function' ? `
@@ -1267,7 +1549,7 @@
               </button>
             ` : ''}
             <button type="button" class="sol-cm-btn is-primary" data-cm-action="${isRefining ? 'refine' : 'synthesize'}">
-              ${api.icon('sparkles', 14)} ${isRefining ? `Refine → v${(synthesis.revision || 1) + 1}` : 'Synthesize .solshim'}
+              ${api.icon('sparkles', 14)} ${isRefining ? `Refine → v${(synthesis.revision || 1) + 1}` : 'Ask / Synthesize'}
             </button>
           </div>
         </div>
@@ -1277,7 +1559,7 @@
 
       <div>
         <div class="sol-cm-section-head">
-          <span class="sol-cm-section-title">${isRefining ? '1-Tap Refinement Deltas' : '4-Pillar Inspiration'}</span>
+          <span class="sol-cm-section-title">${isRefining ? '1-Tap Refinements' : 'Quick Ideas'}</span>
         </div>
         <div class="sol-cm-chips">
           ${isRefining
@@ -1288,14 +1570,13 @@
               `).join('')
             : chips.map((chip) => `
                 <button type="button" class="sol-cm-chip is-pillar-chip" data-cm-action="pick-chip" data-prompt="${esc(chip.prompt)}">
-                  <span class="sol-chip-pillar" data-pillar="${esc(chip.pillar)}">${esc(chip.tag)}</span>
                   <span>${esc(chip.prompt)}</span>
                 </button>
               `).join('')}
         </div>
       </div>
 
-      ${synthesis ? `
+      ${hasDraftTile ? `
         <div class="sol-cm-spec">
           <div class="sol-cm-spec-head">
             <div class="sol-cm-spec-meta">
@@ -1305,7 +1586,6 @@
               <div style="min-width:0;">
                 <div class="sol-cm-item-name">
                   <span>${esc(synthesis.tile.label)}</span>
-                  ${renderPillarBadgeHtml(api, synthesis.tile)}
                   <span class="sol-cm-badge">${esc((synthesis.tile.shim?.type || 'shim').replace(/_/g, ' '))}</span>
                 </div>
                 <div class="sol-cm-item-desc">${esc(synthesis.summary)}</div>
@@ -1356,7 +1636,7 @@
             </div>
           ` : ''}
 
-          <!-- Tier 0–3 Capability Nutrition Label -->
+          <!-- Tier 0-3 Capability Nutrition Label -->
           ${capSum ? `
             <div class="sol-ai-nutrition">
               <div class="sol-ai-tier-head">
@@ -1384,9 +1664,9 @@
           ` : ''}
 
           <div>
-            <div class="sol-cm-section-title" style="margin-bottom:5px;">Target Slot</div>
+            <div class="sol-cm-section-title" style="margin-bottom:5px;">Keep in Visible Slot</div>
             <div class="sol-cm-slot-picker">
-              ${[0, 1, 2, 3, 4, 5].map((idx) => `
+              ${visibleSlots.map((idx) => `
                 <button
                   type="button"
                   class="sol-cm-slot-pill ${targetSlot === idx ? 'is-selected' : ''}"
@@ -1405,7 +1685,7 @@
 
           <div class="sol-cm-spec-actions">
             <button type="button" class="sol-cm-btn" data-cm-action="test-synthesized">
-              ${api.icon('play', 13)} Test Live
+              ${api.icon('play', 13)} Try Live
             </button>
             <button type="button" class="sol-cm-btn is-ghost" data-cm-action="use-tonight" title="Run for this session only without filling a permanent slot">
               Use Tonight
@@ -1658,7 +1938,7 @@
     const appMeta = getAppMeta(api, openState.appId);
     const slotText = typeof openState.slotIndex === 'number'
       ? `Slot #${openState.slotIndex + 1}`
-      : 'Universal I/O Studio';
+      : 'Live-Glass Studio';
 
     const isFixed = mount === document.body;
 
@@ -1672,8 +1952,8 @@
 
     if (openState.peeking) {
       host.innerHTML = `
-        <div class="sol-cm-backdrop ${isFixed ? 'is-fixed' : ''} is-peeking" data-cm-backdrop="1" role="dialog" aria-label="Live-Glass Vellum Peek Bar">
-          <div class="sol-cm-sheet">
+        <div class="sol-cm-backdrop ${isFixed ? 'is-fixed' : ''} is-peeking" data-cm-backdrop="1" data-cm-mode="live-sculpt" role="dialog" aria-label="Live-Glass Vellum Sculpt Bar">
+          <div class="sol-cm-sheet is-sculpt-sheet">
             ${renderVellumPeekBar(api, appMeta)}
           </div>
         </div>
@@ -1690,19 +1970,19 @@
           : renderSwapTab(api, appMeta);
 
     host.innerHTML = `
-      <div class="sol-cm-backdrop ${isFixed ? 'is-fixed' : ''}" data-cm-backdrop="1" role="dialog" aria-modal="true" aria-label="Sol:OS Slot Customizer">
+      <div class="sol-cm-backdrop ${isFixed ? 'is-fixed' : ''}" data-cm-backdrop="1" data-cm-mode="expanded" role="dialog" aria-modal="true" aria-label="Sol:OS Slot Customizer">
         <div class="sol-cm-sheet">
           <div class="sol-cm-head">
             <div class="sol-cm-title-wrap">
-              <div class="sol-cm-eyebrow">Sol:OS 4-Pillar Studio · ${esc(appMeta.name)} · ${esc(slotText)}</div>
-              <h3 class="sol-cm-title">Customize &amp; Ask Daylight AI</h3>
+              <div class="sol-cm-eyebrow">Sol:OS Studio · ${esc(appMeta.name)} · ${esc(slotText)}</div>
+              <h3 class="sol-cm-title">Sculpt, Swap &amp; Tune</h3>
             </div>
             <div class="sol-cm-head-actions">
               <button type="button" class="sol-cm-dog-btn" data-cm-action="draw-place" title="Draw placement box directly over live app">
                 ✎ Draw
               </button>
-              <button type="button" class="sol-cm-peek-btn" data-cm-action="enter-peek" title="Retract shade &amp; dock as Live-Glass Vellum Bar">
-                ${api.icon('eye', 13)} Live Peek
+              <button type="button" class="sol-cm-peek-btn" data-cm-action="enter-peek" title="Dock to slim Live-Glass Sculpt Bar over live app">
+                ${api.icon('eye', 13)} Live Glass ▾
               </button>
               <button type="button" class="sol-cm-close" data-cm-action="close" aria-label="Close Customizer">
                 ${api.icon('x', 16)}
@@ -1712,13 +1992,13 @@
 
           <div class="sol-cm-tabs" role="tablist">
             <button type="button" role="tab" aria-selected="${openState.tab === 'swap'}" class="sol-cm-tab ${openState.tab === 'swap' ? 'is-active' : ''}" data-cm-tab="swap">
-              ${api.icon('swap', 13)} Swap Shortcut
+              ${api.icon('swap', 13)} Swap Library
             </button>
             <button type="button" role="tab" aria-selected="${openState.tab === 'ai'}" class="sol-cm-tab ${openState.tab === 'ai' ? 'is-active' : ''}" data-cm-tab="ai">
-              ${api.icon('sparkles', 13)} Ask AI (4 Pillars)
+              ${api.icon('sparkles', 13)} Sculpt / Ask
             </button>
             <button type="button" role="tab" aria-selected="${openState.tab === 'tune'}" class="sol-cm-tab ${openState.tab === 'tune' ? 'is-active' : ''}" data-cm-tab="tune">
-              ${api.icon('sliders', 13)} Tune &amp; Place
+              ${api.icon('sliders', 13)} Tune Params
             </button>
           </div>
 
@@ -1728,7 +2008,7 @@
 
           <div class="sol-cm-footer">
             <span style="font-size:10.5px;color:var(--cm-sub);font-family:var(--font-mono,monospace);">
-              LivePaper 120Hz · Knobs + ✎ Draw on Glass
+              LivePaper 120Hz · ${getPrivacyMode() === 'cloud_consent' ? 'Cloud AI (Consent)' : 'Local-First Strict'}
             </span>
             <button type="button" class="sol-cm-btn" data-cm-action="close">Done</button>
           </div>
@@ -1746,8 +2026,178 @@
     } else {
       activeApi.testShimLive(tile, openState.appId);
     }
+    openState.receipt = createTruthfulReceipt('Previewed', tile.label, `Live preview active over ${getAppMeta(activeApi, openState.appId).name}`);
     setPeekMode(true);
     render();
+  }
+
+  function executeSynthesize(promptText, viaCloudConsent) {
+    if (!openState || !activeApi) return;
+    const api = activeApi;
+    const appMeta = getAppMeta(api, openState.appId);
+    if (typeof api.endPreviewSession === 'function') api.endPreviewSession();
+
+    openState.prompt = '';
+    openState.lockedParams = new Set();
+    openState.consentChecked = false;
+    openState.lastPlacement = null;
+    openState.pendingCloudAction = null;
+    openState.showSlotPicker = false;
+
+    const res = api.synthesizeShim(promptText, openState.appId);
+    const isUnsupported = Boolean(
+      !res ||
+      res.supported === false ||
+      !res.tile ||
+      res.receiptStatus === 'Unavailable' ||
+      (res.receiptStatus === 'Needs your action' && !res.tile)
+    );
+
+    if (isUnsupported) {
+      const status = (res && res.receiptStatus) || 'Needs your action';
+      const summary =
+        (res && res.receipt && res.receipt.summary) ||
+        (res && res.diffSummary) ||
+        'Not directly supported as a standalone tool — try describing a Light Ring, View Lens, Paper Mat, Timer, or Todoist Teaching Rule.';
+      openState.synthesis = null;
+      openState.unsupportedNotice = {
+        status,
+        summary,
+        suggestion: 'Try a quick starter idea below, or tap ✎ Draw to place a lens or Paper Mat directly on glass.'
+      };
+      openState.receipt = createTruthfulReceipt(status, appMeta.name, summary);
+      if (typeof api.showToast === 'function') {
+        api.showToast(`${openState.receipt.status} · ${summary.slice(0, 68)}`);
+      }
+      render();
+      return;
+    }
+
+    openState.unsupportedNotice = null;
+    openState.synthesis = res;
+    const modeTag = viaCloudConsent ? 'Cloud AI (Approved once)' : 'Local-First';
+    openState.receipt = createTruthfulReceipt(
+      res.receiptStatus || 'Previewed',
+      res.tile.label,
+      `${modeTag} · Ready to try live on ${appMeta.name}`
+    );
+
+    // When sculpting directly on glass, immediately preview safe overlay shims so user sees live feedback!
+    const shimType = res.tile.shim && res.tile.shim.type;
+    if (
+      openState.peeking &&
+      ['light_ring', 'focus_mask', 'overlay_bar', 'view_transform', 'micro_applet'].includes(shimType) &&
+      typeof api.beginPreviewSession === 'function'
+    ) {
+      api.beginPreviewSession(res.tile, openState.appId);
+    }
+    render();
+  }
+
+  function executeRefine(delta, viaCloudConsent) {
+    if (!openState || !activeApi || !openState.synthesis || !openState.synthesis.tile) return;
+    const api = activeApi;
+    const baseDraft = openState.synthesis;
+    const wasLive = api.isShimActive(baseDraft.tile.id);
+    const lockedBounds = openState.lockedParams.has('spatialBounds')
+      ? baseDraft.tile?.shim?.config?.boundsPct
+      : null;
+    const lockedRegion = openState.lockedParams.has('spatialBounds')
+      ? baseDraft.tile?.shim?.config?.regionLabel
+      : null;
+
+    openState.pendingCloudAction = null;
+    openState.prompt = '';
+
+    const res = api.refineShim(baseDraft, delta, openState.lockedParams);
+    const looksLikeProseFallback = Boolean(res && /applied note/i.test(String(res.diffSummary || '')));
+    const isUnsupported = Boolean(
+      !res ||
+      res.supported === false ||
+      res.receiptStatus === 'Needs your action' ||
+      res.receiptStatus === 'Unavailable' ||
+      looksLikeProseFallback
+    );
+
+    if (isUnsupported) {
+      const status = (res && res.receiptStatus) || 'Needs your action';
+      const summary =
+        (res && res.receipt && res.receipt.summary) ||
+        (res && !looksLikeProseFallback && res.diffSummary) ||
+        `"${delta}" is not directly supported as a toggle — adjust knobs directly or use ✎ Draw on Glass.`;
+      openState.unsupportedNotice = {
+        status,
+        summary,
+        suggestion: 'Your current draft was left unchanged. Adjust knobs below, tap ✎ Draw on Glass, or save a Todoist Teaching Rule.'
+      };
+      openState.receipt = createTruthfulReceipt(status, baseDraft.tile.label, summary);
+      if (typeof api.showToast === 'function') {
+        api.showToast(`${openState.receipt.status} · Draft unchanged`);
+      }
+      render();
+      return;
+    }
+
+    openState.unsupportedNotice = null;
+    openState.synthesis = res;
+
+    // Guarantee locked drawn spatialBounds survive any refinement!
+    if (lockedBounds && openState.synthesis?.tile?.shim?.config) {
+      openState.synthesis.tile.shim.config.boundsPct = lockedBounds;
+      openState.synthesis.tile.shim.config.spatialBounds = lockedBounds;
+      if (lockedRegion) openState.synthesis.tile.shim.config.regionLabel = lockedRegion;
+      syncDraftSolShim(openState.synthesis);
+    }
+
+    if (wasLive && typeof api.beginPreviewSession === 'function') {
+      api.beginPreviewSession(openState.synthesis.tile, openState.appId);
+    }
+
+    const modePrefix = viaCloudConsent ? 'Cloud AI · ' : '';
+    openState.receipt = createTruthfulReceipt(
+      wasLive ? 'Previewed' : (res.receiptStatus || 'Applied'),
+      openState.synthesis.tile.label,
+      `${modePrefix}${openState.synthesis.diffSummary || `Refined to v${openState.synthesis.revision}`}`
+    );
+    render();
+  }
+
+  function handlePromptAction(kind, text) {
+    if (!openState || !activeApi) return;
+    const clean = String(text || '').trim();
+    if (!clean) return;
+    const appMeta = getAppMeta(activeApi, openState.appId);
+
+    if (getPrivacyMode() === 'cloud_consent' && !openState.cloudApprovedOnce) {
+      openState.pendingCloudAction = { kind, prompt: clean };
+      openState.receipt = createTruthfulReceipt(
+        'Needs your action',
+        'Gemini Cloud AI',
+        `Approve once to send ${appMeta.name} prompt to Gemini, or tap Stay Local`
+      );
+      render();
+      return;
+    }
+
+    const usedCloud = Boolean(getPrivacyMode() === 'cloud_consent' && openState.cloudApprovedOnce);
+    openState.cloudApprovedOnce = false;
+    if (kind === 'refine') executeRefine(clean, usedCloud);
+    else executeSynthesize(clean, usedCloud);
+  }
+
+  function recordConsentDecision(decision, actionLabel) {
+    const appMeta = getAppMeta(activeApi, openState.appId);
+    if (window.SolOSArtifact && typeof window.SolOSArtifact.requestCloudConsent === 'function') {
+      try {
+        return window.SolOSArtifact.requestCloudConsent({
+          actionLabel: actionLabel || `Live-Glass Sculpt (${appMeta.name})`,
+          destination: 'Gemini Cloud AI',
+          fieldsShared: ['Prompt text', `${appMeta.name} active context`],
+          autoDecision: decision
+        });
+      } catch (_) {}
+    }
+    return { allowed: decision === 'allow' };
   }
 
   function bindEvents(host) {
@@ -1783,6 +2233,79 @@
         cancelActiveDraw();
         setPeekMode(false);
         render();
+      } else if (action === 'enable-cloud-ai') {
+        setPrivacyMode('cloud_consent');
+        openState.receipt = createTruthfulReceipt(
+          'Needs your action',
+          'Privacy Mode',
+          'Cloud AI enabled — per-action Nutrition Consent required before external calls'
+        );
+        if (typeof api.showToast === 'function') {
+          api.showToast('Cloud AI enabled · Per-action consent active');
+        }
+        render();
+      } else if (action === 'enable-local-first') {
+        setPrivacyMode('local_strict');
+        openState.pendingCloudAction = null;
+        openState.cloudApprovedOnce = false;
+        openState.receipt = createTruthfulReceipt(
+          'Applied',
+          'Privacy Mode',
+          'Local-First Strict · All AI/OCR stays on-device'
+        );
+        if (typeof api.showToast === 'function') {
+          api.showToast('Local-First Strict · On-device only');
+        }
+        render();
+      } else if (action === 'cloud-consent-allow') {
+        const pending = openState.pendingCloudAction;
+        recordConsentDecision('allow', pending ? pending.prompt : undefined);
+        if (pending) {
+          if (pending.kind === 'refine') executeRefine(pending.prompt, true);
+          else executeSynthesize(pending.prompt, true);
+        } else {
+          openState.cloudApprovedOnce = true;
+          openState.receipt = createTruthfulReceipt(
+            'Applied',
+            'Gemini Cloud AI',
+            'Approved once · Next prompt may use Gemini Cloud AI'
+          );
+          render();
+        }
+      } else if (action === 'cloud-consent-deny') {
+        const pending = openState.pendingCloudAction;
+        recordConsentDecision('deny', pending ? pending.prompt : undefined);
+        openState.cloudApprovedOnce = false;
+        if (pending) {
+          if (pending.kind === 'refine') executeRefine(pending.prompt, false);
+          else executeSynthesize(pending.prompt, false);
+        } else {
+          openState.receipt = createTruthfulReceipt(
+            'Previewed',
+            'Local-First',
+            'Staying on-device · Zero data sent to cloud'
+          );
+          render();
+        }
+      } else if (action === 'dismiss-unsupported') {
+        openState.unsupportedNotice = null;
+        render();
+      } else if (action === 'toggle-slot-picker') {
+        openState.showSlotPicker = !openState.showSlotPicker;
+        render();
+      } else if (action === 'pin-to-slot') {
+        if (openState.synthesis && openState.synthesis.tile) {
+          const slot = Number(actEl.getAttribute('data-slot'));
+          const safeSlot = Number.isInteger(slot) && slot >= 0 && slot <= 5 ? slot : resolveDefaultTargetSlot(api, null, openState);
+          openState.targetSlot = safeSlot;
+          api.addCustomShim(openState.appId, openState.synthesis.tile, safeSlot);
+          openState.receipt = createTruthfulReceipt(
+            'Applied',
+            `Slot #${safeSlot + 1}`,
+            `Kept "${openState.synthesis.tile.label}" in Slot #${safeSlot + 1}`
+          );
+          close({ keepPreview: true });
+        }
       } else if (action === 'draw-place') {
         startDrawOnGlass('place');
       } else if (action === 'draw-mask') {
@@ -1824,52 +2347,30 @@
         openState.lockedParams = new Set();
         openState.consentChecked = false;
         openState.lastPlacement = null;
+        openState.unsupportedNotice = null;
+        openState.pendingCloudAction = null;
+        openState.showSlotPicker = false;
+        openState.receipt = null;
         render();
       } else if (action === 'pick-chip') {
-        if (typeof api.endPreviewSession === 'function') api.endPreviewSession();
         const p = actEl.getAttribute('data-prompt') || '';
-        openState.prompt = '';
-        openState.lockedParams = new Set();
-        openState.consentChecked = false;
-        openState.lastPlacement = null;
-        openState.synthesis = api.synthesizeShim(p, openState.appId);
-        render();
+        handlePromptAction('synthesize', p);
       } else if (action === 'synthesize') {
-        if (typeof api.endPreviewSession === 'function') api.endPreviewSession();
         const input = host.querySelector('#sol-cm-ai-input');
-        const p = (input ? input.value : openState.prompt).trim() || 'Show my last coaching notes with Rachel';
-        openState.prompt = '';
-        openState.lockedParams = new Set();
-        openState.consentChecked = false;
-        openState.lastPlacement = null;
-        openState.synthesis = api.synthesizeShim(p, openState.appId);
-        render();
+        const p = (input ? input.value : openState.prompt).trim();
+        if (!p) {
+          const fallback = (PILLAR_CHIPS_BY_APP[openState.appId] && PILLAR_CHIPS_BY_APP[openState.appId][0]?.prompt) || 'Thicker top Light Ring';
+          handlePromptAction('synthesize', fallback);
+        } else {
+          handlePromptAction('synthesize', p);
+        }
       } else if (action === 'pick-refine-chip' || action === 'refine') {
         const input = host.querySelector('#sol-cm-ai-input');
         const delta = action === 'pick-refine-chip'
           ? (actEl.getAttribute('data-prompt') || '')
           : (input ? input.value : openState.prompt).trim();
-        if (!delta || !openState.synthesis) return;
-        const wasLive = api.isShimActive(openState.synthesis.tile.id);
-        const lockedBounds = openState.lockedParams.has('spatialBounds')
-          ? openState.synthesis.tile?.shim?.config?.boundsPct
-          : null;
-        const lockedRegion = openState.lockedParams.has('spatialBounds')
-          ? openState.synthesis.tile?.shim?.config?.regionLabel
-          : null;
-        openState.synthesis = api.refineShim(openState.synthesis, delta, openState.lockedParams);
-        // Guarantee locked drawn spatialBounds survive any refinement!
-        if (lockedBounds && openState.synthesis?.tile?.shim?.config) {
-          openState.synthesis.tile.shim.config.boundsPct = lockedBounds;
-          openState.synthesis.tile.shim.config.spatialBounds = lockedBounds;
-          if (lockedRegion) openState.synthesis.tile.shim.config.regionLabel = lockedRegion;
-          syncDraftSolShim(openState.synthesis);
-        }
-        openState.prompt = '';
-        if (wasLive && typeof api.beginPreviewSession === 'function') {
-          api.beginPreviewSession(openState.synthesis.tile, openState.appId);
-        }
-        render();
+        if (!delta || !openState.synthesis || !openState.synthesis.tile) return;
+        handlePromptAction('refine', delta);
       } else if (action === 'jump-rev') {
         const revNum = Number(actEl.getAttribute('data-rev'));
         const snap = openState.synthesis?.history?.find((h) => h.revision === revNum);
@@ -1879,12 +2380,14 @@
           openState.synthesis.solshim = JSON.parse(JSON.stringify(snap.solshim));
           openState.synthesis.liveControls = JSON.parse(JSON.stringify(snap.liveControls || []));
           openState.synthesis.diffSummary = snap.diffSummary;
+          openState.unsupportedNotice = null;
           if (snap.tile?.shim?.config) {
             api.updateShimConfig(snap.tile.id, JSON.parse(JSON.stringify(snap.tile.shim.config)));
           }
           if (api.isShimActive(snap.tile.id) && typeof api.beginPreviewSession === 'function') {
             api.beginPreviewSession(openState.synthesis.tile, openState.appId);
           }
+          openState.receipt = createTruthfulReceipt('Previewed', snap.tile.label, `Restored v${snap.revision}`);
           render();
         }
       } else if (action === 'toggle-lock') {
@@ -1896,7 +2399,7 @@
           openState.lockedParams.add(param);
           if (param === 'spatialBounds') openState.lockedParams.add('boundsPct');
         }
-        if (openState.synthesis) {
+        if (openState.synthesis && openState.synthesis.tile) {
           openState.synthesis.lockedParams = [...openState.lockedParams];
           syncDraftSolShim(openState.synthesis);
         }
@@ -1915,19 +2418,19 @@
         openState.targetSlot = raw === 'shelf' ? 'shelf' : Number(raw);
         render();
       } else if (action === 'test-synthesized') {
-        if (openState.synthesis) {
+        if (openState.synthesis && openState.synthesis.tile) {
           runPreviewAndPeek(openState.synthesis.tile);
         }
       } else if (action === 'use-tonight') {
-        if (openState.synthesis) {
+        if (openState.synthesis && openState.synthesis.tile) {
           if (typeof api.beginPreviewSession === 'function') {
             api.beginPreviewSession(openState.synthesis.tile, openState.appId);
           }
-          api.showToast(`"${openState.synthesis.tile.label}" active for this session (auto-restores on exit)`);
+          api.showToast(`Applied · "${openState.synthesis.tile.label}" active for this session (auto-restores on exit)`);
           close({ keepPreview: true });
         }
       } else if (action === 'pin-synthesized') {
-        if (openState.synthesis) {
+        if (openState.synthesis && openState.synthesis.tile) {
           const bindIdx = openState.targetSlot === 'shelf' ? undefined : Number(openState.targetSlot);
           api.addCustomShim(openState.appId, openState.synthesis.tile, bindIdx);
           close({ keepPreview: true });
@@ -1979,8 +2482,9 @@
     if (consentCb) {
       consentCb.addEventListener('change', () => {
         openState.consentChecked = consentCb.checked;
-        const pinBtn = host.querySelector('[data-cm-action="pin-synthesized"]');
-        if (pinBtn) pinBtn.disabled = !openState.consentChecked;
+        host.querySelectorAll('[data-cm-action="pin-synthesized"], [data-cm-action="toggle-slot-picker"]').forEach((pinBtn) => {
+          pinBtn.disabled = !openState.consentChecked;
+        });
       });
     }
 
@@ -1999,7 +2503,7 @@
         if (!btn.classList.contains('is-holding')) return;
         btn.classList.remove('is-holding');
         btn.textContent = 'Hold: Compare v1';
-        if (openState.synthesis && typeof activeApi.beginPreviewSession === 'function') {
+        if (openState.synthesis && openState.synthesis.tile && typeof activeApi.beginPreviewSession === 'function') {
           activeApi.beginPreviewSession(openState.synthesis.tile, openState.appId);
         }
       };
@@ -2098,22 +2602,51 @@
     if (!activeApi) return;
 
     const opts = options || {};
-    const aid = appId || activeApi.getState().activeAppId || 'zoom';
+    const state = activeApi.getState ? activeApi.getState() : {};
+    const aid = appId || state.activeAppId || 'zoom';
     const validSlot = typeof slotIndex === 'number' && slotIndex >= 0 && slotIndex <= 5 ? slotIndex : null;
     const defaultTab = opts.tab || (validSlot === null ? 'ai' : 'swap');
+    const fromPerm = opts.fromPerm || state.activePermId || 'b';
+
+    // Astra V3: default to docked Live-Glass Vellum Sculpt Mode when creating/sculpting on Perm B!
+    const shouldStartDocked = Boolean(
+      opts.peek ||
+      opts.liveSculpt ||
+      opts.drawOnGlass ||
+      (defaultTab === 'ai' && opts.expanded !== true && fromPerm === 'b')
+    );
+
+    const initialSynthesis = opts.prompt ? activeApi.synthesizeShim(opts.prompt, aid) : null;
+    const initialUnsupported = initialSynthesis && (initialSynthesis.supported === false || !initialSynthesis.tile)
+      ? {
+          status: initialSynthesis.receiptStatus || 'Needs your action',
+          summary: (initialSynthesis.receipt && initialSynthesis.receipt.summary) || initialSynthesis.diffSummary || 'Not directly supported as a standalone toggle.',
+          suggestion: 'Try a quick starter idea below or tap ✎ Draw to place a lens directly on glass.'
+        }
+      : null;
 
     openState = {
       appId: aid,
       slotIndex: validSlot,
       tab: defaultTab,
+      fromPerm,
       tileId: opts.tileId || null,
       prompt: opts.prompt || '',
-      synthesis: opts.prompt ? activeApi.synthesizeShim(opts.prompt, aid) : null,
+      synthesis: initialUnsupported ? null : initialSynthesis,
+      unsupportedNotice: initialUnsupported,
+      receipt: initialUnsupported
+        ? createTruthfulReceipt(initialUnsupported.status, getAppMeta(activeApi, aid).name, initialUnsupported.summary)
+        : (initialSynthesis && initialSynthesis.tile
+            ? createTruthfulReceipt(initialSynthesis.receiptStatus || 'Previewed', initialSynthesis.tile.label, 'Ready to try live')
+            : null),
+      pendingCloudAction: null,
+      cloudApprovedOnce: false,
+      showSlotPicker: false,
       lockedParams: new Set(),
       consentChecked: false,
       showJson: false,
-      targetSlot: validSlot !== null ? validSlot : 5,
-      peeking: Boolean(opts.peek || opts.drawOnGlass),
+      targetSlot: resolveDefaultTargetSlot(activeApi, validSlot, { fromPerm }),
+      peeking: shouldStartDocked,
       drawOnGlass: null,
       lastPlacement: null
     };
@@ -2145,6 +2678,19 @@
       render();
     });
 
+    if (unsubPrivacy) unsubPrivacy();
+    if (window.SolOSArtifact && typeof window.SolOSArtifact.subscribePrivacy === 'function') {
+      unsubPrivacy = window.SolOSArtifact.subscribePrivacy(() => {
+        if (!openState) return;
+        if (getPrivacyMode() === 'local_strict') {
+          openState.pendingCloudAction = null;
+          openState.cloudApprovedOnce = false;
+        }
+        if (document.activeElement && document.activeElement.id === 'sol-cm-ai-input') return;
+        render();
+      });
+    }
+
     render();
 
     if (opts.drawOnGlass) {
@@ -2168,6 +2714,10 @@
       unsubStore();
       unsubStore = null;
     }
+    if (unsubPrivacy) {
+      unsubPrivacy();
+      unsubPrivacy = null;
+    }
     if (keyHandler) {
       window.removeEventListener('keydown', keyHandler);
       keyHandler = null;
@@ -2181,7 +2731,30 @@
     return Boolean(openState);
   }
 
-  const modalApi = { open, close, isOpen, resolveSemanticRegion, PILLAR_CHIPS_BY_APP };
+  function getOpenState() {
+    if (!openState) return null;
+    return {
+      appId: openState.appId,
+      slotIndex: openState.slotIndex,
+      tab: openState.tab,
+      targetSlot: openState.targetSlot,
+      peeking: openState.peeking,
+      privacyMode: getPrivacyMode(),
+      receipt: openState.receipt,
+      unsupportedNotice: openState.unsupportedNotice,
+      hasDraft: Boolean(openState.synthesis && openState.synthesis.tile)
+    };
+  }
+
+  const modalApi = {
+    open,
+    close,
+    isOpen,
+    getOpenState,
+    resolveSemanticRegion,
+    resolveDefaultTargetSlot,
+    PILLAR_CHIPS_BY_APP
+  };
   window.SolOSCustomizeModal = modalApi;
 
   if (window.SolOSProto && typeof window.SolOSProto.registerCustomizer === 'function') {

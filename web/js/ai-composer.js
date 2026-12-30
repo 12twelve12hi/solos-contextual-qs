@@ -1588,7 +1588,7 @@
     if (recipe.id === 'recipe_voice_commander' && /(voice\s*(reschedul|command|archive|triage|move|push)|bulk\s*lasso|lasso\s*(task|overdue|email)|push\s+.*(tomorrow|thursday|friday)|defer\s+overdue|running\s*\d+m?\s*late)/i.test(promptLower)) {
       score += 12;
     }
-    if (recipe.id === 'recipe_view_transform' && /(3-?\s*bullet|decision\s*card|summariz\w*\s*(email|thread)|context\s*briefing|last\s+coaching\s+notes|show\s+.*rachel.*notes|concept\s*map|chapter\s*map|free\s*(deep-?work\s*)?blocks|open\s+focus\s+windows|view\s+lens)/i.test(promptLower)) {
+    if (recipe.id === 'recipe_view_transform' && /(redline|track\s*changes|diff\s*lens|clause\s*diff|3-?\s*bullet|decision\s*card|summariz\w*\s*(email|thread)|context\s*briefing|last\s+coaching\s+notes|show\s+.*rachel.*notes|concept\s*map|chapter\s*map|free\s*(deep-?work\s*)?blocks|open\s+focus\s+windows|view\s+lens)/i.test(promptLower)) {
       score += 13;
     }
     if (recipe.id === 'recipe_micro_applet' && /(a\s*[-–]\s*b\s*(practice|section)?\s*loop|practice\s*looper|tempo\s*trainer|hesitation|sparkline|leech\s*coach|coaching\s*agenda|framing\s*(board|pinboard|comparator)|persona\s*pinboard|habit\s*counter|micro\s*applet|applet|track\s+how\s+long\s+each\s+anki)/i.test(promptLower)) {
@@ -1665,11 +1665,106 @@
     return '1-tap action';
   }
 
+  function parseTeachingRuleFromPrompt(prompt, appId) {
+    const clean = String(prompt || '').trim();
+    const lower = clean.toLowerCase();
+    const isTeachingRule = /\bwhenever\s+i\s+write\b|\bteaching\s*rule\b/i.test(lower)
+      || (/\[[a-z0-9]{1,6}\]/i.test(clean) && /\b(tag|agenda|assign|todoist|route|move|put|friday|monday|tuesday|wednesday|thursday|saturday|sunday|label)\b/i.test(lower));
+    if (!isTeachingRule) return null;
+    const trigMatch = clean.match(/\[([^\]]{1,12})\]/);
+    const trigger = trigMatch ? `[${trigMatch[1].trim()}]` : '[R]';
+    const tagMatch = clean.match(/\btag\s+@?([A-Za-z0-9_-]{2,24})/i) || clean.match(/@([A-Za-z0-9_-]{2,24})/);
+    const tag = tagMatch ? `@${tagMatch[1]}` : '@Tag';
+    const dayMatch = clean.match(/\b(monday|tuesday|wednesday|thursday|friday|saturday|sunday|tomorrow|today)\b/i);
+    const targetDay = dayMatch ? (dayMatch[1][0].toUpperCase() + dayMatch[1].slice(1).toLowerCase()) : '';
+    const agendaPart = targetDay ? ` · ${targetDay} agenda` : '';
+    return {
+      appId: appId || 'todoist',
+      kind: 'prefix_tag',
+      trigger,
+      tag,
+      targetDay,
+      action: targetDay ? `tag:${tag};due:${targetDay}` : `tag:${tag}`,
+      label: `${trigger} → ${tag}${agendaPart}`
+    };
+  }
+
   function synthesize(prompt, appId, catalog) {
     const cleanPrompt = (prompt || '').trim() || 'Add a 48dp light ring for night calls';
     const promptLower = cleanPrompt.toLowerCase();
     const apps = (catalog && catalog.apps) || {};
     const app = apps[appId] || apps.zoom || { id: appId || 'zoom', name: 'Zoom', packageName: 'us.zoom.videomeetings' };
+
+    // 1. First-class Todoist Teaching Rule routing (e.g. "Whenever I write [R] in front of a task, tag Rachel and put it in Friday's agenda")
+    const parsedRule = parseTeachingRuleFromPrompt(cleanPrompt, app.id === 'zoom' ? 'todoist' : app.id);
+    if (parsedRule) {
+      const ruleId = sanitizeId(`ai_rule_${app.id}_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 5)}`);
+      const shim = {
+        type: 'quick_action',
+        androidSurface: 'overlay_sheet',
+        touchPassthrough: false,
+        config: {
+          actionKind: 'teaching_rule',
+          teachingRule: parsedRule,
+          trigger: parsedRule.trigger,
+          ruleAction: parsedRule.action,
+          ruleLabel: parsedRule.label,
+          dryRunOnly: false,
+          strictLocalOnly: true,
+          feedbackToast: `Applied · Teaching rule active: ${parsedRule.label}`
+        }
+      };
+      const tile = {
+        id: ruleId,
+        label: `Rule ${parsedRule.trigger} → ${parsedRule.tag}`.slice(0, 18),
+        subtitle: parsedRule.targetDay ? `Teach · ${parsedRule.targetDay}` : 'Todoist Rule',
+        icon: 'stylus',
+        pillar: 'input',
+        description: `Personal Teaching Rule: ${parsedRule.label}`,
+        toggleable: false,
+        defaultActive: false,
+        source: 'ai',
+        prompt: cleanPrompt,
+        shim
+      };
+      const verification = verifyShim(tile, app);
+      const capsInfo = buildCapabilities(shim, app);
+      const liveControls = buildLiveControls(shim);
+      const pillarInfo = getPillarForShim({ pillar: 'input', shim });
+      const createdAt = new Date().toISOString();
+      const solshim = toSolShimV2(tile, app, {
+        version: '2.0.0',
+        originalPrompt: cleanPrompt,
+        refinementHistory: [],
+        createdAt,
+        lockedParams: []
+      });
+      const draft = {
+        supported: true,
+        receiptStatus: 'Previewed',
+        teachingRule: parsedRule,
+        tile,
+        solshim,
+        pillar: pillarInfo,
+        dataFlowPolicy: capsInfo.dataFlowPolicy,
+        matchedRecipe: 'Personal Teaching Rule (Todoist)',
+        capabilities: capsInfo.list,
+        capabilitySummary: capsInfo,
+        liveControls,
+        verification,
+        revision: 1,
+        diffSummary: `Initial v1 · [INPUT] Teaching Rule: ${parsedRule.label}`,
+        lockedParams: [],
+        appId: parsedRule.appId,
+        originalPrompt: cleanPrompt,
+        refinementHistory: [],
+        createdAt,
+        summary: `[INPUT] Teaching Rule ${parsedRule.label} for ${app.name}`
+      };
+      draft.history = [deepClone({ revision: 1, tile, solshim, liveControls, diffSummary: draft.diffSummary })];
+      return draft;
+    }
+
     const recipes = [
       ...buildBuiltinPillarRecipes(app),
       ...((catalog && catalog.aiRecipes) ? catalog.aiRecipes : [])
@@ -1705,13 +1800,47 @@
     }
 
     let best = recipes[0];
-    let bestScore = -1;
+    let bestScore = 0;
     for (const r of recipes) {
       const s = scoreRecipe(promptLower, r);
       if (s > bestScore) {
         bestScore = s;
         best = r;
       }
+    }
+
+    // Refuse fake synthesis when NO recipe matched the prompt (never synthesize a bogus Light Ring!)
+    if (bestScore <= 0) {
+      const reason = 'Not directly supported as a standalone shim — try Todoist Teaching Rules or describe a Light Ring, View Lens, Timer, Voice Action, or Cross-App Pipe.';
+      return {
+        supported: false,
+        receiptStatus: 'Needs your action',
+        tile: null,
+        solshim: null,
+        pillar: PILLAR_META.input,
+        dataFlowPolicy: null,
+        matchedRecipe: null,
+        capabilities: [],
+        capabilitySummary: null,
+        liveControls: [],
+        verification: { ok: false, errors: [reason], warnings: [] },
+        revision: 0,
+        diffSummary: `Needs your action · ${reason}`,
+        receipt: {
+          status: 'Needs your action',
+          target: app.name,
+          summary: reason,
+          undoScope: 'NOT_APPLICABLE',
+          timestampMs: Date.now()
+        },
+        lockedParams: [],
+        appId: app.id,
+        originalPrompt: cleanPrompt,
+        refinementHistory: [],
+        createdAt: new Date().toISOString(),
+        history: [],
+        summary: `Needs your action · ${reason}`
+      };
     }
 
     const template = deepClone(best.template);
@@ -1928,6 +2057,8 @@
     });
 
     const draft = {
+      supported: true,
+      receiptStatus: 'Previewed',
       tile,
       solshim,
       pillar: pillarInfo,
@@ -2200,19 +2331,72 @@
       };
     }
 
-    // Subtractive paper mat refinement on focus_mask
-    if (nextTile.shim.type === 'focus_mask' && /(paper\s*mat|cover\s*self|hide\s*self)/i.test(lower)) {
-      const mCfg = nextTile.shim.config;
-      mCfg.maskKind = 'paper_mat';
-      mCfg.color = '#FFFFFF';
-      mCfg.opacity = 1.0;
-      if (/self/i.test(lower)) mCfg.maskRegion = 'bottom_right_pip';
-      changes.push('Paper Mat (#FFFFFF)');
+    // Universal executable safety & privacy refinements across ALL shim types
+    if (/\b(dry[-\s]?run|preview\s*only|no\s*auto[-\s]?commit|simulate\s*only)\b/i.test(lower)) {
+      trySet('dryRunOnly', () => {
+        cfg.dryRunOnly = true;
+        cfg.requireStaging = true;
+      }, 'dry-run preview only (ON)');
+    }
+    if (/\b((?:strict\s+)?local[-\s]?only|offline\s*only|no\s*cloud|block\s*cloud|local[-\s]?first)\b/i.test(lower)) {
+      trySet('strictLocalOnly', () => {
+        cfg.strictLocalOnly = true;
+        cfg.allowCloudAi = false;
+        if (shim.type === 'cross_app_pipe' && cfg.saveToMemory !== true) {
+          cfg.saveToMemory = false;
+        }
+        if (typeof window !== 'undefined' && window.SolOSArtifact && typeof window.SolOSArtifact.setPrivacyMode === 'function') {
+          window.SolOSArtifact.setPrivacyMode('local_strict');
+        }
+      }, 'strict local-only (cloud AI blocked)');
+    }
+    const refineRule = parseTeachingRuleFromPrompt(cleanDelta, app.id);
+    if (refineRule) {
+      trySet('teachingRules', () => {
+        cfg.teachingRules = Array.isArray(cfg.teachingRules) ? [...cfg.teachingRules, refineRule] : [refineRule];
+        if (shim.type === 'quick_action') {
+          cfg.actionKind = 'teaching_rule';
+          cfg.teachingRule = refineRule;
+        }
+        if (typeof window !== 'undefined' && window.SolOSArtifact?.TeachingRulesStore?.addTeachingRule) {
+          window.SolOSArtifact.TeachingRulesStore.addTeachingRule(refineRule);
+        }
+      }, `teaching rule: ${refineRule.label}`);
     }
 
+    // Subtractive paper mat refinement on focus_mask (strictly honors lockedParams!)
+    if (nextTile.shim.type === 'focus_mask' && /(paper\s*mat|cover\s*self|hide\s*self)/i.test(lower)) {
+      const mCfg = nextTile.shim.config;
+      trySet('maskKind', () => {
+        mCfg.maskKind = 'paper_mat';
+        mCfg.color = '#FFFFFF';
+      }, 'Paper Mat (#FFFFFF)');
+      trySet('opacity', () => {
+        mCfg.opacity = 1.0;
+      }, 'opacity → 100%');
+      if (/self/i.test(lower)) {
+        trySet('maskRegion', () => {
+          mCfg.maskRegion = 'bottom_right_pip';
+        }, 'region → self-view PiP');
+      }
+    }
+
+    // ZERO silent prose-only "applied note" fallback: return honest Needs your action receipt!
     if (changes.length === 0 && keptLocked.length === 0) {
-      nextTile.description = `${nextTile.description} · Refined: "${cleanDelta}"`;
-      changes.push(`applied note "${cleanDelta.slice(0, 32)}"`);
+      const guidance = 'Not directly supported as a toggle — try Todoist Teaching Rules or adjust parameters directly.';
+      return Object.assign(deepClone(baseDraft), {
+        supported: false,
+        unsupportedDelta: cleanDelta,
+        receiptStatus: 'Needs your action',
+        diffSummary: `Needs your action · ${guidance}`,
+        receipt: {
+          status: 'Needs your action',
+          target: baseDraft.tile.label,
+          summary: `${guidance} ("${cleanDelta.slice(0, 48)}")`,
+          undoScope: 'NOT_APPLICABLE',
+          timestampMs: Date.now()
+        }
+      });
     }
 
     nextTile.subtitle = computeSubtitle(nextTile);
@@ -2232,13 +2416,15 @@
 
     const diffParts = [];
     if (changes.length) diffParts.push(changes.join(' · '));
-    if (keptLocked.length) diffParts.push(`🔒 kept ${keptLocked.join(', ')}`);
+    if (keptLocked.length) diffParts.push(`[LOCKED] kept ${keptLocked.join(', ')}`);
     const diffSummary = `v${nextRev}: ${diffParts.join(' — ')}`;
 
     const prevHistory = Array.isArray(baseDraft.history) ? deepClone(baseDraft.history) : [];
     prevHistory.push(deepClone({ revision: nextRev, tile: nextTile, solshim, liveControls, diffSummary }));
 
     return {
+      supported: true,
+      receiptStatus: 'Applied',
       tile: nextTile,
       solshim,
       pillar: pillarInfo,

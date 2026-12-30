@@ -400,6 +400,15 @@
     function renderAnki(state) {
       const an = state.appData.anki;
       const card = an.cards[an.cardIndex % an.cards.length];
+      const anchorUri = card.docAnchorUri || card.sourceAnchor || '';
+      let sourceBtnLabel = '';
+      if (anchorUri) {
+        const parsed = window.SolOSArtifact?.parseDocAnchor?.(anchorUri);
+        const pageNum = card.sourcePage || parsed?.page || (anchorUri.match(/[?&]page=([^&]+)/)?.[1] || '');
+        sourceBtnLabel = card.anchorLabel || (pageNum ? `↗ Source p.${pageNum}` : '↗ Source');
+      }
+      const frontImg = card.maskedImageUrl || card.imageDataUrl || '';
+      const backImg = card.answerImageDataUrl || card.revealedImageUrl || card.originalImageDataUrl || card.originalImageUrl || '';
       return `
         <div class="sim-app">
           <div class="sim-header">
@@ -411,16 +420,20 @@
           </div>
           <div class="sim-body">
             <div class="sim-anki-card">
-              <div style="display:flex;justify-content:center;gap:6px;align-items:center;">
+              <div style="display:flex;justify-content:center;gap:6px;align-items:center;flex-wrap:wrap;">
                 <span class="sim-eyebrow">FRONT</span>
-                ${card.source || card.citation ? `<span class="sol-pillar-badge" data-pillar="pipe">PIPED · ${esc((card.source || 'CROSS-APP').toUpperCase())}</span>` : ''}
+                ${card.source || card.citation || card.fromPipe ? `<span class="sol-pillar-badge" data-pillar="pipe">${esc((card.source || 'PIPED').toUpperCase())}</span>` : ''}
+                ${anchorUri ? `<button type="button" class="sim-anki-source-btn" data-anki-jump-anchor="${esc(anchorUri)}" title="Jump back via ${esc(anchorUri)}">${esc(sourceBtnLabel)}</button>` : ''}
               </div>
+              ${frontImg ? `<img class="sim-anki-img" src="${esc(frontImg)}" alt="Occluded study diagram" />` : ''}
               <div class="sim-anki-q">${esc(card.front)}</div>
               ${an.flipped ? `
                 <div class="sim-anki-a">
                   <div class="sim-eyebrow" style="margin-bottom:6px;">ANSWER</div>
+                  ${backImg ? `<img class="sim-anki-img" src="${esc(backImg)}" alt="Revealed study diagram" />` : ''}
                   <div>${esc(card.back)}</div>
                   ${card.citation ? `<div style="margin-top:6px;font-family:var(--font-mono);font-size:10px;opacity:0.75;">Source: ${esc(card.citation)}</div>` : ''}
+                  ${anchorUri ? `<div style="margin-top:8px;"><button type="button" class="sim-anki-source-btn is-prominent" data-anki-jump-anchor="${esc(anchorUri)}">${esc(sourceBtnLabel)} · Jump Back</button></div>` : ''}
                 </div>
               ` : `
                 <div>
@@ -443,12 +456,14 @@
 
     function renderWord(state) {
       const w = state.appData.word;
+      const docTitle = w.docTitle || w.documentTitle || 'Document Track Changes';
+      const isOoxml = w.writebackMode === 'ooxml_writeback';
       return `
         <div class="sim-app">
           <div class="sim-header">
             <div>
               <div class="sim-eyebrow">MS Word · Archetype: word_doc_editor</div>
-              <div class="sim-title" style="font-size:15px;">${esc(w.docTitle)}</div>
+              <div class="sim-title" style="font-size:15px;">${esc(docTitle)}</div>
             </div>
             <div style="display:flex;gap:5px;">
               <button class="sim-btn is-primary" data-word-act="redline-lens" style="padding:4px 9px;font-size:10.5px;">Redline Lens</button>
@@ -457,22 +472,28 @@
           </div>
           <div class="sim-body">
             <div class="sol-taint-strip">
-              <span class="sol-taint-pill">TRACK CHANGES ON</span>
-              <span>Raw color redlines look muddy in grayscale — toggle <strong>Redline Lens</strong> for crisp monochrome diffs!</span>
+              <span class="sol-taint-pill">${isOoxml ? 'OOXML WRITEBACK' : 'READ-ONLY PREVIEW'}</span>
+              <span>${isOoxml ? 'OOXML revision writeback enabled.' : 'Local read-only review lens — outgoing .docx is never mutated.'}</span>
             </div>
-            ${w.clauses.map((c) => `
+            ${w.clauses.map((c) => {
+              const delText = c.delText != null ? c.delText : (c.deletedText || '');
+              const insText = c.insText != null ? c.insText : (c.insertedText || '');
+              const num = c.number || c.section || '';
+              return `
               <div class="sim-mail-body" style="display:flex;flex-direction:column;gap:5px;">
                 <div style="display:flex;justify-content:space-between;align-items:center;">
-                  <strong style="font-size:13px;">${esc(c.number)} ${esc(c.heading)}</strong>
-                  <span class="sim-chip">${esc(c.status.toUpperCase())}</span>
+                  <strong style="font-size:13px;">${esc(num)} ${esc(c.heading || '')}</strong>
+                  <span class="sim-chip">${esc((c.status || 'pending').toUpperCase())}</span>
                 </div>
                 <div style="font-size:12.5px;line-height:1.45;">
-                  Buyer shall have <span style="opacity:0.55;text-decoration:line-through;">${esc(c.delText)}</span>
-                  <span style="text-decoration:underline;">${esc(c.insText)}</span> from delivery date.
+                  ${delText ? `<del style="opacity:0.58;text-decoration:line-through;">${esc(delText)}</del>` : ''}
+                  ${delText && insText ? ' → ' : ''}
+                  ${insText ? `<ins style="text-decoration:none;border-bottom:2px double var(--dc-ink-max);font-weight:600;">${esc(insText)}</ins>` : ''}
                 </div>
-                <div class="sim-task-meta">Tracked edit by ${esc(c.author)} · ${esc(c.risk)}</div>
+                <div class="sim-task-meta">Tracked edit by ${esc(c.author || 'Editor')}${c.risk ? ` · ${esc(c.risk)}` : ''}</div>
               </div>
-            `).join('')}
+            `;
+            }).join('')}
             <div class="sim-mail-body" style="background:var(--dc-surface);">
               <div class="sim-eyebrow" style="margin-bottom:5px;">MARGIN COMMENTS (${w.comments.length})</div>
               ${w.comments.map((cm) => `
@@ -493,7 +514,10 @@
               <div class="sim-eyebrow">${esc(pdf.readerName)} · Archetype: pdf_textbook_reader</div>
               <div class="sim-title" style="font-size:15px;">${esc(pdf.bookTitle)}</div>
             </div>
-            <button class="sim-btn is-primary" data-pdf-act="pipe-anki" style="padding:4px 9px;font-size:10.5px;">Crop Eq → Anki</button>
+            <div style="display:flex;gap:5px;">
+              <button class="sim-btn is-primary" data-pdf-act="occlude-diagram" style="padding:4px 9px;font-size:10.5px;">Occlude → Anki</button>
+              <button class="sim-btn" data-pdf-act="pipe-anki" style="padding:4px 8px;font-size:10.5px;">Cloze</button>
+            </div>
           </div>
           <div class="sim-body" style="font-family:var(--font-editorial);">
             <div style="font-family:var(--font-display);font-size:16px;font-weight:600;">${esc(pdf.section)}</div>
@@ -686,6 +710,25 @@
           api.updateAppData('anki', (an) => { an.flipped = true; });
         });
       }
+      viewportEl.querySelectorAll('[data-anki-jump-anchor]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const uri = btn.getAttribute('data-anki-jump-anchor');
+          if (!uri) return;
+          if (window.SolOSArtifact && typeof window.SolOSArtifact.jumpToAnchor === 'function') {
+            window.SolOSArtifact.jumpToAnchor(uri, api);
+          } else {
+            const appMatch = uri.match(/[?&]app=([^&]+)/);
+            const pageMatch = uri.match(/[?&]page=([^&]+)/);
+            const targetApp = appMatch ? decodeURIComponent(appMatch[1]) : 'pdf_textbook';
+            const pageNum = pageMatch ? parseInt(decodeURIComponent(pageMatch[1]), 10) : null;
+            if (pageNum && (targetApp === 'pdf_textbook' || targetApp === 'kindle')) {
+              api.updateAppData(targetApp, (d) => { d.page = pageNum; });
+            }
+            api.setActiveApp(targetApp, { closeShade: true });
+            api.showToast(`Applied · Jumped back via ${uri.slice(0, 48)}`, 'Applied');
+          }
+        });
+      });
       viewportEl.querySelectorAll('[data-anki-rate]').forEach((btn) => {
         btn.addEventListener('click', () => {
           api.updateAppData('anki', (an) => {
@@ -710,7 +753,13 @@
       viewportEl.querySelectorAll('[data-pdf-act]').forEach((btn) => {
         btn.addEventListener('click', () => {
           const act = btn.getAttribute('data-pdf-act');
-          if (act === 'pipe-anki') {
+          if (act === 'occlude-diagram') {
+            if (window.SolOSImageOcclusion && typeof window.SolOSImageOcclusion.open === 'function') {
+              window.SolOSImageOcclusion.open(api);
+            } else {
+              api.triggerTile('pdf_equation_pipe_anki', 'pdf_textbook');
+            }
+          } else if (act === 'pipe-anki') {
             api.triggerTile('pdf_equation_pipe_anki', 'pdf_textbook');
           } else {
             api.updateAppData('pdf_textbook', (pdf) => {

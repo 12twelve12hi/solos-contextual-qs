@@ -22,6 +22,7 @@ public final class ContextualSlotContract {
     public static final Uri URI_ACTIVE_SHIMS = Uri.withAppendedPath(CONTENT_URI, "active_shims");
     public static final Uri URI_CATALOG = Uri.withAppendedPath(CONTENT_URI, "catalog");
     public static final Uri URI_MEMORY_VAULT = Uri.withAppendedPath(CONTENT_URI, "memory_vault");
+    public static final Uri URI_PRIVACY_MODE = Uri.withAppendedPath(CONTENT_URI, "privacy_mode");
 
     // ContentProvider.call() method names
     public static final String METHOD_GET_ACTIVE_SLOTS = "GET_ACTIVE_SLOTS";
@@ -42,6 +43,11 @@ public final class ContextualSlotContract {
     public static final String METHOD_EVAL_VIEW_TRANSFORM = "EVAL_VIEW_TRANSFORM";
     public static final String METHOD_RUN_MICRO_APPLET = "RUN_MICRO_APPLET";
     public static final String METHOD_QUERY_MEMORY_VAULT = "QUERY_MEMORY_VAULT";
+
+    // V3 Astra Council Narrow Capability Broker IPC methods
+    public static final String METHOD_SET_PRIVACY_MODE = "SET_PRIVACY_MODE";
+    public static final String METHOD_GET_PRIVACY_MODE = "GET_PRIVACY_MODE";
+    public static final String METHOD_RESOLVE_DOC_ANCHOR = "RESOLVE_DOC_ANCHOR";
 
     // Request Bundle extras
     public static final String EXTRA_PACKAGE = "package";
@@ -75,6 +81,14 @@ public final class ContextualSlotContract {
     public static final String EXTRA_VOICE_TRANSCRIPT = "voice_transcript";
     public static final String EXTRA_USER_CONFIRMED = "user_confirmed";
 
+    // V3 Astra Council Request extras
+    public static final String EXTRA_PRIVACY_MODE = "privacy_mode";
+    public static final String EXTRA_DOC_ANCHOR_URI = "doc_anchor_uri";
+    public static final String EXTRA_STAGED_ARTIFACT_JSON = "staged_artifact_json";
+    public static final String EXTRA_ARTIFACT_ID = "artifact_id";
+    public static final String EXTRA_STAGE_ID = "stage_id";
+    public static final String EXTRA_STAGED_PAYLOAD_JSON = "staged_payload_json";
+
     // Response Bundle keys
     public static final String RESULT_OK = "ok";
     public static final String RESULT_ERROR = "error";
@@ -100,6 +114,17 @@ public final class ContextualSlotContract {
     public static final String RESULT_APPLET_STATE_JSON = "applet_state_json";
     public static final String RESULT_MEMORY_JSON = "memory_json";
     public static final String RESULT_TAINT_DECISION_JSON = "taint_decision_json";
+
+    // V3 Astra Council Response keys
+    public static final String RESULT_PRIVACY_MODE_JSON = "privacy_mode_json";
+    public static final String RESULT_DOC_ANCHOR_JSON = "doc_anchor_json";
+    public static final String RESULT_RECEIPT_JSON = "receipt_json";
+    public static final String RESULT_OP_STATUS = "op_status";
+
+    // Explicit async operation statuses (replacing silent { ok: true, is_active: false })
+    public static final String OP_STATUS_COMPLETED = "completed";
+    public static final String OP_STATUS_QUEUED_ASYNC = "queued_async";
+    public static final String OP_STATUS_TIMED_OUT = "timed_out";
 
     // Broadcast Intent actions
     public static final String ACTION_ACTIVE_APP_CHANGED =

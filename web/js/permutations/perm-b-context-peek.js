@@ -1,15 +1,18 @@
 /**
- * Permutation B — Zero-Swipe Calm Switchboard (Wave 2 Flagship Upgrade)
+ * Permutation B — Zero-Swipe Calm Switchboard (Astra V3 Flagship UX)
  * Sol:OS Contextual Quick Settings Interactive PWA (Daylight DC1 LivePaper 60-120Hz)
  *
- * Incorporates Carbon Advisor #1 + Product Think Tank's flagship calm-ergonomics thesis:
- * - Evicts Page-0 app launchers and horizontal swiping completely (0 swipe tax, 0% ejection hazard!).
- * - Left 2x3 Calm Switchboard opens immediately to the Active App's top 5 contextual switches +
- *   1 quiet dashed "+ Craft" vellum slot with generous breathing room.
- * - Tapping "+ Craft" or "Tune" opens the Live-Glass Vellum Customizer/AI Forge (auto-retracting
- *   the shade via `api.setShadePeek('modal')` so Rachel's Zoom call / Todoist stays visible live).
- * - Scrubbing Light, Warmth, or Light Ring thickness activates 120Hz Live-Peek (`setShadePeek('scrub')`).
- * - Right 2x3 System Settings remain completely anchored.
+ * Astra Council V3 Upgrades:
+ * - Zero-swipe calm 2x3 Switchboard: shows active app's primary tools + explicit "+ Sculpt on Glass"
+ *   tile; ZERO Slot-6 vanish bug (if a tool is ever pinned to slot 5/6, all 6 slots render visibly
+ *   with a full-width "+ Sculpt on Glass" bar so NO pinned tool can ever disappear!).
+ * - Live Privacy Stance Pill right in the QS header (`Local-First` <-> `Cloud AI`), synced 1:1 with
+ *   `window.SolOSArtifact` so the user always sees and controls on-device vs. consented cloud AI.
+ * - Tapping "+ Sculpt on Glass" opens directly in docked Live-Glass Vellum Sculpt Mode
+ *   (`api.setShadePeek('modal')`) keeping 80%+ of the live app visible above the slim Sculpt Bar.
+ * - Preserves silky 120Hz `beginLivePeekScrub()` (220ms post-release breathing room) for Light,
+ *   Warmth, and Light Ring width, plus 1-tap `N Live · Clear` panic reset.
+ * - Strict 8-bit monochrome grayscale (`--os-0`..`--os-1000`), zero EPD hacks, zero color emojis.
  */
 (function () {
   if (!window.SolOSProto) {
@@ -26,13 +29,75 @@
   }
 
   let rootEl = null;
+  let mountEl = null;
   let activeApi = null;
   let eventsAbort = null;
+  let unsubPrivacy = null;
   let isSliderDragging = false;
   let scrubReleaseTimer = null;
   let suppressClickUntil = 0;
   let longPressTimer = null;
   let longPressEl = null;
+  let fallbackPrivacyMode = 'local_strict';
+
+  function getPrivacyMode() {
+    if (window.SolOSArtifact && typeof window.SolOSArtifact.getPrivacyMode === 'function') {
+      return window.SolOSArtifact.getPrivacyMode();
+    }
+    return fallbackPrivacyMode;
+  }
+
+  function togglePrivacyMode(api) {
+    let next;
+    if (window.SolOSArtifact && typeof window.SolOSArtifact.togglePrivacyMode === 'function') {
+      next = window.SolOSArtifact.togglePrivacyMode();
+    } else {
+      fallbackPrivacyMode = fallbackPrivacyMode === 'cloud_consent' ? 'local_strict' : 'cloud_consent';
+      next = fallbackPrivacyMode;
+    }
+    if (api && typeof api.showToast === 'function') {
+      api.showToast(
+        next === 'cloud_consent'
+          ? 'Cloud AI enabled · Per-action consent required'
+          : 'Local-First Strict · On-device only (cloud AI blocked)'
+      );
+    }
+    const host = mountEl || (rootEl && rootEl.parentElement);
+    if (host && activeApi) {
+      buildFullDom(host, activeApi);
+    }
+    return next;
+  }
+
+  /**
+   * Computes visible Switchboard slots for Perm B with an ironclad guarantee:
+   * ZERO newly created or user-pinned tools can ever vanish!
+   * - Default calm layout: 5 primary tools (slots 0..4) + explicit "+ Sculpt on Glass" tile = 2x3 grid.
+   * - If slot index 5 holds an AI/custom tool OR an explicit user override, renders all 6 slots visibly
+   *   plus a sleek full-width "+ Sculpt on Glass" strip so slot 6 is NEVER clipped away.
+   */
+  function resolveSwitchboardSlots(api, activeAppId) {
+    const allSlots = api.getContextualSlots(activeAppId) || [];
+    const state = api.getState ? api.getState() : {};
+    const appDef = state.catalog && state.catalog.apps ? state.catalog.apps[activeAppId] : null;
+    const overrides = state.slotOverrides ? state.slotOverrides[activeAppId] : null;
+    const defaultSlot5Id = appDef && Array.isArray(appDef.defaults) && appDef.defaults[5]
+      ? appDef.defaults[5].id
+      : null;
+
+    const slot5 = allSlots[5] || null;
+    const hasPinnedSlot5 = Boolean(
+      slot5 && (
+        slot5.source === 'ai' ||
+        (Array.isArray(overrides) && overrides[5] && overrides[5] !== defaultSlot5Id)
+      )
+    );
+
+    if (hasPinnedSlot5) {
+      return { slots: allSlots.slice(0, 6), fullWidthSculpt: true };
+    }
+    return { slots: allSlots.slice(0, 5), fullWidthSculpt: false };
+  }
 
   function clearLongPress() {
     if (longPressTimer) {
@@ -100,30 +165,17 @@
     }, 220);
   }
 
-  function resolvePillarTag(api, tile) {
-    if (api && typeof api.getActivePillarTag === 'function' && tile) {
-      const r = api.getActivePillarTag(tile);
-      if (r && r.tag) return r;
-    }
-    const raw = (tile && (tile.pillar || tile.shim?.pillar || '')).toLowerCase();
-    const t = tile && tile.shim ? tile.shim.type : '';
-    if (raw === 'input' || ['voice_commander', 'ink_checklist_modal', 'spatial_lasso'].includes(t)) return { pillar: 'input', tag: 'INPUT' };
-    if (raw === 'view' || ['view_transform', 'focus_mask'].includes(t)) return { pillar: 'view', tag: 'VIEW' };
-    if (raw === 'applet' || ['micro_applet', 'floating_drawer'].includes(t)) return { pillar: 'applet', tag: 'APPLET' };
-    if (raw === 'pipe' || t === 'cross_app_pipe') return { pillar: 'pipe', tag: 'PIPE' };
-    return { pillar: 'optic', tag: 'OPTIC' };
-  }
-
   function renderSwitchboardTile(tile, slotIdx, api, activeAppId) {
     const isRing = tile.shim && tile.shim.type === 'light_ring';
     const isActive = Boolean(tile.isActive);
     const sub = tile.liveSubtitle || tile.subtitle || '';
     const dp = (tile.shim && tile.shim.config && tile.shim.config.thicknessDp) || 36;
-    const pTag = resolvePillarTag(api, tile);
+    const isCustom = tile.source === 'ai';
     const cls = [
       'pabc-tile',
       isActive ? 'is-active' : '',
-      tile.featured ? 'is-featured' : ''
+      tile.featured ? 'is-featured' : '',
+      isCustom ? 'is-custom-pinned' : ''
     ]
       .filter(Boolean)
       .join(' ');
@@ -151,7 +203,7 @@
           <span class="pabc-tile-icon">${api.icon(tile.icon, 19)}</span>
           <span class="pabc-tile-actions">
             ${isActive ? '<span class="pabc-live-dot" title="Active"></span>' : ''}
-            <span class="sol-pillar-badge" data-pillar="${esc(pTag.pillar)}">${esc(pTag.tag)}</span>
+            ${isCustom ? '<span class="perm-b-custom-tag">Yours</span>' : ''}
             <button type="button" class="pabc-tile-edit" data-action="tune-slot" data-slot-index="${slotIdx}" data-tile-id="${esc(tile.id)}" data-no-drag="1" title="Tune or swap tool" aria-label="Tune or swap ${esc(tile.label)}">
               ${api.icon('sliders', 14)}
             </button>
@@ -167,28 +219,49 @@
 
   function renderCalmSwitchboardGrid(api, activeApp) {
     const activeAppId = activeApp ? activeApp.id : api.getState().activeAppId;
-    const appName = activeApp ? activeApp.name : 'App';
-    // Top 5 active-app contextual switches + 1 quiet dashed "+ Craft" vellum slot
-    const slots = api.getContextualSlots(activeAppId).slice(0, 5);
-    const customCount = api.getCustomShims(activeAppId).length;
+    const { slots, fullWidthSculpt } = resolveSwitchboardSlots(api, activeAppId);
+    const customShims = typeof api.getCustomShims === 'function' ? api.getCustomShims(activeAppId) : [];
+    const customCount = customShims.length;
+
     const tilesHtml = slots
       .map((tile, idx) => renderSwitchboardTile(tile, idx, api, activeAppId))
       .join('');
 
-    const craftSlot = `
-      <button type="button" class="pabc-tile perm-b-craft-tile" data-action="open-craft" data-app-id="${esc(activeAppId)}" title="Open Live-Glass Vellum AI Forge">
+    if (fullWidthSculpt) {
+      const sculptStrip = `
+        <button type="button"
+                class="pabc-tile perm-b-craft-tile perm-b-sculpt-full"
+                data-action="open-craft"
+                data-app-id="${esc(activeAppId)}"
+                title="Open docked Live-Glass Vellum Sculpt Bar over your live app">
+          <span class="perm-b-sculpt-full-left">
+            <span class="pabc-tile-icon">${api.icon('stylus', 17)}</span>
+            <span class="pabc-tile-label">+ Sculpt on Glass</span>
+          </span>
+          <span class="pabc-tile-sub">${customCount > 0 ? `${customCount} yours · ` : ''}Ask · Draw · Compare</span>
+        </button>
+      `;
+      return `${tilesHtml}${sculptStrip}`;
+    }
+
+    const sculptTile = `
+      <button type="button"
+              class="pabc-tile perm-b-craft-tile"
+              data-action="open-craft"
+              data-app-id="${esc(activeAppId)}"
+              title="Open docked Live-Glass Vellum Sculpt Bar over your live app">
         <div class="pabc-tile-top">
-          <span class="pabc-tile-icon">${api.icon('sparkles', 19)}</span>
-          <span class="pabc-hero-tag">+ Craft</span>
+          <span class="pabc-tile-icon">${api.icon('stylus', 19)}</span>
+          <span class="pabc-hero-tag">+ Sculpt</span>
         </div>
         <div class="pabc-tile-text">
-          <span class="pabc-tile-label">Craft / AI</span>
-          <span class="pabc-tile-sub">${customCount > 0 ? `${customCount} custom · ` : ''}Vellum Forge</span>
+          <span class="pabc-tile-label">+ Sculpt on Glass</span>
+          <span class="pabc-tile-sub">${customCount > 0 ? `${customCount} yours · ` : ''}Live over app</span>
         </div>
       </button>
     `;
 
-    return `${tilesHtml}${craftSlot}`;
+    return `${tilesHtml}${sculptTile}`;
   }
 
   function renderSystemGrid(api) {
@@ -270,7 +343,7 @@
   function bindEvents(container, api, signal) {
     const opts = signal ? { signal } : undefined;
 
-    // Long-press on any switchboard tile opens Vellum Customizer cleanly
+    // Long-press on any switchboard tile opens Slot Swap cleanly
     container.addEventListener('pointerdown', (e) => {
       if (e.target.matches('[data-slider]')) {
         beginLivePeekScrub(e.target, api);
@@ -288,7 +361,7 @@
           suppressClickUntil = Date.now() + 450;
           clearLongPress();
           if (typeof api.setShadePeek === 'function') api.setShadePeek('modal');
-          api.openCustomizer(appId, slotIdx, { tab: 'swap' });
+          api.openCustomizer(appId, slotIdx, { tab: 'swap', expanded: true, fromPerm: 'b' });
         }, 420);
       }
     }, opts);
@@ -314,6 +387,8 @@
 
       if (action === 'close-shade') {
         api.setShadeOpen(false);
+      } else if (action === 'toggle-privacy-mode') {
+        togglePrivacyMode(api);
       } else if (action === 'cycle-app') {
         const apps = api.getAppsList();
         const cur = api.getState().activeAppId;
@@ -338,20 +413,32 @@
         const slotIdx = Number(btn.getAttribute('data-slot-index'));
         const tileId = btn.getAttribute('data-tile-id');
         const tile = api.getTileById(tileId);
-        const tab = tile && (tile.isActive || tile.shim?.type === 'light_ring') ? 'tune' : 'swap';
+        const isLiveTune = Boolean(tile && (tile.isActive || tile.shim?.type === 'light_ring'));
         if (typeof api.setShadePeek === 'function') api.setShadePeek('modal');
-        api.openCustomizer(api.getState().activeAppId, slotIdx, { tab, tileId });
+        api.openCustomizer(api.getState().activeAppId, slotIdx, {
+          tab: isLiveTune ? 'tune' : 'swap',
+          tileId,
+          peek: isLiveTune,
+          expanded: !isLiveTune,
+          fromPerm: 'b'
+        });
       } else if (action === 'open-live-tune') {
         const tileId = btn.getAttribute('data-tile-id');
         if (typeof api.setShadePeek === 'function') api.setShadePeek('modal');
-        api.openCustomizer(api.getState().activeAppId, 0, { tab: 'tune', tileId });
+        api.openCustomizer(api.getState().activeAppId, 0, { tab: 'tune', tileId, peek: true, fromPerm: 'b' });
       } else if (action === 'open-craft') {
+        // Immediately open docked Live-Glass Vellum Sculpt Mode (app stays 80%+ visible!)
         const appId = btn.getAttribute('data-app-id') || api.getState().activeAppId;
         if (typeof api.setShadePeek === 'function') api.setShadePeek('modal');
-        api.openCustomizer(appId, null, { tab: 'ai' });
+        api.openCustomizer(appId, null, {
+          tab: 'ai',
+          peek: true,
+          liveSculpt: true,
+          fromPerm: 'b'
+        });
       } else if (action === 'open-swap') {
         if (typeof api.setShadePeek === 'function') api.setShadePeek('modal');
-        api.openCustomizer(api.getState().activeAppId, 0, { tab: 'swap' });
+        api.openCustomizer(api.getState().activeAppId, 0, { tab: 'swap', expanded: true, fromPerm: 'b' });
       } else if (action === 'trigger-tile') {
         const tileId = btn.getAttribute('data-tile-id');
         const appId = btn.getAttribute('data-app-id') || api.getState().activeAppId;
@@ -404,6 +491,8 @@
     const bPct = Math.round(state.brightness * 100);
     const wPct = Math.round(state.warmth * 100);
     const activeShimsCount = api.getActiveShimsForApp(state.activeAppId).length;
+    const privacyMode = getPrivacyMode();
+    const isCloud = privacyMode === 'cloud_consent';
 
     container.innerHTML = `
       <section class="pabc-shade perm-b-shade" aria-label="Sol:OS Quick Settings — Zero-Swipe Calm Switchboard">
@@ -413,6 +502,15 @@
             <span class="pabc-date">${esc(api.formatDate())}</span>
           </div>
           <div class="pabc-header-right">
+            <button type="button"
+                    class="perm-b-privacy-pill ${isCloud ? 'is-cloud' : 'is-local'}"
+                    data-action="toggle-privacy-mode"
+                    data-privacy-mode="${esc(privacyMode)}"
+                    aria-pressed="${isCloud ? 'true' : 'false'}"
+                    title="${isCloud ? 'Cloud AI (Per-Action Consent) active — tap to switch to Local-First Strict' : 'Local-First Strict (On-Device) — tap to enable Cloud AI with per-action consent'}">
+              ${api.icon(isCloud ? 'shield' : 'lock', 12)}
+              <span>${isCloud ? 'Cloud AI' : 'Local-First'}</span>
+            </button>
             <button type="button" class="pabc-app-pill" data-action="cycle-app" title="Switch simulated foreground app">
               ${api.icon(activeApp ? activeApp.icon : 'sparkles', 13)}
               <span>${esc(appName)}</span>
@@ -420,7 +518,6 @@
             </button>
             <span class="pabc-battery" title="Battery: plenty · 86%">
               ${api.icon('battery', 15)}
-              <span>plenty ·</span>
               <span class="pabc-battery-pct">86%</span>
             </span>
             <button type="button" class="pabc-icon-btn" data-action="close-shade" title="Close Quick Settings" aria-label="Close Quick Settings">
@@ -459,14 +556,16 @@
         <div class="pabc-split" data-scrub-group="split">
           <div class="pabc-pane">
             <div class="pabc-pane-head">
-              <span class="pabc-eyebrow"><strong>${esc(appName)}</strong> · Switchboard</span>
+              <span class="pabc-eyebrow"><strong>${esc(appName)}</strong></span>
               ${
                 activeShimsCount > 0
                   ? `<button type="button" class="perm-b-status-pill has-active" data-action="clear-app-shims" title="Clear all active tools for ${esc(appName)}">
                        <span class="pabc-live-dot"></span>
                        <span>${activeShimsCount} Live · Clear</span>
                      </button>`
-                  : `<span class="pabc-anchored-tag">Zero-Swipe</span>`
+                  : `<button type="button" class="perm-b-status-pill" data-action="open-swap" title="Swap switchboard slots">
+                       <span>Swap</span>
+                     </button>`
               }
             </div>
 
@@ -489,29 +588,39 @@
         </div>
 
         <div data-tuning-host data-scrub-group="tuning">${renderActiveTuningStrip(api)}</div>
-
-        <footer class="pabc-footer">
-          <button type="button" class="pabc-pill-btn" data-action="open-swap">
-            ${api.icon('swap', 12)}
-            <span>Swap Tools</span>
-          </button>
-          <span class="pabc-footer-hint">Zero-swipe · No app launchers · Live-Glass Vellum Craft</span>
-        </footer>
       </section>
     `;
 
+    mountEl = container;
     rootEl = container.firstElementChild;
   }
+
+  window.SolOSPermB = {
+    resolveSwitchboardSlots,
+    getPrivacyMode
+  };
 
   window.SolOSProto.registerPermutation('b', {
     name: 'Zero-Swipe Calm Switchboard',
     shortName: 'B · Calm Switch',
-    tagline: 'Zero-swipe active-app switchboard + Live-Glass Vellum Craft (zero ejection hazard)',
+    tagline: 'Zero-swipe active-app switchboard · Live-Glass Sculpt · Toggleable Privacy Stance',
 
     render(container, api) {
       activeApi = api;
       if (eventsAbort) eventsAbort.abort();
       eventsAbort = new AbortController();
+      if (unsubPrivacy) {
+        unsubPrivacy();
+        unsubPrivacy = null;
+      }
+      if (window.SolOSArtifact && typeof window.SolOSArtifact.subscribePrivacy === 'function') {
+        unsubPrivacy = window.SolOSArtifact.subscribePrivacy(() => {
+          const host = mountEl || (rootEl && rootEl.parentElement);
+          if (host && activeApi && !isSliderDragging) {
+            buildFullDom(host, activeApi);
+          }
+        });
+      }
       bindEvents(container, api, eventsAbort.signal);
       buildFullDom(container, api);
     },
@@ -543,6 +652,10 @@
         eventsAbort.abort();
         eventsAbort = null;
       }
+      if (unsubPrivacy) {
+        unsubPrivacy();
+        unsubPrivacy = null;
+      }
       if (scrubReleaseTimer) {
         clearTimeout(scrubReleaseTimer);
         scrubReleaseTimer = null;
@@ -552,6 +665,7 @@
       }
       clearLongPress();
       rootEl = null;
+      mountEl = null;
     }
   });
 })();

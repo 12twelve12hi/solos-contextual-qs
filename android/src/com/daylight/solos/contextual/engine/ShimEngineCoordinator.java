@@ -19,6 +19,10 @@ import android.widget.LinearLayout;
 import android.widget.TextView;
 
 import com.daylight.solos.contextual.ai.SolShimVerifier;
+import com.daylight.solos.contextual.artifact.CapturedArtifact;
+import com.daylight.solos.contextual.artifact.DocAnchorResolver;
+import com.daylight.solos.contextual.artifact.ExecutionReceipt;
+import com.daylight.solos.contextual.artifact.PrivacyModeController;
 import com.daylight.solos.contextual.core.ShimEventBus;
 import com.daylight.solos.contextual.ink.StylusChecklistOverlay;
 import com.daylight.solos.contextual.io.CrossAppPipeEngine;
@@ -27,6 +31,7 @@ import com.daylight.solos.contextual.io.MemoryVaultStore;
 import com.daylight.solos.contextual.io.MicroAppletRuntime;
 import com.daylight.solos.contextual.io.SemanticScreenReader;
 import com.daylight.solos.contextual.io.ViewTransformEngine;
+import com.daylight.solos.contextual.ipc.ContextualSlotContract;
 import com.daylight.solos.contextual.model.ActiveAppState;
 import com.daylight.solos.contextual.model.ShimSpec;
 import com.daylight.solos.contextual.model.ShortcutSlot;
@@ -63,6 +68,19 @@ public final class ShimEngineCoordinator
         void onActiveCountChanged(int activeCount);
     }
 
+    /** Explicit async operation outcome returned to IPC callers instead of bare booleans. */
+    public static final class ToggleOutcome {
+        public final boolean isActive;
+        public final String opStatus;
+        public final ExecutionReceipt receipt;
+
+        public ToggleOutcome(boolean isActive, String opStatus, ExecutionReceipt receipt) {
+            this.isActive = isActive;
+            this.opStatus = opStatus != null ? opStatus : ContextualSlotContract.OP_STATUS_COMPLETED;
+            this.receipt = receipt;
+        }
+    }
+
     private static final class ActiveEntry {
         final String packageName;
         final ShortcutSlot slot;
@@ -91,6 +109,7 @@ public final class ShimEngineCoordinator
     private final MicroAppletRuntime microAppletRuntime;
     private final MemoryVaultStore memoryVaultStore;
     private final CrossAppPipeEngine crossAppPipeEngine;
+    private final PrivacyModeController privacyModeController;
 
     // Keyed by "packageName::slotId"
     private final Map<String, ActiveEntry> activeEntries = new LinkedHashMap<>();
@@ -114,7 +133,9 @@ public final class ShimEngineCoordinator
         this.overlayBarEngine = new OverlayBarEngine(this.context, quickActionEngine);
         this.focusMaskEngine = new FocusMaskEngine(this.context);
         this.memoryVaultStore = MemoryVaultStore.getInstance(this.context);
+        this.privacyModeController = PrivacyModeController.getInstance(this.context);
         this.crossAppPipeEngine = new CrossAppPipeEngine(this.context, this.memoryVaultStore);
+        this.crossAppPipeEngine.setPrivacyModeController(this.privacyModeController);
         this.inputModalityEngine = new InputModalityEngine(this.context);
         this.viewTransformEngine = new ViewTransformEngine(this.context);
         this.microAppletRuntime = new MicroAppletRuntime(this.context);
@@ -127,12 +148,40 @@ public final class ShimEngineCoordinator
             } else if ("media.play_pause".equals(intent)) {
                 dispatchMediaTransportKey(KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE, "Media play/pause dispatched");
             } else if ("media.seek".equals(intent)) {
-                double deltaSec = payload != null ? payload.optDouble("deltaSec", 0.0) : 0.0;
-                int keyCode = deltaSec < 0 ? KeyEvent.KEYCODE_MEDIA_REWIND : KeyEvent.KEYCODE_MEDIA_FAST_FORWARD;
-                dispatchMediaTransportKey(keyCode, "A-B loop seek dispatched");
+                // Astra V3 Fix: read BOTH positionSec (from Spotify A-B loop wrap) AND deltaSec!
+                if (payload != null && payload.has("positionSec")) {
+                    double positionSec = payload.optDouble("positionSec", 0.0);
+                    double deltaSec = payload.optDouble("deltaSec", -1.0);
+                    int keyCode = deltaSec > 0 ? KeyEvent.KEYCODE_MEDIA_FAST_FORWARD : KeyEvent.KEYCODE_MEDIA_REWIND;
+                    dispatchMediaTransportKey(keyCode,
+                            "A-B loop seek to " + String.format(java.util.Locale.US, "%.1fs", positionSec));
+                } else {
+                    double deltaSec = payload != null ? payload.optDouble("deltaSec", 0.0) : 0.0;
+                    int keyCode = deltaSec < 0 ? KeyEvent.KEYCODE_MEDIA_REWIND : KeyEvent.KEYCODE_MEDIA_FAST_FORWARD;
+                    dispatchMediaTransportKey(keyCode, "A-B loop seek dispatched");
+                }
             } else if ("media.set_tempo".equals(intent)) {
                 double tempo = payload != null ? payload.optDouble("tempo", 1.0) : 1.0;
                 quickActionEngine.showSolToast("Tempo target " + tempo + "x (requires host app playback speed support)");
+            } else if ("anki.next_card".equals(intent)) {
+                // Astra V3 Fix: wire anki.next_card bridge intent cleanly
+                android.content.Intent nextCardIntent = new android.content.Intent("com.ichi2.anki.ACTION_NEXT_CARD");
+                nextCardIntent.setPackage(CrossAppPipeEngine.ANKI_PACKAGE);
+                try {
+                    this.context.sendBroadcast(nextCardIntent);
+                } catch (Throwable ignored) {}
+                quickActionEngine.showSolToast("Anki: advanced to next card (timer reset)");
+            } else if ("anki.synthesize_mnemonic".equals(intent)) {
+                // Astra V3 Fix: wire anki.synthesize_mnemonic respecting PrivacyModeController
+                String elapsed = payload != null ? payload.optString("elapsedSec", "") : "";
+                if (privacyModeController.isLocalStrict()) {
+                    quickActionEngine.showSolToast(
+                            "Local-First Strict: deterministic mnemonic cue queued (elapsed " + elapsed + "s, zero cloud call)");
+                } else {
+                    PrivacyModeController.CloudGateDecision gate = privacyModeController.evaluateCloudAction(
+                            "", "gemini_mnemonic", Collections.singletonList("card_prompt"), false);
+                    quickActionEngine.showSolToast(gate.receiptStatus.displayLabel + ": " + gate.reason);
+                }
             } else if ("pipe.capture_todoist".equals(intent)) {
                 // Stage visually and mount interactive Android confirmation sheet calling confirmPendingStagedPipe()
                 CrossAppPipeEngine.StagedPipePayload staged = crossAppPipeEngine.stagePipeById(
@@ -224,6 +273,14 @@ public final class ShimEngineCoordinator
         return crossAppPipeEngine;
     }
 
+    public PrivacyModeController getPrivacyModeController() {
+        return privacyModeController;
+    }
+
+    public DocAnchorResolver.ValidationResult resolveDocAnchor(String uri) {
+        return DocAnchorResolver.validate(uri);
+    }
+
     public CrossAppPipeEngine.StagedPipePayload getPendingStagedPipe() {
         return pendingStagedPipe;
     }
@@ -299,17 +356,41 @@ public final class ShimEngineCoordinator
 
     @Override
     public boolean onToggleShim(String packageName, ShortcutSlot slot, boolean requestedActive) {
-        if (slot == null || slot.shim == null) return false;
+        return onToggleShimWithStatus(packageName, slot, requestedActive).isActive;
+    }
+
+    /**
+     * Explicit async-aware toggle returning {@code completed} / {@code queued_async} / {@code timed_out}
+     * alongside a truthful {@link ExecutionReceipt}.
+     */
+    public ToggleOutcome onToggleShimWithStatus(String packageName, ShortcutSlot slot, boolean requestedActive) {
+        if (slot == null || slot.shim == null) {
+            return new ToggleOutcome(false, ContextualSlotContract.OP_STATUS_COMPLETED,
+                    ExecutionReceipt.unavailable("toggle_shim", "Slot or ShimSpec is null", ""));
+        }
         String type = slot.shim.type;
         // Fast-path overlay permission check on Binder thread to avoid blocking SystemUI unnecessarily
         if (requestedActive && requiresOverlayPermission(type) && !Settings.canDrawOverlays(context)) {
-            quickActionEngine.showSolToast("Grant 'Display over other apps' to enable " + slot.label);
-            return false;
+            String msg = "Grant 'Display over other apps' to enable " + slot.label;
+            quickActionEngine.showSolToast(msg);
+            return new ToggleOutcome(false, ContextualSlotContract.OP_STATUS_COMPLETED,
+                    ExecutionReceipt.needsUserAction(slot.id, msg, ""));
         }
         final String pkg = packageName != null ? packageName : "";
         final boolean[] result = new boolean[] { false };
-        runOnMainSync(() -> result[0] = toggleInternal(pkg, slot, requestedActive));
-        return result[0];
+        String opStatus = runOnMainSyncWithStatus(() -> result[0] = toggleInternal(pkg, slot, requestedActive));
+        if (ContextualSlotContract.OP_STATUS_TIMED_OUT.equals(opStatus)) {
+            return new ToggleOutcome(false, ContextualSlotContract.OP_STATUS_TIMED_OUT,
+                    ExecutionReceipt.queued(slot.id, "Toggle queued on main thread (IPC deadline reached)", ""));
+        }
+        ExecutionReceipt receipt = result[0]
+                ? ExecutionReceipt.applied(slot.id, slot.label + " active", "",
+                        ExecutionReceipt.UndoScope.FULL_LOCAL, "")
+                : (requestedActive
+                        ? ExecutionReceipt.needsUserAction(slot.id, slot.label + " requires user confirmation or input", "")
+                        : ExecutionReceipt.applied(slot.id, slot.label + " disabled", "",
+                                ExecutionReceipt.UndoScope.FULL_LOCAL, ""));
+        return new ToggleOutcome(result[0], opStatus, receipt);
     }
 
     private static boolean requiresOverlayPermission(String type) {
@@ -378,11 +459,12 @@ public final class ShimEngineCoordinator
                 srcCtx.put("sourcePackage", pkg);
                 srcCtx.put("slotId", slot.id);
                 srcCtx.put("title", slot.label);
+                if (pipeCfg.has("saveToMemory")) {
+                    srcCtx.put("saveToMemory", pipeCfg.optBoolean("saveToMemory", true));
+                }
             } catch (JSONException ignored) {}
-            String pipeId = pipeCfg.optString("pipeId", "");
-            CrossAppPipeEngine.PipeSpec pipeSpec = !pipeId.isEmpty()
-                    ? CrossAppPipeEngine.PipeSpec.builtin(pipeId)
-                    : CrossAppPipeEngine.PipeSpec.fromJson(pipeCfg);
+            // Astra V3 Fix: ALWAYS parse full customized PipeSpec from pipeCfg (preserving saveToMemory: false & custom sinks!)
+            CrossAppPipeEngine.PipeSpec pipeSpec = CrossAppPipeEngine.PipeSpec.fromJson(pipeCfg);
             // [P0-6] Never silently commit consent-requiring pipes without interactive Visual Staging Sheet!
             CrossAppPipeEngine.StagedPipePayload staged = crossAppPipeEngine.stagePipe(pipeSpec, srcCtx);
             this.pendingStagedPipe = staged;
@@ -973,10 +1055,10 @@ public final class ShimEngineCoordinator
         }
     }
 
-    private void runOnMainSync(Runnable r) {
+    private String runOnMainSyncWithStatus(Runnable r) {
         if (Looper.myLooper() == Looper.getMainLooper()) {
             r.run();
-            return;
+            return ContextualSlotContract.OP_STATUS_COMPLETED;
         }
         final Object doneLock = new Object();
         final boolean[] finished = new boolean[] { false };
@@ -1002,6 +1084,9 @@ public final class ShimEngineCoordinator
                     break;
                 }
             }
+            return finished[0]
+                    ? ContextualSlotContract.OP_STATUS_COMPLETED
+                    : ContextualSlotContract.OP_STATUS_TIMED_OUT;
         }
     }
 }

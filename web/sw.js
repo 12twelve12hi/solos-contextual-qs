@@ -1,4 +1,4 @@
-const CACHE_NAME = 'solos-contextual-qs-v2';
+const CACHE_NAME = 'solos-astra-v3';
 const ASSETS = [
   './',
   './index.html',
@@ -12,7 +12,9 @@ const ASSETS = [
   './styles/perm-de.css',
   './styles/ink-checklist.css',
   './styles/io-pillars.css',
+  './styles/image-occlusion.css',
   './js/icons.js',
+  './js/io/captured-artifact.js',
   './js/ai-composer.js',
   './js/store.js',
   './js/shim-runtime.js',
@@ -21,6 +23,7 @@ const ASSETS = [
   './js/io/io-view-engine.js',
   './js/io/io-applet-engine.js',
   './js/io/io-output-engine.js',
+  './js/io/image-occlusion-modal.js',
   './js/customize-modal.js',
   './js/ink-checklist-modal.js',
   './js/permutations/perm-a-carousel.js',

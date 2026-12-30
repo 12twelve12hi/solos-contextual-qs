@@ -1560,10 +1560,292 @@
 
 .sol-cm-backdrop.is-peeking .sol-cm-sheet {
   pointer-events: auto;
-  max-height: 172px;
+  max-height: 340px;
   opacity: 0.98;
   border-width: 2px;
   box-shadow: 0 12px 32px rgba(0, 0, 0, 0.24);
+  overflow-y: auto;
+}
+
+/* Astra V3: Docked Live-Glass Vellum Sculpt Bar (live app stays unoccluded above!) */
+.sol-cm-vellum-bar.is-sculpt-bar {
+  gap: 6px;
+  padding: 8px 10px;
+}
+
+.sol-cm-vellum-head-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+
+.sol-cm-mini-btn {
+  min-height: 28px;
+  padding: 3px 8px;
+  font-size: 10.5px;
+  border-radius: 8px;
+}
+
+.sol-cm-mini-close {
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+}
+
+.sol-cm-sculpt-row {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-wrap: nowrap;
+}
+
+.sol-cm-sculpt-row .sol-cm-mini-btn,
+.sol-cm-sculpt-row .sol-cm-dog-btn,
+.sol-cm-sculpt-row .sol-ai-compare-btn {
+  min-height: 28px;
+  padding: 3px 7px;
+  font-size: 10px;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.sol-cm-sculpt-row .sol-ai-compare-btn {
+  font-size: 9.5px;
+  letter-spacing: -0.01em;
+}
+
+.sol-cm-sculpt-input {
+  flex: 1 1 105px;
+  min-width: 80px;
+  height: 28px;
+  padding: 0 8px;
+  border-radius: 8px;
+  border: 1.5px solid var(--cm-ink, var(--os-900, #1A1A1A));
+  background: var(--cm-bg, var(--os-0, #FFFFFF));
+  color: var(--cm-ink-max, var(--os-1000, #000000));
+  font-family: inherit;
+  font-size: 11.5px;
+  outline: none;
+}
+
+@media (max-width: 460px) {
+  .sol-cm-sculpt-row {
+    flex-wrap: wrap;
+  }
+}
+
+.sol-cm-sculpt-input::placeholder {
+  color: var(--cm-sub, var(--os-400, #535353));
+}
+
+.sol-cm-sculpt-input:focus {
+  box-shadow: 0 0 0 2px rgba(26, 26, 26, 0.16);
+}
+
+.sol-cm-sculpt-chips {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.sol-cm-sculpt-chips::-webkit-scrollbar {
+  display: none;
+}
+
+.sol-cm-sculpt-chips .sol-cm-chip {
+  flex-shrink: 0;
+}
+
+/* Toggleable Privacy Stance & Cloud AI Nutrition Consent Strip */
+.sol-cm-privacy-strip {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 5px 9px;
+  border-radius: 9px;
+  border: 1px solid var(--os-200, #CCCCCC);
+  background: var(--os-50, #F7F7F7);
+  color: var(--os-900, #1A1A1A);
+  font-size: 10.5px;
+}
+
+.sol-cm-privacy-strip.is-cloud {
+  border: 1.5px dashed var(--os-900, #1A1A1A);
+  background: var(--os-0, #FFFFFF);
+}
+
+.sol-cm-privacy-strip.is-cloud.is-pending {
+  border-style: solid;
+  border-width: 2px;
+  background: var(--os-50, #F7F7F7);
+}
+
+.sol-cm-privacy-info {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  min-width: 0;
+}
+
+.sol-cm-privacy-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-family: var(--font-mono, ui-monospace, SFMono-Regular, monospace);
+  font-size: 10px;
+  font-weight: 700;
+  color: var(--os-1000, #000000);
+  white-space: nowrap;
+}
+
+.sol-cm-privacy-fields {
+  font-size: 10.5px;
+  color: var(--os-400, #535353);
+}
+
+.sol-cm-privacy-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex-wrap: wrap;
+}
+
+.sol-cm-privacy-switch {
+  display: inline-flex;
+  align-items: center;
+  min-height: 24px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  border: 1px solid var(--os-900, #1A1A1A);
+  background: var(--os-0, #FFFFFF);
+  color: var(--os-900, #1A1A1A);
+  font-family: var(--font-mono, ui-monospace, SFMono-Regular, monospace);
+  font-size: 10px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.sol-cm-privacy-switch:hover {
+  background: var(--os-900, #1A1A1A);
+  color: var(--os-0, #FFFFFF);
+}
+
+/* Truthful 5-State Execution Receipt Callout (Previewed / Applied / Queued / Needs your action / Unavailable) */
+.sol-cm-receipt-callout {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 6px 9px;
+  border-radius: 9px;
+  border: 1px solid var(--os-200, #CCCCCC);
+  background: var(--os-50, #F7F7F7);
+  color: var(--os-900, #1A1A1A);
+  font-size: 10.5px;
+}
+
+.sol-cm-receipt-callout.is-unsupported {
+  border: 1.5px dashed var(--os-1000, #000000);
+  background: var(--os-0, #FFFFFF);
+}
+
+.sol-cm-receipt-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.sol-cm-receipt-text {
+  flex: 1;
+  min-width: 0;
+  line-height: 1.3;
+  color: var(--os-900, #1A1A1A);
+}
+
+.sol-cm-receipt-guidance {
+  font-family: var(--font-mono, ui-monospace, SFMono-Regular, monospace);
+  font-size: 10px;
+  color: var(--os-400, #535353);
+  line-height: 1.3;
+}
+
+.sol-cm-receipt-dismiss {
+  border: none;
+  background: transparent;
+  color: var(--os-400, #535353);
+  font-size: 14px;
+  line-height: 1;
+  width: 24px;
+  height: 24px;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.sol-cm-receipt-dismiss:hover {
+  color: var(--os-1000, #000000);
+}
+
+.sol-receipt-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 7px;
+  border-radius: 999px;
+  border: 1px solid var(--os-900, #1A1A1A);
+  background: var(--os-0, #FFFFFF);
+  color: var(--os-900, #1A1A1A);
+  font-family: var(--font-mono, ui-monospace, SFMono-Regular, monospace);
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.sol-receipt-badge.is-applied {
+  background: var(--os-900, #1A1A1A);
+  color: var(--os-0, #FFFFFF);
+}
+
+.sol-receipt-badge.is-unavailable {
+  border-style: dashed;
+  color: var(--os-400, #535353);
+  border-color: var(--os-400, #535353);
+}
+
+/* 1-Tap Replace Slot 1-5 Strip inside Sculpt Bar */
+.sol-cm-replace-strip {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 5px;
+  padding: 6px 8px;
+  border-radius: 9px;
+  border: 1px solid var(--os-900, #1A1A1A);
+  background: var(--os-50, #F7F7F7);
+}
+
+.sol-cm-replace-label {
+  font-family: var(--font-mono, ui-monospace, SFMono-Regular, monospace);
+  font-size: 10px;
+  font-weight: 700;
+  color: var(--os-900, #1A1A1A);
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.sol-cm-replace-pills {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px;
 }
 
 @keyframes solCmFade {
