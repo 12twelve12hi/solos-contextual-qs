@@ -1,0 +1,19 @@
+{
+  "name": "Sol:OS Contextual Quick Settings",
+  "short_name": "Sol:OS QS",
+  "description": "Daylight DC1 LivePaper Contextual Quick Settings interactive prototype with 5 UX permutations, Zoom Light Ring, and Todoist Stylus Ink Checklist.",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#FFFFFF",
+  "theme_color": "#1A1A1A",
+  "icons": [
+    {
+      "src": "./icons/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

@@ -1,0 +1,3455 @@
+{
+  "schemaVersion": "2.0.0",
+  "specKind": "solos_app_archetypes",
+  "hardwareTarget": {
+    "device": "Daylight Computer DC1",
+    "display": "LivePaper Reflective/Transflective LCD (60-120Hz, 8-bit grayscale, amber frontlight)",
+    "colorPolicy": "solos_grayscale_strict"
+  },
+  "classificationPipeline": {
+    "description": "Zero-hardcode multi-signal runtime classifier that maps ANY installed Play Store, Aurora, or F-Droid app to one of 11 behavioral App Archetypes.",
+    "confidenceThreshold": 0.45,
+    "fallbackArchetype": "web_longform_browser",
+    "signalWeights": {
+      "exactPackageHint": 1.0,
+      "activeHardwareStream": 0.55,
+      "intentMimeCapability": 0.45,
+      "a11yViewTreeHeuristic": 0.4,
+      "packageKeywordHeuristic": 0.3,
+      "androidAppCategory": 0.2
+    },
+    "blockedSecurityExclusion": {
+      "reason": "Hard-block banking, payment wallets, password managers, 2FA authenticators, and FLAG_SECURE surfaces from Semantic Screen Reader, View Transforms, and Cross-App Pipes.",
+      "packagePatterns": [
+        "bank",
+        "chase",
+        "wellsfargo",
+        "bofa",
+        "citi",
+        "amex",
+        "paypal",
+        "venmo",
+        "cashapp",
+        "robinhood",
+        "coinbase",
+        "1password",
+        "bitwarden",
+        "lastpass",
+        "keepass",
+        "authenticator",
+        "authy",
+        "duo.mobile",
+        "wallet"
+      ]
+    }
+  },
+  "middlewareServices": [
+    {
+      "id": "mw_archetype_classifier",
+      "name": "Archetype & Context Classifier",
+      "layer": "classification",
+      "capabilityTier": 0,
+      "summary": "Classifies any foreground package into 1 of 11 archetypes via Intent/MIME, ApplicationInfo.category, MediaSession, Camera/Audio streams, and A11y heuristics."
+    },
+    {
+      "id": "mw_semantic_extractor",
+      "name": "Semantic ViewTree + Document/PDF Region Extractor",
+      "layer": "perception",
+      "capabilityTier": 2,
+      "summary": "Extracts structured text, contacts, headings, document URIs, page numbers, and cropped pixel regions (equations, diagrams, clauses) even from opaque SurfaceView/Canvas PDF renderers."
+    },
+    {
+      "id": "mw_chroma_remapper",
+      "name": "Chroma-to-Monochrome Semantic Remapper",
+      "layer": "view_transform",
+      "capabilityTier": 1,
+      "summary": "Converts color-encoded semantics (Word Track Changes red/blue redlines, Git green/red diffs, multi-color textbook highlights, priority badges) into crisp 8-bit grayscale typography, underlines, hatching, and margin callouts."
+    },
+    {
+      "id": "mw_spatial_input_router",
+      "name": "Universal Spatial Input & Ink-Region Router",
+      "layer": "input",
+      "capabilityTier": 1,
+      "summary": "Routes Wacom EMR stylus lassos, margin handwriting, Voice-to-Action commands, and keyboard/pedal macros into structured ActionPlans with preview and undo."
+    },
+    {
+      "id": "mw_micro_applet_runtime",
+      "name": "Bounded MicroApplet State-Machine Runtime",
+      "layer": "applet",
+      "capabilityTier": 0,
+      "summary": "Executes deterministic, zero-eval declarative floating cards (<=340x280dp, <=20 state vars, <=32 widgets) with strict Sol:OS grayscale tokens and allowlisted host bridge intents."
+    },
+    {
+      "id": "mw_cross_app_pipe_broker",
+      "name": "Cross-App Entity Extractor & Pipe Broker",
+      "layer": "output_pipe",
+      "capabilityTier": 2,
+      "summary": "Stages Source -> Structured Entities -> Consent Sheet -> Multi-Sink delivery (Anki, Todoist, Calendar, Obsidian/Markdown, Clipboard) with taint boundaries and 1-tap rollback."
+    },
+    {
+      "id": "mw_personal_memory_vault",
+      "name": "Personal OS Memory & Document-Page Vault",
+      "layer": "memory",
+      "capabilityTier": 1,
+      "summary": "Local-first JSON knowledge graph linking people, projects, books, contracts, PDF page anchors, and prior meeting/study notes across all apps."
+    },
+    {
+      "id": "mw_connected_bridges",
+      "name": "System OAuth & Document-URI Connected Bridges",
+      "layer": "integration",
+      "capabilityTier": 2,
+      "summary": "4-tier adapter bus (OAuth API -> ContentProvider/SAF/Intent -> Scoped A11y Action -> Visual Staging/Clipboard) unifying writes to Todoist, Calendar, Anki, Docs, GitHub, and Linear."
+    },
+    {
+      "id": "mw_hardware_lease_manager",
+      "name": "Hardware Optical & Audio Lease Manager",
+      "layer": "hardware",
+      "capabilityTier": 1,
+      "summary": "Manages reversible DC1 LivePaper frontlight white/amber register leases, touch-passthrough optical overlays, DND/audio routing, and guaranteed teardown on app exit."
+    }
+  ],
+  "archetypes": [
+    {
+      "id": "pdf_textbook_reader",
+      "name": "PDF & Textbook Reader",
+      "shortName": "PDF Textbook",
+      "category": "Study & Document Reading",
+      "icon": "book_open",
+      "accentTag": "PDF · Study & Reading",
+      "priority": "generalized_flagship",
+      "examplePersonas": [
+        "Students & Exam Prep",
+        "Academic Researchers & Grad Students",
+        "Lawyers Reviewing PDF Contracts",
+        "Musicians Reading Sheet Music"
+      ],
+      "exampleApps": [
+        "Xodo PDF",
+        "ReadEra",
+        "Adobe Acrobat Reader",
+        "Foxit PDF",
+        "Librera Reader",
+        "VitalSource Bookshelf",
+        "Libby",
+        "Kindle",
+        "Moon+ Reader",
+        "MobileSheets / forScore"
+      ],
+      "packageHints": [
+        "com.xodo.pdf.reader",
+        "org.readera",
+        "com.adobe.reader",
+        "com.foxit.mobile.pdf.lite",
+        "com.foobnix.pdf.reader",
+        "com.vitalbook.android",
+        "com.overdrive.mobile.android.libby",
+        "com.amazon.kindle",
+        "com.flyersoft.moonreader",
+        "com.zubersoft.mobilesheetspro",
+        "com.google.android.apps.pdfviewer",
+        "com.koreader.launcher",
+        "org.zotero.android",
+        "com.arxiv.viewer",
+        "com.paperpile.mobile",
+        "com.microsoft.office.powerpoint",
+        "com.google.android.apps.docs.editors.slides"
+      ],
+      "detectionSignals": {
+        "mimeTypes": [
+          "application/pdf",
+          "application/epub+zip",
+          "application/x-mobipocket-ebook",
+          "image/vnd.djvu",
+          "application/vnd.openxmlformats-officedocument.presentationml.presentation",
+          "application/x-bibtex"
+        ],
+        "intentActions": [
+          "android.intent.action.VIEW"
+        ],
+        "androidCategories": [
+          "CATEGORY_PRODUCTIVITY"
+        ],
+        "packageKeywords": [
+          "pdf",
+          "reader",
+          "ebook",
+          "epub",
+          "kindle",
+          "libby",
+          "vitalsource",
+          "readera",
+          "xodo",
+          "foxit",
+          "librera",
+          "djvu",
+          "book",
+          "koreader",
+          "sheet",
+          "zotero",
+          "arxiv",
+          "paperpile",
+          "powerpoint",
+          "slides"
+        ],
+        "a11ySignals": {
+          "viewClasses": [
+            "PdfView",
+            "PDFView",
+            "SurfaceView",
+            "MuPDF",
+            "PageView",
+            "BookView"
+          ],
+          "textPatterns": [
+            "Page \\d+ of \\d+",
+            "Chapter \\d+",
+            "Figure \\d+",
+            "Table \\d+",
+            "Eq\\. \\(\\d+\\)"
+          ]
+        },
+        "runtimeSignals": {
+          "requiresMediaSession": false,
+          "requiresCameraOrMic": false,
+          "openDocumentExtensions": [
+            ".pdf",
+            ".epub",
+            ".djvu",
+            ".cbz"
+          ]
+        }
+      },
+      "middlewareDeps": [
+        "mw_archetype_classifier",
+        "mw_semantic_extractor",
+        "mw_chroma_remapper",
+        "mw_spatial_input_router",
+        "mw_micro_applet_runtime",
+        "mw_cross_app_pipe_broker",
+        "mw_personal_memory_vault"
+      ],
+      "aiPromptChips": [
+        "Circle textbook equation or diagram -> Anki Cloze card",
+        "Monochrome highlight legend for multi-color PDF annotations",
+        "Page-anchored margin study notes synced to current PDF page",
+        "Citation & formula preview card without losing page position"
+      ],
+      "defaults": [
+        {
+          "id": "pdf_region_to_anki",
+          "label": "Crop -> Anki",
+          "subtitle": "Diagram / Cloze pipe",
+          "icon": "swap",
+          "description": "Lasso any textbook equation, diagram, or definition region and pipe it into an Anki Cloze / Image-Occlusion flashcard with exact book and page citation.",
+          "featured": true,
+          "toggleable": false,
+          "defaultActive": false,
+          "shim": {
+            "type": "cross_app_pipe",
+            "pillar": "pipe",
+            "androidSurface": "pipe_broker",
+            "touchPassthrough": false,
+            "config": {
+              "pipeId": "pdf_region_to_anki",
+              "sourceArchetype": "pdf_textbook_reader",
+              "captureMode": "spatial_region_crop",
+              "sinks": [
+                "anki",
+                "memory_vault"
+              ],
+              "targetSinks": [
+                "anki",
+                "memory_vault"
+              ],
+              "cardFormat": "cloze_with_region_crop",
+              "includePageCitation": true,
+              "requireConsentSheet": true
+            }
+          }
+        },
+        {
+          "id": "pdf_concept_lens",
+          "label": "Concept Lens",
+          "subtitle": "Formula & cite card",
+          "icon": "eye",
+          "description": "Transforms dense textbook pages or research papers into a crisp monochrome concept map, formula glossary, and inline citation preview without losing your scroll position.",
+          "featured": true,
+          "toggleable": true,
+          "defaultActive": false,
+          "shim": {
+            "type": "view_transform",
+            "pillar": "view",
+            "androidSurface": "overlay_window",
+            "touchPassthrough": false,
+            "config": {
+              "lensKind": "concept_map",
+              "extractFormulas": true,
+              "extractCitations": true,
+              "chromaToMonoMode": "highlight_pattern_legend",
+              "maxNodes": 6,
+              "color": "#FFFFFF",
+              "borderColor": "#1A1A1A"
+            }
+          }
+        },
+        {
+          "id": "pdf_spatial_lasso",
+          "label": "Lasso Explain",
+          "subtitle": "Circle eq / graph",
+          "icon": "stylus",
+          "description": "Draw a stylus loop around any equation, figure, or dense paragraph in any PDF renderer (even opaque Canvas/SurfaceView) to explain, transcribe to LaTeX/Markdown, or export.",
+          "toggleable": false,
+          "defaultActive": false,
+          "shim": {
+            "type": "voice_commander",
+            "pillar": "input",
+            "androidSurface": "overlay_sheet",
+            "touchPassthrough": false,
+            "config": {
+              "modality": "spatial_lasso",
+              "allowPixelRegionCrop": true,
+              "allowVoiceFollowup": true,
+              "presetActions": [
+                "explain_step_by_step",
+                "extract_latex",
+                "make_anki_card",
+                "save_to_obsidian"
+              ]
+            }
+          }
+        },
+        {
+          "id": "pdf_margin_notes",
+          "label": "Page Margin",
+          "subtitle": "Anchored study pad",
+          "icon": "note_pad",
+          "description": "Opens a page-anchored monochrome margin drawer tied to the active document URI and page number, with stylus ink and quick question tags.",
+          "toggleable": true,
+          "defaultActive": false,
+          "shim": {
+            "type": "floating_drawer",
+            "pillar": "applet",
+            "androidSurface": "overlay_sheet",
+            "touchPassthrough": false,
+            "config": {
+              "drawerKind": "page_margin_notes",
+              "title": "Page Margin Notes",
+              "anchorByDocumentPage": true,
+              "allowDraw": true,
+              "presets": [
+                "Key Proof: ",
+                "Exam Trap: ",
+                "Formula: ",
+                "Question: "
+              ],
+              "persistKey": "pdf_margin_vault"
+            }
+          }
+        },
+        {
+          "id": "pdf_study_pacer",
+          "label": "Study Pacer",
+          "subtitle": "Pages/hr + recall",
+          "icon": "timer",
+          "description": "Bounded MicroApplet tracking reading pace (pages/hour), remaining chapter ETA, and active-recall checkpoint prompts every 5 pages.",
+          "toggleable": true,
+          "defaultActive": false,
+          "shim": {
+            "type": "micro_applet",
+            "pillar": "applet",
+            "androidSurface": "bounded_card",
+            "touchPassthrough": false,
+            "config": {
+              "appletId": "pdf_study_pacer",
+              "title": "Textbook Study Pacer",
+              "subtitle": "Pace · Recall check",
+              "boundsDp": {
+                "width": 312,
+                "height": 220
+              },
+              "recallIntervalPages": 5
+            }
+          }
+        },
+        {
+          "id": "pdf_exam_paper_mat",
+          "label": "Paper Mat",
+          "subtitle": "Hide PDF chrome",
+          "icon": "align_left",
+          "description": "Masks cluttered toolbars, floating ads, and navigation rails with a calm Sol:OS paper mat plus a draggable reading ruler for exam prep.",
+          "toggleable": true,
+          "defaultActive": false,
+          "shim": {
+            "type": "focus_mask",
+            "pillar": "view",
+            "androidSurface": "overlay_window",
+            "touchPassthrough": true,
+            "config": {
+              "maskKind": "paper_mat",
+              "color": "#FFFFFF",
+              "opacity": 0.98,
+              "maskRegion": "top_bottom_chrome",
+              "includeReadingRuler": true,
+              "windowHeightDp": 112,
+              "draggable": true
+            }
+          }
+        }
+      ],
+      "alternates": [
+        {
+          "id": "pdf_figure_to_markdown",
+          "label": "Figure -> Vault",
+          "subtitle": "Crop to Markdown",
+          "icon": "image",
+          "description": "Crops a table or figure from an academic PDF paper with BibTeX/author metadata and appends it to your Markdown / Obsidian research vault.",
+          "toggleable": false,
+          "defaultActive": false,
+          "shim": {
+            "type": "cross_app_pipe",
+            "pillar": "pipe",
+            "androidSurface": "pipe_broker",
+            "touchPassthrough": false,
+            "config": {
+              "pipeId": "pdf_figure_to_vault",
+              "sinks": [
+                "markdown_vault",
+                "memory_vault"
+              ],
+              "targetSinks": [
+                "markdown_vault",
+                "memory_vault"
+              ],
+              "captureMode": "spatial_region_crop",
+              "includeCitation": true
+            }
+          }
+        },
+        {
+          "id": "pdf_pedal_page_turn",
+          "label": "Gesture Turn",
+          "subtitle": "Hands-free pages",
+          "icon": "forward",
+          "description": "Binds volume rocker, Bluetooth pedal, or edge-tap macros to zero-latency page turns for sheet music and textbook desk reading.",
+          "toggleable": true,
+          "defaultActive": false,
+          "shim": {
+            "type": "automation",
+            "pillar": "input",
+            "androidSurface": "service_macro",
+            "touchPassthrough": true,
+            "config": {
+              "summaryBadge": "Page Macro",
+              "rollbackOnDisable": true,
+              "steps": [
+                {
+                  "op": "bind_hardware_keys",
+                  "params": {
+                    "volumeDown": "page_next",
+                    "volumeUp": "page_prev"
+                  }
+                },
+                {
+                  "op": "set_system_setting",
+                  "params": {
+                    "key": "quiet",
+                    "value": true
+                  }
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "word_doc_editor",
+      "name": "Word Processor & Redline Editor",
+      "shortName": "Word / Docs",
+      "category": "Legal, Drafting & Document Editing",
+      "icon": "edit",
+      "accentTag": "Word · Track Changes",
+      "priority": "generalized_flagship",
+      "examplePersonas": [
+        "Lawyers & Contract Negotiators",
+        "Policy Analysts & Editors",
+        "Writers & Academic Authors",
+        "Executives Reviewing Memos"
+      ],
+      "exampleApps": [
+        "Microsoft Word",
+        "Google Docs",
+        "Collabora Office",
+        "WPS Office",
+        "OnlyOffice Documents",
+        "iA Writer",
+        "Notion Docs",
+        "Obsidian Editor"
+      ],
+      "packageHints": [
+        "com.microsoft.office.word",
+        "com.microsoft.office.officehubrow",
+        "com.google.android.apps.docs.editors.docs",
+        "org.libreoffice.androidapp",
+        "com.collabora.libreoffice",
+        "cn.wps.moffice_eng",
+        "com.onlyoffice.documents",
+        "net.ia.iawriter",
+        "md.obsidian",
+        "notion.id",
+        "com.microsoft.office.onenote",
+        "com.logseq.app"
+      ],
+      "detectionSignals": {
+        "mimeTypes": [
+          "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+          "application/msword",
+          "application/vnd.oasis.opendocument.text",
+          "application/rtf",
+          "text/markdown"
+        ],
+        "intentActions": [
+          "android.intent.action.EDIT",
+          "android.intent.action.VIEW"
+        ],
+        "androidCategories": [
+          "CATEGORY_PRODUCTIVITY"
+        ],
+        "packageKeywords": [
+          "word",
+          "docs",
+          "office",
+          "writer",
+          "libreoffice",
+          "collabora",
+          "wps",
+          "obsidian",
+          "notion",
+          "editor",
+          "markdown"
+        ],
+        "a11ySignals": {
+          "viewClasses": [
+            "EditText",
+            "WordCanvas",
+            "DocEditor",
+            "KixEditor",
+            "RichTextEditor"
+          ],
+          "textPatterns": [
+            "Track Changes",
+            "Accept",
+            "Reject",
+            "Reviewing",
+            "Inserted:",
+            "Deleted:",
+            "Comment by",
+            "Section \\d+\\.\\d+"
+          ]
+        },
+        "runtimeSignals": {
+          "requiresMediaSession": false,
+          "requiresCameraOrMic": false,
+          "openDocumentExtensions": [
+            ".docx",
+            ".doc",
+            ".odt",
+            ".rtf",
+            ".md"
+          ]
+        }
+      },
+      "middlewareDeps": [
+        "mw_archetype_classifier",
+        "mw_semantic_extractor",
+        "mw_chroma_remapper",
+        "mw_spatial_input_router",
+        "mw_micro_applet_runtime",
+        "mw_cross_app_pipe_broker",
+        "mw_personal_memory_vault",
+        "mw_connected_bridges"
+      ],
+      "aiPromptChips": [
+        "Convert red/blue Word Track Changes into crisp monochrome diff lens",
+        "Voice-dictate legal margin comment attached to selected clause",
+        "Extract contract deadlines and deliverables to Calendar & Todoist",
+        "Side-by-side clause comparison card for Section 4 indemnity"
+      ],
+      "defaults": [
+        {
+          "id": "word_redline_diff_lens",
+          "label": "Redline Lens",
+          "subtitle": "Mono Track Changes",
+          "icon": "eye",
+          "description": "Chroma-to-Monochrome Semantic Remapper that turns color-coded red/blue/green Word Track Changes into high-contrast monochrome typography: double-underline insertions, bold strikethrough deletions, and author initial pills.",
+          "featured": true,
+          "toggleable": true,
+          "defaultActive": false,
+          "shim": {
+            "type": "view_transform",
+            "pillar": "view",
+            "androidSurface": "overlay_window",
+            "touchPassthrough": false,
+            "config": {
+              "lensKind": "redline_diff",
+              "chromaRemapProfile": "word_track_changes_mono",
+              "insertionStyle": "double_underline_bold",
+              "deletionStyle": "strike_muted_os400",
+              "showAuthorPills": true,
+              "showClauseDiffSummary": true,
+              "color": "#FFFFFF",
+              "borderColor": "#1A1A1A",
+              "viewKind": "redline_diff_lens"
+            }
+          }
+        },
+        {
+          "id": "word_voice_margin_comment",
+          "label": "Voice Comment",
+          "subtitle": "Dictate redline note",
+          "icon": "mic",
+          "description": "Speak a legal or editorial revision note ('Flag Section 4.2 indemnity cap as 12 months fees and assign to opposing counsel') and insert it as a structured margin comment or redline action.",
+          "featured": true,
+          "toggleable": false,
+          "defaultActive": false,
+          "shim": {
+            "type": "voice_commander",
+            "pillar": "input",
+            "androidSurface": "overlay_sheet",
+            "touchPassthrough": false,
+            "config": {
+              "modality": "voice_commander",
+              "domainGrammar": "legal_editorial_review",
+              "exampleCommands": [
+                "Comment on Section 4.2: cap liability at 12 months fees",
+                "Accept formatting edits and flag indemnity deletions",
+                "Extract closing deadlines into Calendar and Todoist"
+              ],
+              "requirePreviewConfirmation": true
+            }
+          }
+        },
+        {
+          "id": "word_redline_triage_applet",
+          "label": "Redline Triage",
+          "subtitle": "Accept / Reject queue",
+          "icon": "layers",
+          "description": "Bounded MicroApplet stepping through tracked changes one clause at a time with instant Accept, Reject, Defer, and Risk-Tag counters without hunting tiny mobile ribbon buttons.",
+          "toggleable": true,
+          "defaultActive": false,
+          "shim": {
+            "type": "micro_applet",
+            "pillar": "applet",
+            "androidSurface": "bounded_card",
+            "touchPassthrough": false,
+            "config": {
+              "appletId": "word_redline_triage",
+              "title": "Redline Review Queue",
+              "subtitle": "Clause-by-clause triage",
+              "boundsDp": {
+                "width": 328,
+                "height": 248
+              }
+            }
+          }
+        },
+        {
+          "id": "word_obligations_pipe",
+          "label": "Clause -> Tasks",
+          "subtitle": "Deadlines & Memory",
+          "icon": "swap",
+          "description": "Extracts contractual obligations, notice periods, and closing dates from the open Word document and pipes them into Calendar deadlines, Todoist tasks, and the Client Memory Vault.",
+          "toggleable": false,
+          "defaultActive": false,
+          "shim": {
+            "type": "cross_app_pipe",
+            "pillar": "pipe",
+            "androidSurface": "pipe_broker",
+            "touchPassthrough": false,
+            "config": {
+              "pipeId": "doc_obligations_to_calendar_todoist",
+              "sourceArchetype": "word_doc_editor",
+              "sinks": [
+                "calendar",
+                "todoist",
+                "memory_vault"
+              ],
+              "targetSinks": [
+                "calendar",
+                "todoist",
+                "memory_vault"
+              ],
+              "extractEntities": [
+                "deadlines",
+                "obligations",
+                "parties",
+                "clause_refs"
+              ],
+              "requireConsentSheet": true
+            }
+          }
+        },
+        {
+          "id": "word_ink_markup_pad",
+          "label": "Ink Proofread",
+          "subtitle": "Stylus redline slip",
+          "icon": "stylus",
+          "description": "Captures handwritten stylus proofreading notes and structured revision checklists anchored to the current document section.",
+          "toggleable": false,
+          "defaultActive": false,
+          "shim": {
+            "type": "ink_checklist_modal",
+            "pillar": "input",
+            "androidSurface": "overlay_sheet",
+            "touchPassthrough": false,
+            "config": {
+              "title": "Manuscript & Clause Ink Notes",
+              "targetApp": "word_doc_editor",
+              "convertInkToComments": true
+            }
+          }
+        },
+        {
+          "id": "word_clean_draft_mat",
+          "label": "Clean Draft",
+          "subtitle": "Hide ribbon chrome",
+          "icon": "align_left",
+          "description": "Covers dense Office ribbons and formatting toolbars with a calm Sol:OS drafting mat so only clean prose and redlines remain visible.",
+          "toggleable": true,
+          "defaultActive": false,
+          "shim": {
+            "type": "focus_mask",
+            "pillar": "view",
+            "androidSurface": "overlay_window",
+            "touchPassthrough": true,
+            "config": {
+              "maskKind": "paper_mat",
+              "color": "#FFFFFF",
+              "opacity": 0.98,
+              "maskRegion": "top_ribbon",
+              "ribbonHeightDp": 108
+            }
+          }
+        }
+      ],
+      "alternates": [
+        {
+          "id": "word_clause_compare_lens",
+          "label": "Clause Diff",
+          "subtitle": "Prior vs. current",
+          "icon": "copy",
+          "description": "Splits a selected clause against the prior version stored in Personal Memory Vault to highlight subtle legal wording shifts.",
+          "toggleable": true,
+          "defaultActive": false,
+          "shim": {
+            "type": "view_transform",
+            "pillar": "view",
+            "androidSurface": "overlay_window",
+            "touchPassthrough": false,
+            "config": {
+              "lensKind": "decision_card",
+              "mode": "clause_compare",
+              "maxBullets": 4
+            }
+          }
+        },
+        {
+          "id": "word_review_sprint",
+          "label": "Billable Sprint",
+          "subtitle": "25m review timer",
+          "icon": "timer",
+          "description": "Lightweight floating session timer logging focused document review intervals for legal or editorial work.",
+          "toggleable": true,
+          "defaultActive": false,
+          "shim": {
+            "type": "overlay_bar",
+            "pillar": "applet",
+            "androidSurface": "overlay_pill",
+            "touchPassthrough": false,
+            "config": {
+              "position": "top_pill",
+              "mode": "stopwatch_or_sprint",
+              "durationMinutes": 25,
+              "labelPrefix": "Review",
+              "showControls": true
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "video_meeting",
+      "name": "Video Meeting & Telehealth",
+      "shortName": "Video Call",
+      "category": "Video Conferencing & Coaching",
+      "icon": "video",
+      "accentTag": "Live Call · Optics & Context",
+      "priority": "core_priority",
+      "examplePersonas": [
+        "Executive Coaches & Therapists",
+        "Founders & Executives",
+        "Doctors & Telehealth Clinicians",
+        "Remote Students & Tutors"
+      ],
+      "exampleApps": [
+        "Zoom",
+        "Google Meet",
+        "Microsoft Teams",
+        "Cisco Webex",
+        "WhatsApp Video",
+        "SimplePractice Telehealth",
+        "Doxy.me"
+      ],
+      "packageHints": [
+        "us.zoom.videomeetings",
+        "com.google.android.apps.meetings",
+        "com.microsoft.teams",
+        "com.cisco.webex.meetings",
+        "com.skype.raider",
+        "org.jitsi.meet"
+      ],
+      "detectionSignals": {
+        "mimeTypes": [],
+        "intentActions": [
+          "android.intent.action.CALL"
+        ],
+        "androidCategories": [
+          "CATEGORY_SOCIAL",
+          "CATEGORY_PRODUCTIVITY"
+        ],
+        "packageKeywords": [
+          "zoom",
+          "meet",
+          "teams",
+          "webex",
+          "jitsi",
+          "telehealth",
+          "video",
+          "conference"
+        ],
+        "a11ySignals": {
+          "viewClasses": [
+            "SurfaceView",
+            "TextureView",
+            "RTCVideoView"
+          ],
+          "textPatterns": [
+            "Mute",
+            "Unmute",
+            "Stop Video",
+            "Leave",
+            "Participants",
+            "Share Screen"
+          ]
+        },
+        "runtimeSignals": {
+          "requiresMediaSession": false,
+          "requiresCameraOrMic": true,
+          "audioMode": "MODE_IN_COMMUNICATION"
+        }
+      },
+      "middlewareDeps": [
+        "mw_archetype_classifier",
+        "mw_hardware_lease_manager",
+        "mw_semantic_extractor",
+        "mw_personal_memory_vault",
+        "mw_micro_applet_runtime",
+        "mw_cross_app_pipe_broker"
+      ],
+      "aiPromptChips": [
+        "Bright white face-fill light ring for low-light video calls",
+        "Show personal context briefing card from last session with participant",
+        "Time-boxed coaching agenda card with talking-time balance",
+        "Pipe call takeaways to Todoist tasks and Person Memory Vault"
+      ],
+      "defaults": [
+        {
+          "id": "meeting_light_ring",
+          "label": "Light Ring",
+          "subtitle": "Face fill · 36dp",
+          "icon": "light_ring",
+          "description": "Pure-white (#FFFFFF) touch-passthrough illumination border + DC1 LivePaper white frontlight lease so callers see your face clearly in low light.",
+          "featured": true,
+          "toggleable": true,
+          "defaultActive": false,
+          "shim": {
+            "type": "light_ring",
+            "pillar": "optic",
+            "androidSurface": "overlay_window",
+            "touchPassthrough": true,
+            "config": {
+              "thicknessDp": 36,
+              "innerCornerRadiusDp": 24,
+              "innerFeatherDp": 6,
+              "color": "#FFFFFF",
+              "opacity": 1.0,
+              "boostBrightness": true,
+              "targetBrightness": 1.0,
+              "preferPaperWhiteFrontlight": true,
+              "amberRateTarget": 256,
+              "restoreOnDisable": true
+            }
+          }
+        },
+        {
+          "id": "meeting_context_briefing",
+          "label": "Person Brief",
+          "subtitle": "Memory dossier",
+          "icon": "eye",
+          "description": "Surfaces a calm monochrome dossier of your prior sessions, open commitments, and key goals for whoever is on the call from Personal OS Memory.",
+          "featured": true,
+          "toggleable": true,
+          "defaultActive": false,
+          "shim": {
+            "type": "view_transform",
+            "pillar": "view",
+            "androidSurface": "overlay_window",
+            "touchPassthrough": false,
+            "config": {
+              "lensKind": "context_briefing",
+              "queryMemoryVault": true,
+              "maxItems": 4
+            }
+          }
+        },
+        {
+          "id": "meeting_agenda_applet",
+          "label": "Call Agenda",
+          "subtitle": "Time-boxed topics",
+          "icon": "list",
+          "description": "Bounded MicroApplet tracking agenda checkboxes, per-topic countdowns, and speaking balance during coaching, therapy, or executive calls.",
+          "toggleable": true,
+          "defaultActive": false,
+          "shim": {
+            "type": "micro_applet",
+            "pillar": "applet",
+            "androidSurface": "bounded_card",
+            "touchPassthrough": false,
+            "config": {
+              "appletId": "zoom_coaching_agenda",
+              "title": "Session Agenda",
+              "subtitle": "Time-boxed · Live",
+              "boundsDp": {
+                "width": 320,
+                "height": 252
+              }
+            }
+          }
+        },
+        {
+          "id": "meeting_takeaways_pipe",
+          "label": "Call -> Tasks",
+          "subtitle": "Todoist + Memory",
+          "icon": "swap",
+          "description": "Extracts session action items into live Todoist tasks and appends structured meeting takeaways back into the participant's Personal Memory record.",
+          "toggleable": false,
+          "defaultActive": false,
+          "shim": {
+            "type": "cross_app_pipe",
+            "pillar": "pipe",
+            "androidSurface": "pipe_broker",
+            "touchPassthrough": false,
+            "config": {
+              "pipeId": "zoom_to_todoist_memory",
+              "sinks": [
+                "todoist",
+                "memory_vault"
+              ],
+              "targetSinks": [
+                "todoist",
+                "memory_vault"
+              ],
+              "requireConsentSheet": true
+            }
+          }
+        },
+        {
+          "id": "meeting_voice_capture",
+          "label": "Voice Note",
+          "subtitle": "Quick action log",
+          "icon": "mic",
+          "description": "Captures a post-call or muted-moment voice note into structured tasks or follow-up drafts with instant preview.",
+          "toggleable": false,
+          "defaultActive": false,
+          "shim": {
+            "type": "voice_commander",
+            "pillar": "input",
+            "androidSurface": "overlay_sheet",
+            "touchPassthrough": false,
+            "config": {
+              "modality": "voice_commander",
+              "requirePreviewConfirmation": true
+            }
+          }
+        },
+        {
+          "id": "meeting_privacy_curtain",
+          "label": "Privacy Veil",
+          "subtitle": "Instant away mat",
+          "icon": "shield",
+          "description": "Drops a full-screen Sol:OS monochrome curtain when stepping away or protecting confidential patient/client info.",
+          "toggleable": true,
+          "defaultActive": false,
+          "shim": {
+            "type": "focus_mask",
+            "pillar": "view",
+            "androidSurface": "overlay_window",
+            "touchPassthrough": false,
+            "config": {
+              "maskKind": "privacy_curtain",
+              "color": "#F7F7F7",
+              "opacity": 0.94,
+              "maskRegion": "full"
+            }
+          }
+        }
+      ],
+      "alternates": [
+        {
+          "id": "meeting_audio_only",
+          "label": "Audio-Only",
+          "subtitle": "Quiet + dim veil",
+          "icon": "headphones",
+          "description": "Enables Quiet DND and softens the display for voice-first walking calls.",
+          "toggleable": true,
+          "defaultActive": false,
+          "shim": {
+            "type": "automation",
+            "pillar": "input",
+            "androidSurface": "service_macro",
+            "touchPassthrough": true,
+            "config": {
+              "summaryBadge": "Voice-First",
+              "rollbackOnDisable": true,
+              "steps": [
+                {
+                  "op": "set_system_setting",
+                  "params": {
+                    "key": "quiet",
+                    "value": true
+                  }
+                },
+                {
+                  "op": "set_display",
+                  "params": {
+                    "brightness": 0.35,
+                    "warmth": 0.7
+                  }
+                }
+              ]
+            }
+          }
+        },
+        {
+          "id": "meeting_ink_notes",
+          "label": "Ink Notes",
+          "subtitle": "Stylus call pad",
+          "icon": "stylus",
+          "description": "Handwrite structured call observations with EMR stylus while staying inside the call.",
+          "toggleable": false,
+          "defaultActive": false,
+          "shim": {
+            "type": "ink_checklist_modal",
+            "pillar": "input",
+            "androidSurface": "overlay_sheet",
+            "touchPassthrough": false,
+            "config": {
+              "title": "Call Ink Action Pad",
+              "targetApp": "video_meeting"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "inbox_messaging",
+      "name": "Email & Team Messaging",
+      "shortName": "Inbox / Chat",
+      "category": "Communication & Triage",
+      "icon": "mail",
+      "accentTag": "Inbox · Calm Triage",
+      "priority": "core_priority",
+      "examplePersonas": [
+        "Executives & Founders",
+        "Lawyers & Consultants",
+        "Coaches & Therapists",
+        "Builders & Engineers"
+      ],
+      "exampleApps": [
+        "Gmail",
+        "Microsoft Outlook",
+        "Fastmail",
+        "ProtonMail",
+        "Spark",
+        "Slack",
+        "WhatsApp",
+        "Signal",
+        "Discord"
+      ],
+      "packageHints": [
+        "com.google.android.gm",
+        "com.microsoft.office.outlook",
+        "com.fastmail.app",
+        "ch.protonmail.android",
+        "com.readdle.spark",
+        "com.Slack",
+        "com.whatsapp",
+        "org.thoughtcrime.securesms",
+        "com.discord"
+      ],
+      "detectionSignals": {
+        "mimeTypes": [
+          "message/rfc822"
+        ],
+        "intentActions": [
+          "android.intent.action.SENDTO",
+          "android.intent.action.SEND"
+        ],
+        "androidCategories": [
+          "CATEGORY_SOCIAL"
+        ],
+        "packageKeywords": [
+          "mail",
+          "gmail",
+          "outlook",
+          "inbox",
+          "slack",
+          "whatsapp",
+          "signal",
+          "telegram",
+          "discord",
+          "messenger",
+          "chat"
+        ],
+        "a11ySignals": {
+          "viewClasses": [
+            "RecyclerView",
+            "ConversationView",
+            "MessageList"
+          ],
+          "textPatterns": [
+            "Reply",
+            "Forward",
+            "Archive",
+            "Unread",
+            "Inbox",
+            "Direct Messages",
+            "Thread"
+          ]
+        },
+        "runtimeSignals": {
+          "requiresMediaSession": false,
+          "requiresCameraOrMic": false
+        }
+      },
+      "middlewareDeps": [
+        "mw_archetype_classifier",
+        "mw_semantic_extractor",
+        "mw_spatial_input_router",
+        "mw_cross_app_pipe_broker",
+        "mw_personal_memory_vault",
+        "mw_connected_bridges"
+      ],
+      "aiPromptChips": [
+        "Collapse long thread into a 3-bullet Decision Card",
+        "Pipe proposed meeting time & follow-up into Calendar + Todoist",
+        "Voice-triage unread threads: archive newsletters, star VIPs",
+        "Hide unread count badges and sidebar noise with Paper Mat"
+      ],
+      "defaults": [
+        {
+          "id": "inbox_decision_card",
+          "label": "Decision Card",
+          "subtitle": "3-bullet lens",
+          "icon": "eye",
+          "description": "Distills verbose email threads or Slack channels into a calm 3-bullet Decision Card (Ask, Context, Suggested Reply) with 1-tap actions.",
+          "featured": true,
+          "toggleable": true,
+          "defaultActive": false,
+          "shim": {
+            "type": "view_transform",
+            "pillar": "view",
+            "androidSurface": "overlay_window",
+            "touchPassthrough": false,
+            "config": {
+              "lensKind": "decision_card",
+              "maxBullets": 3,
+              "includeSuggestedReplies": true
+            }
+          }
+        },
+        {
+          "id": "inbox_to_cal_todo",
+          "label": "Mail -> Cal/Task",
+          "subtitle": "Block + follow-up",
+          "icon": "swap",
+          "description": "Extracts proposed times, deadlines, and asks from the active message and pipes them into a Calendar block + Todoist follow-up in one confirmed tap.",
+          "featured": true,
+          "toggleable": false,
+          "defaultActive": false,
+          "shim": {
+            "type": "cross_app_pipe",
+            "pillar": "pipe",
+            "androidSurface": "pipe_broker",
+            "touchPassthrough": false,
+            "config": {
+              "pipeId": "email_to_calendar_todoist",
+              "sinks": [
+                "calendar",
+                "todoist",
+                "memory_vault"
+              ],
+              "targetSinks": [
+                "calendar",
+                "todoist",
+                "memory_vault"
+              ],
+              "requireConsentSheet": true
+            }
+          }
+        },
+        {
+          "id": "inbox_voice_triage",
+          "label": "Voice Triage",
+          "subtitle": "Speak batch cmds",
+          "icon": "mic",
+          "description": "Speak natural-language triage instructions ('Archive newsletters, draft yes to Rachel for 8pm') with preview and instant undo.",
+          "toggleable": false,
+          "defaultActive": false,
+          "shim": {
+            "type": "voice_commander",
+            "pillar": "input",
+            "androidSurface": "overlay_sheet",
+            "touchPassthrough": false,
+            "config": {
+              "modality": "voice_commander",
+              "requirePreviewConfirmation": true
+            }
+          }
+        },
+        {
+          "id": "inbox_sender_brief",
+          "label": "Sender Context",
+          "subtitle": "Memory lookup",
+          "icon": "bookmark",
+          "description": "Shows prior meetings, open tasks, and shared history with the sender from Personal OS Memory.",
+          "toggleable": true,
+          "defaultActive": false,
+          "shim": {
+            "type": "view_transform",
+            "pillar": "view",
+            "androidSurface": "overlay_window",
+            "touchPassthrough": false,
+            "config": {
+              "lensKind": "context_briefing",
+              "queryMemoryVault": true
+            }
+          }
+        },
+        {
+          "id": "inbox_triage_sprint",
+          "label": "Triage Timer",
+          "subtitle": "15m inbox box",
+          "icon": "timer",
+          "description": "Time-boxes inbox processing to 15 minutes with a calm monochrome countdown pill.",
+          "toggleable": true,
+          "defaultActive": false,
+          "shim": {
+            "type": "overlay_bar",
+            "pillar": "applet",
+            "androidSurface": "overlay_pill",
+            "touchPassthrough": false,
+            "config": {
+              "position": "top_pill",
+              "mode": "pomodoro",
+              "durationMinutes": 15,
+              "labelPrefix": "Inbox Box",
+              "showControls": true
+            }
+          }
+        },
+        {
+          "id": "inbox_calm_mat",
+          "label": "Calm Inbox",
+          "subtitle": "Mask badge noise",
+          "icon": "eye_off",
+          "description": "Applies a Sol:OS Paper Mat hiding unread counters, promo tabs, and sidebar clutter while keeping the active thread crisp.",
+          "toggleable": true,
+          "defaultActive": false,
+          "shim": {
+            "type": "focus_mask",
+            "pillar": "view",
+            "androidSurface": "overlay_window",
+            "touchPassthrough": true,
+            "config": {
+              "maskKind": "paper_mat",
+              "color": "#FFFFFF",
+              "opacity": 0.96,
+              "maskRegion": "sidebar_and_badges"
+            }
+          }
+        }
+      ],
+      "alternates": [
+        {
+          "id": "inbox_spatial_lasso",
+          "label": "Bulk Lasso",
+          "subtitle": "Circle to archive",
+          "icon": "stylus",
+          "description": "Circle multiple threads with the stylus to batch-archive, snooze, or turn into tasks.",
+          "toggleable": false,
+          "defaultActive": false,
+          "shim": {
+            "type": "voice_commander",
+            "pillar": "input",
+            "androidSurface": "overlay_sheet",
+            "touchPassthrough": false,
+            "config": {
+              "modality": "spatial_lasso",
+              "batchActions": [
+                "archive",
+                "snooze_tomorrow",
+                "pipe_to_todoist"
+              ]
+            }
+          }
+        },
+        {
+          "id": "inbox_quiet_batch",
+          "label": "Quiet Batch",
+          "subtitle": "DND while triage",
+          "icon": "moon_quiet",
+          "description": "Silences incoming banners so you can clear your inbox calmly without new pings.",
+          "toggleable": true,
+          "defaultActive": false,
+          "shim": {
+            "type": "automation",
+            "pillar": "input",
+            "androidSurface": "service_macro",
+            "touchPassthrough": true,
+            "config": {
+              "summaryBadge": "Quiet Triage",
+              "rollbackOnDisable": true,
+              "steps": [
+                {
+                  "op": "set_system_setting",
+                  "params": {
+                    "key": "quiet",
+                    "value": true
+                  }
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "task_calendar_planner",
+      "name": "Task Manager & Calendar Planner",
+      "shortName": "Tasks / Cal",
+      "category": "Planning & Time Management",
+      "icon": "calendar",
+      "accentTag": "Planner · Ink & Voice",
+      "priority": "core_priority",
+      "examplePersonas": [
+        "Founders & Executives",
+        "Students Scheduling Study Blocks",
+        "Coaches & Clinicians",
+        "Lawyers Tracking Deadlines"
+      ],
+      "exampleApps": [
+        "Todoist",
+        "Google Calendar",
+        "TickTick",
+        "Microsoft To Do",
+        "aCalendar",
+        "Business Calendar",
+        "Proton Calendar",
+        "Any.do"
+      ],
+      "packageHints": [
+        "com.todoist",
+        "com.google.android.calendar",
+        "com.ticktick.task",
+        "com.microsoft.todos",
+        "org.withouthat.acalendar",
+        "me.proton.android.calendar",
+        "com.anydo"
+      ],
+      "detectionSignals": {
+        "mimeTypes": [
+          "text/calendar",
+          "vnd.android.cursor.item/event"
+        ],
+        "intentActions": [
+          "android.intent.action.INSERT"
+        ],
+        "androidCategories": [
+          "CATEGORY_PRODUCTIVITY"
+        ],
+        "packageKeywords": [
+          "todoist",
+          "calendar",
+          "ticktick",
+          "todo",
+          "tasks",
+          "planner",
+          "agenda",
+          "schedule"
+        ],
+        "a11ySignals": {
+          "viewClasses": [
+            "CalendarView",
+            "CheckBox",
+            "AgendaList"
+          ],
+          "textPatterns": [
+            "Today",
+            "Upcoming",
+            "Add task",
+            "New event",
+            "Inbox",
+            "Schedule"
+          ]
+        },
+        "runtimeSignals": {
+          "requiresMediaSession": false,
+          "requiresCameraOrMic": false
+        }
+      },
+      "middlewareDeps": [
+        "mw_archetype_classifier",
+        "mw_spatial_input_router",
+        "mw_semantic_extractor",
+        "mw_chroma_remapper",
+        "mw_connected_bridges",
+        "mw_personal_memory_vault"
+      ],
+      "aiPromptChips": [
+        "Handwrite 3-5 tasks on LivePaper and push straight to Todoist",
+        "Voice-reschedule afternoon meetings to tomorrow morning",
+        "Invert busy calendar grid into clean Free-Blocks focus finder",
+        "Lasso overdue tasks with stylus and defer to next week"
+      ],
+      "defaults": [
+        {
+          "id": "planner_ink_checklist",
+          "label": "Ink Checklist",
+          "subtitle": "Handwrite tasks",
+          "icon": "stylus",
+          "description": "Opens a full-speed 120Hz LivePaper ink capture modal: handwrite tasks with the EMR stylus, convert to structured checklist items, and push straight into your task app.",
+          "featured": true,
+          "toggleable": false,
+          "defaultActive": false,
+          "shim": {
+            "type": "ink_checklist_modal",
+            "pillar": "input",
+            "androidSurface": "overlay_sheet",
+            "touchPassthrough": false,
+            "config": {
+              "title": "Ink Checklist Capture",
+              "targetApp": "todoist",
+              "autoRecognize": true,
+              "preserveInkPreview": true
+            }
+          }
+        },
+        {
+          "id": "planner_voice_reschedule",
+          "label": "Voice Plan",
+          "subtitle": "Batch reschedule",
+          "icon": "mic",
+          "description": "Speak multi-step scheduling or task edits ('Push my 2pm review to tomorrow and protect a 90m deep-work block') with structured preview and instant undo.",
+          "featured": true,
+          "toggleable": false,
+          "defaultActive": false,
+          "shim": {
+            "type": "voice_commander",
+            "pillar": "input",
+            "androidSurface": "overlay_sheet",
+            "touchPassthrough": false,
+            "config": {
+              "modality": "voice_commander",
+              "requirePreviewConfirmation": true
+            }
+          }
+        },
+        {
+          "id": "planner_free_blocks_lens",
+          "label": "Free Blocks",
+          "subtitle": "Invert busy grid",
+          "icon": "eye",
+          "description": "Inverts a cluttered calendar grid into a clean Sol:OS list of open focus windows (30m–120m) with 1-tap Reserve Focus Block.",
+          "toggleable": true,
+          "defaultActive": false,
+          "shim": {
+            "type": "view_transform",
+            "pillar": "view",
+            "androidSurface": "overlay_window",
+            "touchPassthrough": false,
+            "config": {
+              "lensKind": "free_blocks",
+              "minBlockMinutes": 30,
+              "dayStartHour": 8,
+              "dayEndHour": 21
+            }
+          }
+        },
+        {
+          "id": "planner_spatial_lasso",
+          "label": "Bulk Lasso",
+          "subtitle": "Circle to defer",
+          "icon": "target",
+          "description": "Draw a stylus loop around multiple tasks or calendar items to batch-defer, reprioritize, or move to Tomorrow.",
+          "toggleable": false,
+          "defaultActive": false,
+          "shim": {
+            "type": "voice_commander",
+            "pillar": "input",
+            "androidSurface": "overlay_sheet",
+            "touchPassthrough": false,
+            "config": {
+              "modality": "spatial_lasso",
+              "batchActions": [
+                "defer_tomorrow",
+                "set_p1",
+                "complete_all"
+              ]
+            }
+          }
+        },
+        {
+          "id": "planner_top3_mat",
+          "label": "Top-3 Focus",
+          "subtitle": "Mask backlog",
+          "icon": "align_left",
+          "description": "Covers backlog overwhelm with a Sol:OS Paper Mat so only your top 3 priorities stay visible.",
+          "toggleable": true,
+          "defaultActive": false,
+          "shim": {
+            "type": "focus_mask",
+            "pillar": "view",
+            "androidSurface": "overlay_window",
+            "touchPassthrough": true,
+            "config": {
+              "maskKind": "paper_mat",
+              "color": "#FFFFFF",
+              "opacity": 0.96,
+              "maskRegion": "lower_backlog"
+            }
+          }
+        },
+        {
+          "id": "planner_deep_work_pipe",
+          "label": "Task -> Block",
+          "subtitle": "Time-block task",
+          "icon": "swap",
+          "description": "Pipes selected P1 tasks straight into open Calendar deep-work blocks and records commitments in Personal OS Memory.",
+          "toggleable": false,
+          "defaultActive": false,
+          "shim": {
+            "type": "cross_app_pipe",
+            "pillar": "pipe",
+            "androidSurface": "pipe_broker",
+            "touchPassthrough": false,
+            "config": {
+              "pipeId": "tasks_to_calendar_blocks",
+              "sinks": [
+                "calendar",
+                "memory_vault"
+              ],
+              "targetSinks": [
+                "calendar",
+                "memory_vault"
+              ],
+              "requireConsentSheet": true
+            }
+          }
+        }
+      ],
+      "alternates": [
+        {
+          "id": "planner_sprint_bar",
+          "label": "Focus Sprint",
+          "subtitle": "25m task timer",
+          "icon": "timer",
+          "description": "Starts a floating 25-minute execution timer pinned to the top edge.",
+          "toggleable": true,
+          "defaultActive": false,
+          "shim": {
+            "type": "overlay_bar",
+            "pillar": "applet",
+            "androidSurface": "overlay_pill",
+            "touchPassthrough": false,
+            "config": {
+              "position": "top_pill",
+              "mode": "pomodoro",
+              "durationMinutes": 25,
+              "labelPrefix": "Sprint",
+              "showControls": true
+            }
+          }
+        },
+        {
+          "id": "planner_next_meeting_brief",
+          "label": "Next Brief",
+          "subtitle": "Who & context",
+          "icon": "bookmark",
+          "description": "Pulls Personal OS Memory context for the next meeting on your schedule.",
+          "toggleable": true,
+          "defaultActive": false,
+          "shim": {
+            "type": "view_transform",
+            "pillar": "view",
+            "androidSurface": "overlay_window",
+            "touchPassthrough": false,
+            "config": {
+              "lensKind": "context_briefing",
+              "queryMemoryVault": true
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "media_audio_practice",
+      "name": "Audio, Music & Language Practice",
+      "shortName": "Audio / Music",
+      "category": "Audio, Podcasts & Music Practice",
+      "icon": "music",
+      "accentTag": "Audio · Loop & Study",
+      "priority": "core_priority",
+      "examplePersonas": [
+        "Musicians Transcribing & Practicing",
+        "Language Learners (Podcasts / Immersion)",
+        "Students Listening to Recorded Lectures",
+        "Deep-Work Listeners"
+      ],
+      "exampleApps": [
+        "Spotify",
+        "YouTube",
+        "Pocket Casts",
+        "Audible",
+        "Snipd",
+        "Apple Music",
+        "VLC",
+        "Voice Recorder"
+      ],
+      "packageHints": [
+        "com.spotify.music",
+        "com.google.android.youtube",
+        "au.com.shiftyjelly.pocketcasts",
+        "com.audible.application",
+        "ai.snipd.app",
+        "com.apple.android.music",
+        "org.videolan.vlc"
+      ],
+      "detectionSignals": {
+        "mimeTypes": [
+          "audio/*",
+          "video/*"
+        ],
+        "intentActions": [
+          "android.media.action.MEDIA_PLAY_FROM_SEARCH"
+        ],
+        "androidCategories": [
+          "CATEGORY_AUDIO",
+          "CATEGORY_VIDEO"
+        ],
+        "packageKeywords": [
+          "spotify",
+          "music",
+          "podcast",
+          "audible",
+          "youtube",
+          "audio",
+          "snipd",
+          "vlc",
+          "radio"
+        ],
+        "a11ySignals": {
+          "viewClasses": [
+            "SeekBar",
+            "MediaController",
+            "PlayerView"
+          ],
+          "textPatterns": [
+            "Play",
+            "Pause",
+            "Next",
+            "Previous",
+            "Queue",
+            "Lyrics",
+            "Transcript"
+          ]
+        },
+        "runtimeSignals": {
+          "requiresMediaSession": true,
+          "requiresCameraOrMic": false
+        }
+      },
+      "middlewareDeps": [
+        "mw_archetype_classifier",
+        "mw_micro_applet_runtime",
+        "mw_semantic_extractor",
+        "mw_cross_app_pipe_broker",
+        "mw_hardware_lease_manager"
+      ],
+      "aiPromptChips": [
+        "Build an A-B section practice looper with 0.75x tempo & rep counter",
+        "Clip spoken phrase or podcast quote directly into Anki or Markdown Vault",
+        "Clean transcript & vocabulary lens over audio playback",
+        "Sleep fade-out & warm amber dim macro for night listening"
+      ],
+      "defaults": [
+        {
+          "id": "media_ab_looper",
+          "label": "A-B Looper",
+          "subtitle": "Loop · Tempo · Reps",
+          "icon": "swap",
+          "description": "Bounded MicroApplet adding true A–B section looping, tempo presets (0.75x–1.25x), and a practice rep counter over Spotify, YouTube, or any MediaSession app.",
+          "featured": true,
+          "toggleable": true,
+          "defaultActive": false,
+          "shim": {
+            "type": "micro_applet",
+            "pillar": "applet",
+            "androidSurface": "bounded_card",
+            "touchPassthrough": false,
+            "config": {
+              "appletId": "spotify_ab_looper",
+              "title": "A–B Practice Looper",
+              "subtitle": "Section loop · Tempo · Reps",
+              "boundsDp": {
+                "width": 320,
+                "height": 248
+              }
+            }
+          }
+        },
+        {
+          "id": "media_clip_to_anki",
+          "label": "Clip -> Anki",
+          "subtitle": "Vocab / quote pipe",
+          "icon": "bookmark",
+          "description": "Extracts the current timestamped lyric, podcast quote, or foreign-language sentence and pipes it into Anki or your Markdown notes vault.",
+          "featured": true,
+          "toggleable": false,
+          "defaultActive": false,
+          "shim": {
+            "type": "cross_app_pipe",
+            "pillar": "pipe",
+            "androidSurface": "pipe_broker",
+            "touchPassthrough": false,
+            "config": {
+              "pipeId": "audio_clip_to_anki_vault",
+              "sinks": [
+                "anki",
+                "markdown_vault",
+                "memory_vault"
+              ],
+              "targetSinks": [
+                "anki",
+                "markdown_vault",
+                "memory_vault"
+              ],
+              "includeTimestamp": true,
+              "requireConsentSheet": true
+            }
+          }
+        },
+        {
+          "id": "media_transcript_lens",
+          "label": "Transcript",
+          "subtitle": "Clean lyrics / notes",
+          "icon": "eye",
+          "description": "Presents a clean monochrome transcript/lyrics lens with tap-to-define vocabulary callouts and zero album-art noise.",
+          "toggleable": true,
+          "defaultActive": false,
+          "shim": {
+            "type": "view_transform",
+            "pillar": "view",
+            "androidSurface": "overlay_window",
+            "touchPassthrough": false,
+            "config": {
+              "lensKind": "concept_map",
+              "mode": "transcript_vocab",
+              "maxNodes": 6
+            }
+          }
+        },
+        {
+          "id": "media_voice_control",
+          "label": "Voice Media",
+          "subtitle": "Rewind / bookmark",
+          "icon": "mic",
+          "description": "Hands-free voice commands ('Rewind 15 seconds, set A marker, slow to 0.8x') while holding an instrument or taking notes.",
+          "toggleable": false,
+          "defaultActive": false,
+          "shim": {
+            "type": "voice_commander",
+            "pillar": "input",
+            "androidSurface": "overlay_sheet",
+            "touchPassthrough": false,
+            "config": {
+              "modality": "voice_commander",
+              "domainGrammar": "media_practice"
+            }
+          }
+        },
+        {
+          "id": "media_calm_cover",
+          "label": "Calm Cover",
+          "subtitle": "Hide recommendations",
+          "icon": "eye_off",
+          "description": "Masks algorithmic feeds, video thumbnails, and distracting suggestions with a serene Sol:OS Paper Mat.",
+          "toggleable": true,
+          "defaultActive": false,
+          "shim": {
+            "type": "focus_mask",
+            "pillar": "view",
+            "androidSurface": "overlay_window",
+            "touchPassthrough": true,
+            "config": {
+              "maskKind": "paper_mat",
+              "color": "#FFFFFF",
+              "opacity": 0.96,
+              "maskRegion": "recommendations_feed"
+            }
+          }
+        },
+        {
+          "id": "media_sleep_macro",
+          "label": "Wind Down",
+          "subtitle": "Warm + 30m fade",
+          "icon": "sunset",
+          "description": "Shifts LivePaper frontlight to pure warm amber, enables Quiet DND, and arms a 30-minute playback fade timer.",
+          "toggleable": true,
+          "defaultActive": false,
+          "shim": {
+            "type": "automation",
+            "pillar": "input",
+            "androidSurface": "service_macro",
+            "touchPassthrough": true,
+            "config": {
+              "summaryBadge": "Wind Down 30m",
+              "rollbackOnDisable": true,
+              "steps": [
+                {
+                  "op": "set_system_setting",
+                  "params": {
+                    "key": "quiet",
+                    "value": true
+                  }
+                },
+                {
+                  "op": "set_display",
+                  "params": {
+                    "brightness": 0.25,
+                    "warmth": 1.0
+                  }
+                }
+              ]
+            }
+          }
+        }
+      ],
+      "alternates": [
+        {
+          "id": "media_practice_notes",
+          "label": "Practice Log",
+          "subtitle": "BPM & bar notes",
+          "icon": "note_pad",
+          "description": "Track-anchored drawer for recording target BPM, chord voicings, or lecture timestamps.",
+          "toggleable": true,
+          "defaultActive": false,
+          "shim": {
+            "type": "floating_drawer",
+            "pillar": "applet",
+            "androidSurface": "overlay_sheet",
+            "touchPassthrough": false,
+            "config": {
+              "drawerKind": "practice_log",
+              "title": "Practice & Listening Log",
+              "presets": [
+                "Bar/Timestamp: ",
+                "Target BPM: ",
+                "Vocab: "
+              ],
+              "persistKey": "media_practice_log"
+            }
+          }
+        },
+        {
+          "id": "media_jump_back_15",
+          "label": "-15s Replay",
+          "subtitle": "Instant rewind",
+          "icon": "rewind",
+          "description": "1-tap MediaSession seek back 15 seconds for dictation or difficult passages.",
+          "toggleable": false,
+          "defaultActive": false,
+          "shim": {
+            "type": "quick_action",
+            "pillar": "input",
+            "androidSurface": "action_dispatch",
+            "touchPassthrough": true,
+            "config": {
+              "actionKind": "media_seek_delta",
+              "deltaSec": -15
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "flashcard_spaced_rep",
+      "name": "Flashcards & Spaced Repetition",
+      "shortName": "Flashcards",
+      "category": "Active Recall & Exam Prep",
+      "icon": "layers",
+      "accentTag": "SRS · Active Recall",
+      "priority": "core_priority",
+      "examplePersonas": [
+        "Medical & Law School Students",
+        "Language Learners",
+        "High School / University Exam Prep",
+        "Lifelong Learners"
+      ],
+      "exampleApps": [
+        "AnkiDroid",
+        "RemNote",
+        "Quizlet",
+        "Duolingo",
+        "Brainscape",
+        "Mochi Cards"
+      ],
+      "packageHints": [
+        "com.ichi2.anki",
+        "com.remnote.remnote",
+        "com.quizlet.quizletandroid",
+        "com.duolingo",
+        "com.brainscape.mobile.portal"
+      ],
+      "detectionSignals": {
+        "mimeTypes": [
+          "application/apkg"
+        ],
+        "intentActions": [
+          "com.ichi2.anki.DO_SYNC"
+        ],
+        "androidCategories": [
+          "CATEGORY_PRODUCTIVITY"
+        ],
+        "packageKeywords": [
+          "anki",
+          "quizlet",
+          "remnote",
+          "duolingo",
+          "flashcard",
+          "spaced",
+          "brainscape",
+          "mochi"
+        ],
+        "a11ySignals": {
+          "viewClasses": [
+            "WebView",
+            "CardView"
+          ],
+          "textPatterns": [
+            "Show Answer",
+            "Again",
+            "Hard",
+            "Good",
+            "Easy",
+            "Cards due"
+          ]
+        },
+        "runtimeSignals": {
+          "requiresMediaSession": false,
+          "requiresCameraOrMic": false
+        }
+      },
+      "middlewareDeps": [
+        "mw_archetype_classifier",
+        "mw_micro_applet_runtime",
+        "mw_spatial_input_router",
+        "mw_semantic_extractor",
+        "mw_cross_app_pipe_broker",
+        "mw_personal_memory_vault"
+      ],
+      "aiPromptChips": [
+        "Live hesitation-time sparkline with >8s slow-card leech alerts",
+        "Scratchpad ink box for writing formulas or kanji before flipping",
+        "Voice-grade cards hands-free ('Show answer', 'Good', 'Again')",
+        "Pipe tough leech cards to ChatGPT/Vault for a fresh mnemonic"
+      ],
+      "defaults": [
+        {
+          "id": "srs_hesitation_sparkline",
+          "label": "Pace Sparkline",
+          "subtitle": "Hesitation & leech",
+          "icon": "sliders",
+          "description": "Bounded MicroApplet graphing your recall latency across the last 10 cards, flagging >8s hesitation leeches, and triggering 1-tap mnemonic synthesis.",
+          "featured": true,
+          "toggleable": true,
+          "defaultActive": false,
+          "shim": {
+            "type": "micro_applet",
+            "pillar": "applet",
+            "androidSurface": "bounded_card",
+            "touchPassthrough": false,
+            "config": {
+              "appletId": "anki_hesitation_coach",
+              "title": "Hesitation Sparkline",
+              "subtitle": "Last 10 cards · >8s leech",
+              "boundsDp": {
+                "width": 316,
+                "height": 240
+              }
+            }
+          }
+        },
+        {
+          "id": "srs_ink_recall_pad",
+          "label": "Ink Recall",
+          "subtitle": "Write before flip",
+          "icon": "stylus",
+          "description": "Opens a fast 120Hz EMR scratch canvas so you can write out equations, chemical structures, or kanji from memory before revealing the answer.",
+          "featured": true,
+          "toggleable": true,
+          "defaultActive": false,
+          "shim": {
+            "type": "floating_drawer",
+            "pillar": "applet",
+            "androidSurface": "overlay_sheet",
+            "touchPassthrough": false,
+            "config": {
+              "drawerKind": "ink_recall_scratchpad",
+              "title": "Recall Ink Scratchpad",
+              "allowDraw": true,
+              "clearOnNextCard": true,
+              "persistKey": "srs_scratchpad"
+            }
+          }
+        },
+        {
+          "id": "srs_voice_grader",
+          "label": "Voice Review",
+          "subtitle": "Hands-free grade",
+          "icon": "mic",
+          "description": "Hands-free spaced repetition ('Show answer', 'Good', 'Again', 'Flag leech') while pacing around the room.",
+          "toggleable": false,
+          "defaultActive": false,
+          "shim": {
+            "type": "voice_commander",
+            "pillar": "input",
+            "androidSurface": "overlay_sheet",
+            "touchPassthrough": false,
+            "config": {
+              "modality": "voice_commander",
+              "domainGrammar": "srs_review"
+            }
+          }
+        },
+        {
+          "id": "srs_leech_to_vault",
+          "label": "Leech -> Guide",
+          "subtitle": "Export weak cards",
+          "icon": "swap",
+          "description": "Pipes missed or high-hesitation cards into a targeted Markdown study sheet and Personal OS Memory weak-spot tracker.",
+          "toggleable": false,
+          "defaultActive": false,
+          "shim": {
+            "type": "cross_app_pipe",
+            "pillar": "pipe",
+            "androidSurface": "pipe_broker",
+            "touchPassthrough": false,
+            "config": {
+              "pipeId": "srs_leeches_to_study_sheet",
+              "sinks": [
+                "markdown_vault",
+                "memory_vault"
+              ],
+              "targetSinks": [
+                "markdown_vault",
+                "memory_vault"
+              ],
+              "requireConsentSheet": true
+            }
+          }
+        },
+        {
+          "id": "srs_mnemonic_lens",
+          "label": "Hint Lens",
+          "subtitle": "Progressive cue",
+          "icon": "eye",
+          "description": "Generates a monochrome first-letter or etymology hint overlay before you give up and reveal the full back of the card.",
+          "toggleable": true,
+          "defaultActive": false,
+          "shim": {
+            "type": "view_transform",
+            "pillar": "view",
+            "androidSurface": "overlay_window",
+            "touchPassthrough": false,
+            "config": {
+              "lensKind": "decision_card",
+              "mode": "progressive_hint",
+              "maxBullets": 2
+            }
+          }
+        },
+        {
+          "id": "srs_exam_focus_mat",
+          "label": "Drill Mode",
+          "subtitle": "Quiet + streak mat",
+          "icon": "moon_quiet",
+          "description": "Enables Quiet DND and hides gamified streak/XP distractions so recall stays focused and calm.",
+          "toggleable": true,
+          "defaultActive": false,
+          "shim": {
+            "type": "automation",
+            "pillar": "input",
+            "androidSurface": "service_macro",
+            "touchPassthrough": true,
+            "config": {
+              "summaryBadge": "Calm Drill",
+              "rollbackOnDisable": true,
+              "steps": [
+                {
+                  "op": "set_system_setting",
+                  "params": {
+                    "key": "quiet",
+                    "value": true
+                  }
+                }
+              ]
+            }
+          }
+        }
+      ],
+      "alternates": [
+        {
+          "id": "srs_quota_bar",
+          "label": "50-Card Sprint",
+          "subtitle": "Quota pacer",
+          "icon": "timer",
+          "description": "Compact top countdown pill pacing a 15-minute review block.",
+          "toggleable": true,
+          "defaultActive": false,
+          "shim": {
+            "type": "overlay_bar",
+            "pillar": "applet",
+            "androidSurface": "overlay_pill",
+            "touchPassthrough": false,
+            "config": {
+              "position": "top_pill",
+              "mode": "pomodoro",
+              "durationMinutes": 15,
+              "labelPrefix": "SRS Drill",
+              "showControls": true
+            }
+          }
+        },
+        {
+          "id": "srs_hardware_keys",
+          "label": "Key Grader",
+          "subtitle": "Vol = Flip/Good",
+          "icon": "forward",
+          "description": "Maps DC1 hardware keys to Flip and Good/Again for effortless physical review.",
+          "toggleable": true,
+          "defaultActive": false,
+          "shim": {
+            "type": "automation",
+            "pillar": "input",
+            "androidSurface": "service_macro",
+            "touchPassthrough": true,
+            "config": {
+              "summaryBadge": "Hardware SRS",
+              "rollbackOnDisable": true,
+              "steps": [
+                {
+                  "op": "bind_hardware_keys",
+                  "params": {
+                    "volumeDown": "flip_or_good",
+                    "volumeUp": "again"
+                  }
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "web_longform_browser",
+      "name": "Web Browser, Substack & Longform Reader",
+      "shortName": "Web / Longform",
+      "category": "Reading, Research & Journalism",
+      "icon": "book",
+      "accentTag": "Longform · Clean Reader",
+      "priority": "generalized_core",
+      "examplePersonas": [
+        "Writers, Journalists & Editors",
+        "Academic Researchers (Scholar / Zotero)",
+        "Lawyers (Westlaw / LexisNexis Web)",
+        "Substack & Newsletter Readers"
+      ],
+      "exampleApps": [
+        "Chrome",
+        "Firefox",
+        "Brave",
+        "Substack",
+        "Readwise Reader",
+        "Pocket",
+        "New York Times",
+        "Medium",
+        "Zotero",
+        "Wikipedia"
+      ],
+      "packageHints": [
+        "com.android.chrome",
+        "org.mozilla.firefox",
+        "com.brave.browser",
+        "com.substack.app",
+        "com.readwise.reader",
+        "com.ideashower.readitlater.pro",
+        "com.nytimes.android",
+        "com.medium.reader",
+        "org.wikipedia",
+        "com.instructure.candroid",
+        "com.blackboard.android.bbstudent",
+        "com.google.android.apps.classroom"
+      ],
+      "detectionSignals": {
+        "mimeTypes": [
+          "text/html",
+          "application/xhtml+xml"
+        ],
+        "intentActions": [
+          "android.intent.action.VIEW"
+        ],
+        "androidCategories": [
+          "CATEGORY_NEWS"
+        ],
+        "packageKeywords": [
+          "chrome",
+          "firefox",
+          "brave",
+          "browser",
+          "substack",
+          "readwise",
+          "pocket",
+          "news",
+          "nytimes",
+          "medium",
+          "wiki",
+          "zotero",
+          "feedly"
+        ],
+        "a11ySignals": {
+          "viewClasses": [
+            "WebView",
+            "GeckoView",
+            "CompositorViewHolder"
+          ],
+          "textPatterns": [
+            "Subscribe",
+            "Share",
+            "Comments",
+            "min read",
+            "https://"
+          ]
+        },
+        "runtimeSignals": {
+          "requiresMediaSession": false,
+          "requiresCameraOrMic": false
+        }
+      },
+      "middlewareDeps": [
+        "mw_archetype_classifier",
+        "mw_semantic_extractor",
+        "mw_chroma_remapper",
+        "mw_cross_app_pipe_broker",
+        "mw_personal_memory_vault"
+      ],
+      "aiPromptChips": [
+        "Distill article into crisp monochrome 3-claim thesis & quotes",
+        "Mask sticky headers, popups, and share bars with Paper Mat",
+        "Pipe highlighted quote + source URL into Obsidian Vault or Anki",
+        "Fact-check & cross-reference claims against my Personal Memory Vault"
+      ],
+      "defaults": [
+        {
+          "id": "web_article_distill",
+          "label": "Article Lens",
+          "subtitle": "Thesis & key quotes",
+          "icon": "eye",
+          "description": "Transforms noisy web articles, Substack posts, or case-law pages into a structured monochrome Thesis + Key Claims + Quotables card.",
+          "featured": true,
+          "toggleable": true,
+          "defaultActive": false,
+          "shim": {
+            "type": "view_transform",
+            "pillar": "view",
+            "androidSurface": "overlay_window",
+            "touchPassthrough": false,
+            "config": {
+              "lensKind": "concept_map",
+              "mode": "article_distillation",
+              "maxNodes": 5
+            }
+          }
+        },
+        {
+          "id": "web_quote_to_vault",
+          "label": "Quote -> Vault",
+          "subtitle": "Clip + URL cite",
+          "icon": "swap",
+          "description": "Pipes selected web quotes, stats, or legal citations with canonical URL and date straight into Markdown Vault, Anki, or Personal OS Memory.",
+          "featured": true,
+          "toggleable": false,
+          "defaultActive": false,
+          "shim": {
+            "type": "cross_app_pipe",
+            "pillar": "pipe",
+            "androidSurface": "pipe_broker",
+            "touchPassthrough": false,
+            "config": {
+              "pipeId": "web_quote_to_vault_anki",
+              "sinks": [
+                "markdown_vault",
+                "anki",
+                "memory_vault"
+              ],
+              "targetSinks": [
+                "markdown_vault",
+                "anki",
+                "memory_vault"
+              ],
+              "includeUrl": true,
+              "requireConsentSheet": true
+            }
+          }
+        },
+        {
+          "id": "web_chrome_paper_mat",
+          "label": "Paper Mat",
+          "subtitle": "Hide web chrome",
+          "icon": "align_left",
+          "description": "Masks sticky navbars, subscribe banners, and sidebars with clean LivePaper white borders plus a draggable reading ruler.",
+          "toggleable": true,
+          "defaultActive": false,
+          "shim": {
+            "type": "focus_mask",
+            "pillar": "view",
+            "androidSurface": "overlay_window",
+            "touchPassthrough": true,
+            "config": {
+              "maskKind": "paper_mat",
+              "color": "#FFFFFF",
+              "opacity": 0.98,
+              "maskRegion": "top_bottom_chrome",
+              "draggable": true
+            }
+          }
+        },
+        {
+          "id": "web_margin_factcheck",
+          "label": "Margin Notes",
+          "subtitle": "URL-anchored pad",
+          "icon": "note_pad",
+          "description": "URL-anchored journalism & research scratchpad for jotting counter-arguments, fact-checks, and interview questions.",
+          "toggleable": true,
+          "defaultActive": false,
+          "shim": {
+            "type": "floating_drawer",
+            "pillar": "applet",
+            "androidSurface": "overlay_sheet",
+            "touchPassthrough": false,
+            "config": {
+              "drawerKind": "article_margin_notes",
+              "title": "Article Margin Notes",
+              "presets": [
+                "Quote: ",
+                "Verify: ",
+                "Counterpoint: "
+              ],
+              "persistKey": "web_margin_notes"
+            }
+          }
+        },
+        {
+          "id": "web_voice_clip",
+          "label": "Voice Clip",
+          "subtitle": "Speak takeaway",
+          "icon": "mic",
+          "description": "Dictate a quick takeaway or research question attached to the current article URL.",
+          "toggleable": false,
+          "defaultActive": false,
+          "shim": {
+            "type": "voice_commander",
+            "pillar": "input",
+            "androidSurface": "overlay_sheet",
+            "touchPassthrough": false,
+            "config": {
+              "modality": "voice_commander",
+              "requirePreviewConfirmation": true
+            }
+          }
+        },
+        {
+          "id": "web_reading_session",
+          "label": "Read Sprint",
+          "subtitle": "20m calm read",
+          "icon": "timer",
+          "description": "Time-boxes web reading to prevent rabbit-hole drift, pairing a quiet top pill with warm reading tone.",
+          "toggleable": true,
+          "defaultActive": false,
+          "shim": {
+            "type": "overlay_bar",
+            "pillar": "applet",
+            "androidSurface": "overlay_pill",
+            "touchPassthrough": false,
+            "config": {
+              "position": "top_pill",
+              "mode": "pomodoro",
+              "durationMinutes": 20,
+              "labelPrefix": "Deep Read",
+              "showControls": true
+            }
+          }
+        }
+      ],
+      "alternates": [
+        {
+          "id": "web_lasso_excerpt",
+          "label": "Lasso Excerpt",
+          "subtitle": "Circle chart/text",
+          "icon": "stylus",
+          "description": "Circle a chart, table, or quote on a webpage to crop and save to your research vault.",
+          "toggleable": false,
+          "defaultActive": false,
+          "shim": {
+            "type": "voice_commander",
+            "pillar": "input",
+            "androidSurface": "overlay_sheet",
+            "touchPassthrough": false,
+            "config": {
+              "modality": "spatial_lasso",
+              "allowPixelRegionCrop": true
+            }
+          }
+        },
+        {
+          "id": "web_night_paper",
+          "label": "Night Paper",
+          "subtitle": "Amber + quiet",
+          "icon": "sunset",
+          "description": "Switches to warm amber frontlight and Quiet DND for evening Substack reading.",
+          "toggleable": true,
+          "defaultActive": false,
+          "shim": {
+            "type": "automation",
+            "pillar": "input",
+            "androidSurface": "service_macro",
+            "touchPassthrough": true,
+            "config": {
+              "summaryBadge": "Night Paper",
+              "rollbackOnDisable": true,
+              "steps": [
+                {
+                  "op": "set_system_setting",
+                  "params": {
+                    "key": "quiet",
+                    "value": true
+                  }
+                },
+                {
+                  "op": "set_display",
+                  "params": {
+                    "brightness": 0.4,
+                    "warmth": 0.9
+                  }
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "ai_chat_workbench",
+      "name": "AI Chat & Thinking Workbench",
+      "shortName": "AI Chat",
+      "category": "AI Assistants & Synthesis",
+      "icon": "sparkles",
+      "accentTag": "AI · Framing & Pipes",
+      "priority": "core_priority",
+      "examplePersonas": [
+        "Builders & Product Thinkers",
+        "Students & Researchers",
+        "Writers & Strategists",
+        "Lawyers & Analysts"
+      ],
+      "exampleApps": [
+        "ChatGPT",
+        "Claude",
+        "Google Gemini",
+        "Perplexity",
+        "Poe",
+        "NotebookLM"
+      ],
+      "packageHints": [
+        "com.openai.chatgpt",
+        "com.anthropic.claude",
+        "com.google.android.apps.bard",
+        "ai.perplexity.app.android",
+        "com.poe.android"
+      ],
+      "detectionSignals": {
+        "mimeTypes": [],
+        "intentActions": [
+          "android.intent.action.ASSIST"
+        ],
+        "androidCategories": [
+          "CATEGORY_PRODUCTIVITY"
+        ],
+        "packageKeywords": [
+          "chatgpt",
+          "openai",
+          "claude",
+          "anthropic",
+          "gemini",
+          "bard",
+          "perplexity",
+          "poe",
+          "llm",
+          "copilot"
+        ],
+        "a11ySignals": {
+          "viewClasses": [
+            "EditText",
+            "RecyclerView"
+          ],
+          "textPatterns": [
+            "Message ChatGPT",
+            "Ask anything",
+            "New chat",
+            "Regenerate",
+            "Copy"
+          ]
+        },
+        "runtimeSignals": {
+          "requiresMediaSession": false,
+          "requiresCameraOrMic": false
+        }
+      },
+      "middlewareDeps": [
+        "mw_archetype_classifier",
+        "mw_micro_applet_runtime",
+        "mw_cross_app_pipe_broker",
+        "mw_personal_memory_vault",
+        "mw_spatial_input_router"
+      ],
+      "aiPromptChips": [
+        "Framing Comparator pinboard (First-Principles / Steelman / Socratic)",
+        "Pipe AI response bullets directly to Todoist, Anki, or Markdown Vault",
+        "Inject Personal OS Memory context into the active prompt box",
+        "Collapse long AI output into a 3-bullet Decision Card"
+      ],
+      "defaults": [
+        {
+          "id": "ai_framing_board",
+          "label": "Framing Board",
+          "subtitle": "Lens pinboard",
+          "icon": "layers",
+          "description": "Bounded MicroApplet storing reusable thinking lenses (First-Principles, Steelman, Legal Risk, Socratic Tutor) with 1-tap prompt injection.",
+          "featured": true,
+          "toggleable": true,
+          "defaultActive": false,
+          "shim": {
+            "type": "micro_applet",
+            "pillar": "applet",
+            "androidSurface": "bounded_card",
+            "touchPassthrough": false,
+            "config": {
+              "appletId": "chatgpt_framing_board",
+              "title": "Framing Comparator",
+              "subtitle": "Reusable lenses · 1-tap inject",
+              "boundsDp": {
+                "width": 324,
+                "height": 252
+              }
+            }
+          }
+        },
+        {
+          "id": "ai_multi_sink_pipe",
+          "label": "AI -> Vault",
+          "subtitle": "Tasks / Anki / MD",
+          "icon": "swap",
+          "description": "Breaks the AI chat dead-end: extracts structured action items, flashcards, or synthesis notes from the active reply and pipes them to Todoist, Anki, or Markdown Vault.",
+          "featured": true,
+          "toggleable": false,
+          "defaultActive": false,
+          "shim": {
+            "type": "cross_app_pipe",
+            "pillar": "pipe",
+            "androidSurface": "pipe_broker",
+            "touchPassthrough": false,
+            "config": {
+              "pipeId": "chatgpt_to_vault",
+              "sinks": [
+                "todoist",
+                "anki",
+                "markdown_vault",
+                "memory_vault"
+              ],
+              "targetSinks": [
+                "todoist",
+                "anki",
+                "markdown_vault",
+                "memory_vault"
+              ],
+              "requireConsentSheet": true
+            }
+          }
+        },
+        {
+          "id": "ai_memory_inject",
+          "label": "Memory Context",
+          "subtitle": "Ground w/ vault",
+          "icon": "bookmark",
+          "description": "Surfaces relevant Personal OS Memory records (projects, people, book notes) to ground your AI session with 1-tap copy/inject.",
+          "toggleable": true,
+          "defaultActive": false,
+          "shim": {
+            "type": "view_transform",
+            "pillar": "view",
+            "androidSurface": "overlay_window",
+            "touchPassthrough": false,
+            "config": {
+              "lensKind": "context_briefing",
+              "queryMemoryVault": true
+            }
+          }
+        },
+        {
+          "id": "ai_distill_response",
+          "label": "3-Bullet Lens",
+          "subtitle": "Cut verbosity",
+          "icon": "eye",
+          "description": "Compresses walls of verbose LLM prose into a calm 3-bullet Sol:OS Decision Card.",
+          "toggleable": true,
+          "defaultActive": false,
+          "shim": {
+            "type": "view_transform",
+            "pillar": "view",
+            "androidSurface": "overlay_window",
+            "touchPassthrough": false,
+            "config": {
+              "lensKind": "decision_card",
+              "maxBullets": 3
+            }
+          }
+        },
+        {
+          "id": "ai_voice_prompt",
+          "label": "Voice Prompt",
+          "subtitle": "Think aloud",
+          "icon": "mic",
+          "description": "Structured voice-to-prompt composer that cleans rambling speech into crisp questions before sending.",
+          "toggleable": false,
+          "defaultActive": false,
+          "shim": {
+            "type": "voice_commander",
+            "pillar": "input",
+            "androidSurface": "overlay_sheet",
+            "touchPassthrough": false,
+            "config": {
+              "modality": "voice_commander",
+              "domainGrammar": "ai_prompt_structurer"
+            }
+          }
+        },
+        {
+          "id": "ai_ink_sketch_pad",
+          "label": "Ink Sketch",
+          "subtitle": "Diagram & jot",
+          "icon": "stylus",
+          "description": "Handwrite thoughts or sketch a quick architecture box on LivePaper before pasting into the AI thread.",
+          "toggleable": true,
+          "defaultActive": false,
+          "shim": {
+            "type": "floating_drawer",
+            "pillar": "applet",
+            "androidSurface": "overlay_sheet",
+            "touchPassthrough": false,
+            "config": {
+              "drawerKind": "ai_sketchpad",
+              "title": "Thinking Scratchpad",
+              "allowDraw": true,
+              "presets": [
+                "Premise: ",
+                "Constraint: ",
+                "Question: "
+              ],
+              "persistKey": "ai_workbench_pad"
+            }
+          }
+        }
+      ],
+      "alternates": [
+        {
+          "id": "ai_deep_think_mat",
+          "label": "Focus Mat",
+          "subtitle": "Hide chat sidebar",
+          "icon": "align_left",
+          "description": "Masks thread history sidebars and model upsell banners for calm inquiry.",
+          "toggleable": true,
+          "defaultActive": false,
+          "shim": {
+            "type": "focus_mask",
+            "pillar": "view",
+            "androidSurface": "overlay_window",
+            "touchPassthrough": true,
+            "config": {
+              "maskKind": "paper_mat",
+              "color": "#FFFFFF",
+              "opacity": 0.96,
+              "maskRegion": "sidebar_and_badges"
+            }
+          }
+        },
+        {
+          "id": "ai_timebox_bar",
+          "label": "Explore 15m",
+          "subtitle": "Research timer",
+          "icon": "timer",
+          "description": "Time-boxes open-ended AI brainstorming sessions to 15 minutes.",
+          "toggleable": true,
+          "defaultActive": false,
+          "shim": {
+            "type": "overlay_bar",
+            "pillar": "applet",
+            "androidSurface": "overlay_pill",
+            "touchPassthrough": false,
+            "config": {
+              "position": "top_pill",
+              "mode": "pomodoro",
+              "durationMinutes": 15,
+              "labelPrefix": "Inquiry",
+              "showControls": true
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "code_issue_tracker",
+      "name": "Code Review, Issues & Design Critique",
+      "shortName": "Code / Issues",
+      "category": "Engineering & Design Review",
+      "icon": "sliders",
+      "accentTag": "Code · Monochrome Diff",
+      "priority": "generalized_core",
+      "examplePersonas": [
+        "Software Engineers & Tech Leads",
+        "Product Designers & PMs",
+        "Open-Source Maintainers"
+      ],
+      "exampleApps": [
+        "GitHub",
+        "Linear",
+        "Jira",
+        "GitLab",
+        "Figma",
+        "Termux",
+        "JuiceSSH"
+      ],
+      "packageHints": [
+        "com.github.android",
+        "com.linear.app",
+        "com.atlassian.android.jira.core",
+        "com.figma.mirror",
+        "com.termux"
+      ],
+      "detectionSignals": {
+        "mimeTypes": [
+          "text/x-diff",
+          "text/x-patch",
+          "text/plain"
+        ],
+        "intentActions": [
+          "android.intent.action.VIEW"
+        ],
+        "androidCategories": [
+          "CATEGORY_PRODUCTIVITY"
+        ],
+        "packageKeywords": [
+          "github",
+          "gitlab",
+          "linear",
+          "jira",
+          "figma",
+          "termux",
+          "ssh",
+          "git",
+          "code",
+          "dev"
+        ],
+        "a11ySignals": {
+          "viewClasses": [
+            "CodeView",
+            "DiffView",
+            "TerminalView"
+          ],
+          "textPatterns": [
+            "Pull Request",
+            "Files changed",
+            "Approve",
+            "Request changes",
+            "Commit",
+            "Sprint",
+            "Issue #"
+          ]
+        },
+        "runtimeSignals": {
+          "requiresMediaSession": false,
+          "requiresCameraOrMic": false
+        }
+      },
+      "middlewareDeps": [
+        "mw_archetype_classifier",
+        "mw_chroma_remapper",
+        "mw_semantic_extractor",
+        "mw_spatial_input_router",
+        "mw_cross_app_pipe_broker",
+        "mw_connected_bridges"
+      ],
+      "aiPromptChips": [
+        "Convert red/green GitHub PR diffs into crisp monochrome +/- symbols & borders",
+        "Circle UI bug on Figma or app screen -> pipe annotated ticket to Linear/GitHub",
+        "Voice bug-triage macro: assign priority, label, and sprint",
+        "PR review checklist applet (Tests, Edge Cases, Security, Perf)"
+      ],
+      "defaults": [
+        {
+          "id": "code_mono_diff_lens",
+          "label": "Mono Diff",
+          "subtitle": "Red/Green -> Ink",
+          "icon": "eye",
+          "description": "Chroma-to-Monochrome Semantic Remapper converting color-only green/red PR diffs into crisp left-gutter `+` solid bars, `−` hatched/strikethrough blocks, and hunk risk summaries.",
+          "featured": true,
+          "toggleable": true,
+          "defaultActive": false,
+          "shim": {
+            "type": "view_transform",
+            "pillar": "view",
+            "androidSurface": "overlay_window",
+            "touchPassthrough": false,
+            "config": {
+              "lensKind": "redline_diff",
+              "chromaRemapProfile": "git_pr_diff_mono",
+              "additionStyle": "solid_left_bar_plus",
+              "deletionStyle": "hatched_left_bar_minus",
+              "viewKind": "redline_diff_lens"
+            }
+          }
+        },
+        {
+          "id": "code_redline_to_issue",
+          "label": "Annotate -> Issue",
+          "subtitle": "Ink to Linear/GH",
+          "icon": "swap",
+          "description": "Circle a broken layout or code hunk with the EMR stylus, dictate the repro note, and pipe a structured ticket into Linear, GitHub, or Todoist.",
+          "featured": true,
+          "toggleable": false,
+          "defaultActive": false,
+          "shim": {
+            "type": "cross_app_pipe",
+            "pillar": "pipe",
+            "androidSurface": "pipe_broker",
+            "touchPassthrough": false,
+            "config": {
+              "pipeId": "redline_crop_to_issue_tracker",
+              "captureMode": "spatial_region_crop",
+              "sinks": [
+                "todoist",
+                "markdown_vault",
+                "memory_vault"
+              ],
+              "targetSinks": [
+                "todoist",
+                "markdown_vault",
+                "memory_vault"
+              ],
+              "requireConsentSheet": true
+            }
+          }
+        },
+        {
+          "id": "code_voice_triage",
+          "label": "Voice Triage",
+          "subtitle": "Label & assign",
+          "icon": "mic",
+          "description": "Speak issue triage commands ('Mark P1, assign to mobile sprint, add repro comment') with preview and rollback.",
+          "toggleable": false,
+          "defaultActive": false,
+          "shim": {
+            "type": "voice_commander",
+            "pillar": "input",
+            "androidSurface": "overlay_sheet",
+            "touchPassthrough": false,
+            "config": {
+              "modality": "voice_commander",
+              "domainGrammar": "issue_triage"
+            }
+          }
+        },
+        {
+          "id": "code_review_checklist",
+          "label": "Review Gate",
+          "subtitle": "PR audit applet",
+          "icon": "check_circle",
+          "description": "Bounded MicroApplet tracking PR review gates (Tests, Taint/Security, Edge Cases, Perf) with issue counter.",
+          "toggleable": true,
+          "defaultActive": false,
+          "shim": {
+            "type": "micro_applet",
+            "pillar": "applet",
+            "androidSurface": "bounded_card",
+            "touchPassthrough": false,
+            "config": {
+              "appletId": "code_review_gate",
+              "title": "PR Review Checklist",
+              "subtitle": "4 gates · Live tally",
+              "boundsDp": {
+                "width": 312,
+                "height": 236
+              }
+            }
+          }
+        },
+        {
+          "id": "code_scratch_notes",
+          "label": "Arch Notes",
+          "subtitle": "Stylus diagram pad",
+          "icon": "note_pad",
+          "description": "Floating ink and text drawer for tracing call graphs or jotting review questions before posting comments.",
+          "toggleable": true,
+          "defaultActive": false,
+          "shim": {
+            "type": "floating_drawer",
+            "pillar": "applet",
+            "androidSurface": "overlay_sheet",
+            "touchPassthrough": false,
+            "config": {
+              "drawerKind": "code_review_notes",
+              "title": "Architecture & Review Pad",
+              "allowDraw": true,
+              "presets": [
+                "Bug: ",
+                "Nit: ",
+                "Question: ",
+                "Follow-up: "
+              ],
+              "persistKey": "code_review_pad"
+            }
+          }
+        },
+        {
+          "id": "code_focus_diff_mat",
+          "label": "Calm Diff",
+          "subtitle": "Hide repo chrome",
+          "icon": "align_left",
+          "description": "Hides repo navigation tabs and status noise so only the active diff or design canvas remains.",
+          "toggleable": true,
+          "defaultActive": false,
+          "shim": {
+            "type": "focus_mask",
+            "pillar": "view",
+            "androidSurface": "overlay_window",
+            "touchPassthrough": true,
+            "config": {
+              "maskKind": "paper_mat",
+              "color": "#FFFFFF",
+              "opacity": 0.96,
+              "maskRegion": "top_bottom_chrome"
+            }
+          }
+        }
+      ],
+      "alternates": [
+        {
+          "id": "code_review_sprint",
+          "label": "Review Box",
+          "subtitle": "20m PR sprint",
+          "icon": "timer",
+          "description": "20-minute review timer pill to stay sharp without PR fatigue.",
+          "toggleable": true,
+          "defaultActive": false,
+          "shim": {
+            "type": "overlay_bar",
+            "pillar": "applet",
+            "androidSurface": "overlay_pill",
+            "touchPassthrough": false,
+            "config": {
+              "position": "top_pill",
+              "mode": "pomodoro",
+              "durationMinutes": 20,
+              "labelPrefix": "PR Review",
+              "showControls": true
+            }
+          }
+        },
+        {
+          "id": "code_pr_context",
+          "label": "Project Brief",
+          "subtitle": "Memory specs",
+          "icon": "bookmark",
+          "description": "Pulls related design decisions and past PR notes from Personal OS Memory.",
+          "toggleable": true,
+          "defaultActive": false,
+          "shim": {
+            "type": "view_transform",
+            "pillar": "view",
+            "androidSurface": "overlay_window",
+            "touchPassthrough": false,
+            "config": {
+              "lensKind": "context_briefing",
+              "queryMemoryVault": true
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "exam_qbank",
+      "name": "Exam Question Bank & Board Prep",
+      "shortName": "Exam QBank",
+      "category": "Timed Practice & Error Diagnosis",
+      "icon": "target",
+      "accentTag": "QBank · Timed & Post-Block",
+      "priority": "generalized_flagship",
+      "examplePersonas": [
+        "Medical Students (USMLE / COMLEX)",
+        "Law Students (Bar Exam / LSAT)",
+        "STEM & Engineering Exam Prep",
+        "Graduate & Licensing Candidates"
+      ],
+      "exampleApps": [
+        "UWorld QBank",
+        "AMBOSS Medical Knowledge",
+        "Kaplan QBank",
+        "TrueLearn",
+        "Osmosis",
+        "Barbri",
+        "Themis Bar Review",
+        "Khan Academy MCAT"
+      ],
+      "packageHints": [
+        "com.uworld.qbank",
+        "com.uworld.med",
+        "com.amboss.medical.knowledge",
+        "com.kaplan.qbank",
+        "com.kaplan.mcat",
+        "com.truelearn.app",
+        "org.osmosis.app",
+        "com.barbri.mobile",
+        "com.themisbar.app"
+      ],
+      "detectionSignals": {
+        "mimeTypes": [],
+        "intentActions": [
+          "android.intent.action.VIEW"
+        ],
+        "androidCategories": [
+          "CATEGORY_PRODUCTIVITY"
+        ],
+        "packageKeywords": [
+          "qbank",
+          "uworld",
+          "amboss",
+          "kaplan",
+          "usmle",
+          "comlex",
+          "mcat",
+          "barbri",
+          "themis",
+          "truelearn",
+          "examprep",
+          "lsat"
+        ],
+        "a11ySignals": {
+          "viewClasses": [
+            "WebView",
+            "QuestionStemView",
+            "RecyclerView",
+            "ScrollView"
+          ],
+          "textPatterns": [
+            "Question \\d+ of \\d+",
+            "Block Time",
+            "Lab Values",
+            "End Block",
+            "Incorrect",
+            "Explanation",
+            "Educational Objective"
+          ]
+        },
+        "runtimeSignals": {
+          "requiresMediaSession": false,
+          "requiresCameraOrMic": false
+        }
+      },
+      "middlewareDeps": [
+        "mw_archetype_classifier",
+        "mw_micro_applet_runtime",
+        "mw_spatial_input_router",
+        "mw_cross_app_pipe_broker",
+        "mw_personal_memory_vault"
+      ],
+      "aiPromptChips": [
+        "Quiet timed-block pace bar (zero answers or coaching during exam)",
+        "Blank EMR scratchpad that auto-clears between questions",
+        "Post-block error diagnosis tally (knowledge gap vs misread vs time)",
+        "Pipe personal missed-concept notes into Anki & Obsidian after block"
+      ],
+      "defaults": [
+        {
+          "id": "qbank_timed_block_pacer",
+          "label": "Block Pacer",
+          "subtitle": "Timed · quiet bar",
+          "icon": "timer",
+          "description": "Minimal timed-block pace indicator showing quiet elapsed time and question budget with zero answers, zero coaching, and zero question extraction during live timed blocks.",
+          "featured": true,
+          "toggleable": true,
+          "defaultActive": false,
+          "shim": {
+            "type": "overlay_bar",
+            "pillar": "applet",
+            "androidSurface": "overlay_pill",
+            "touchPassthrough": false,
+            "config": {
+              "position": "top_pill",
+              "mode": "pomodoro",
+              "durationMinutes": 60,
+              "labelPrefix": "Block",
+              "showControls": true,
+              "examSubMode": "timed_block",
+              "suppressCoaching": true
+            }
+          }
+        },
+        {
+          "id": "qbank_blank_scratchpad",
+          "label": "Scratchpad",
+          "subtitle": "EMR work space",
+          "icon": "stylus",
+          "description": "Blank 120Hz Wacom EMR scratchpad for lab calculations, pathway sketches, and differential elimination during a timed block; auto-clears on next question.",
+          "featured": true,
+          "toggleable": true,
+          "defaultActive": false,
+          "shim": {
+            "type": "floating_drawer",
+            "pillar": "applet",
+            "androidSurface": "overlay_sheet",
+            "touchPassthrough": false,
+            "config": {
+              "drawerKind": "ink_recall_scratchpad",
+              "title": "Exam Scratchpad",
+              "allowDraw": true,
+              "clearOnNextCard": true,
+              "examSubMode": "timed_block",
+              "persistKey": "qbank_scratchpad"
+            }
+          }
+        },
+        {
+          "id": "qbank_error_diagnosis",
+          "label": "Error Audit",
+          "subtitle": "Post-block tally",
+          "icon": "sliders",
+          "description": "Post-block error diagnosis applet tallying missed questions by root cause (Knowledge Gap, Misread Stem, Changed Right Answer, Ran Out of Time) to drive targeted tonight review.",
+          "featured": true,
+          "toggleable": true,
+          "defaultActive": false,
+          "shim": {
+            "type": "micro_applet",
+            "pillar": "applet",
+            "androidSurface": "bounded_card",
+            "touchPassthrough": false,
+            "config": {
+              "appletId": "qbank_error_diagnosis",
+              "title": "Post-Block Error Diagnosis",
+              "subtitle": "Gap · Misread · Changed · Time",
+              "examSubMode": "post_block_review",
+              "boundsDp": {
+                "width": 328,
+                "height": 248
+              },
+              "categories": [
+                "knowledge_gap",
+                "misread_question",
+                "changed_correct",
+                "ran_out_of_time"
+              ]
+            }
+          }
+        },
+        {
+          "id": "qbank_missed_to_anki",
+          "label": "Miss -> Anki",
+          "subtitle": "Post-block card",
+          "icon": "swap",
+          "description": "Post-block pipe converting your own missed-concept notes and reasoning comparisons into Anki recall cards and Obsidian synthesis while strictly respecting protected QBank content.",
+          "featured": true,
+          "toggleable": false,
+          "defaultActive": false,
+          "shim": {
+            "type": "cross_app_pipe",
+            "pillar": "pipe",
+            "androidSurface": "pipe_broker",
+            "touchPassthrough": false,
+            "config": {
+              "pipeId": "qbank_missed_to_anki",
+              "sourceArchetype": "exam_qbank",
+              "examSubMode": "post_block_review",
+              "sinks": [
+                "anki",
+                "markdown_vault"
+              ],
+              "targetSinks": [
+                "anki",
+                "markdown_vault"
+              ],
+              "respectProtectedContent": true,
+              "requireUserAuthoredNotes": true,
+              "requireConsentSheet": true
+            }
+          }
+        },
+        {
+          "id": "qbank_reasoning_log",
+          "label": "Why Missed",
+          "subtitle": "My vs right logic",
+          "icon": "note_pad",
+          "description": "Post-block missed-concept notebook contrasting your reasoning against the correct mechanism, tagged by error type for end-of-day review.",
+          "toggleable": true,
+          "defaultActive": false,
+          "shim": {
+            "type": "floating_drawer",
+            "pillar": "applet",
+            "androidSurface": "overlay_sheet",
+            "touchPassthrough": false,
+            "config": {
+              "drawerKind": "post_block_reasoning_log",
+              "title": "Missed-Concept Notebook",
+              "examSubMode": "post_block_review",
+              "allowDraw": true,
+              "presets": [
+                "Knowledge Gap: ",
+                "Misread Stem: ",
+                "Changed Right Answer: ",
+                "Time Pressure: "
+              ],
+              "persistKey": "qbank_error_notebook"
+            }
+          }
+        },
+        {
+          "id": "qbank_exam_quiet_mat",
+          "label": "Exam Calm",
+          "subtitle": "DND + clean stem",
+          "icon": "moon_quiet",
+          "description": "Enables Quiet DND and silences non-urgent interruptions for the duration of a timed exam block, restoring automatically on exit.",
+          "toggleable": true,
+          "defaultActive": false,
+          "shim": {
+            "type": "automation",
+            "pillar": "input",
+            "androidSurface": "service_macro",
+            "touchPassthrough": true,
+            "config": {
+              "summaryBadge": "Exam Quiet",
+              "examSubMode": "timed_block",
+              "rollbackOnDisable": true,
+              "steps": [
+                {
+                  "op": "set_system_setting",
+                  "params": {
+                    "key": "quiet",
+                    "value": true
+                  }
+                }
+              ]
+            }
+          }
+        }
+      ],
+      "alternates": [
+        {
+          "id": "qbank_export_obsidian",
+          "label": "Audit -> Vault",
+          "subtitle": "Study sheet sync",
+          "icon": "book_open",
+          "description": "Exports your post-block error diagnosis breakdown and personal missed-concept synthesis to a Markdown / Obsidian study sheet.",
+          "toggleable": false,
+          "defaultActive": false,
+          "shim": {
+            "type": "cross_app_pipe",
+            "pillar": "pipe",
+            "androidSurface": "pipe_broker",
+            "touchPassthrough": false,
+            "config": {
+              "pipeId": "qbank_audit_to_obsidian",
+              "sourceArchetype": "exam_qbank",
+              "examSubMode": "post_block_review",
+              "sinks": [
+                "markdown_vault"
+              ],
+              "targetSinks": [
+                "markdown_vault"
+              ],
+              "requireConsentSheet": true
+            }
+          }
+        },
+        {
+          "id": "qbank_stem_ruler",
+          "label": "Stem Ruler",
+          "subtitle": "Read carefully",
+          "icon": "align_left",
+          "description": "Draggable local monochrome line guide for dense clinical vignettes and bar-exam fact patterns (zero screen reading).",
+          "toggleable": true,
+          "defaultActive": false,
+          "shim": {
+            "type": "focus_mask",
+            "pillar": "view",
+            "androidSurface": "overlay_window",
+            "touchPassthrough": true,
+            "config": {
+              "maskKind": "reading_ruler",
+              "color": "#1A1A1A",
+              "opacity": 0.22,
+              "windowHeightDp": 88,
+              "draggable": true
+            }
+          }
+        }
+      ]
+    }
+  ],
+  "featuredGeneralizedApps": [
+    {
+      "id": "word",
+      "archetypeId": "word_doc_editor",
+      "name": "MS Word",
+      "packageName": "com.microsoft.office.word",
+      "category": "Legal & Document Editing (Generalized Archetype)",
+      "icon": "edit",
+      "accentTag": "Track Changes · MSA Redline v4",
+      "simulatorSeed": {
+        "docTitle": "Series A SaaS MSA — Mutual Redline v4.docx",
+        "documentTitle": "Series A SaaS MSA — Mutual Redline v4.docx",
+        "reviewMode": "Track Changes (All Markup)",
+        "authors": [
+          {
+            "initials": "OP",
+            "name": "Opposing Counsel",
+            "origColor": "red",
+            "monoEncoding": "double_underline_bold"
+          },
+          {
+            "initials": "AK",
+            "name": "Anjan / Daylight Legal",
+            "origColor": "blue",
+            "monoEncoding": "strike_muted_os400"
+          }
+        ],
+        "clauses": [
+          {
+            "id": "c41",
+            "number": "§4.1",
+            "heading": "Payment & Notice",
+            "section": "§4.1 Payment & Notice",
+            "status": "pending",
+            "author": "Opposing Counsel (OP)",
+            "authorInitials": "OP",
+            "delText": "Net 30 days from invoice receipt",
+            "deletedText": "Net 30 days from invoice receipt",
+            "insText": "Net 45 days from approved milestone acceptance",
+            "insertedText": "Net 45 days from approved milestone acceptance",
+            "risk": "MEDIUM · +15d cashflow cycle",
+            "comment": "Finance requested 45-day cycle; check cashflow impact before closing Fri 5pm."
+          },
+          {
+            "id": "c42",
+            "number": "§4.2",
+            "heading": "Limitation of Liability",
+            "section": "§4.2 Limitation of Liability",
+            "status": "pending",
+            "author": "Opposing Counsel (OP)",
+            "authorInitials": "OP",
+            "delText": "twelve (12) months of fees paid under this Agreement",
+            "deletedText": "twelve (12) months of fees paid under this Agreement",
+            "insText": "thirty-six (36) months of fees paid, uncapped for data-breach claims",
+            "insertedText": "thirty-six (36) months of fees paid, uncapped for data-breach claims",
+            "risk": "HIGH · Uncapped data-breach carve-out",
+            "comment": "HIGH RISK: Uncapped carve-out deviates from Daylight standard playbook."
+          },
+          {
+            "id": "c63",
+            "number": "§6.3",
+            "heading": "Renewal Notice Window",
+            "section": "§6.3 Renewal Notice Window",
+            "status": "pending",
+            "author": "Anjan / Internal Legal (AK)",
+            "authorInitials": "AK",
+            "delText": "auto-renews unless canceled 90 days prior",
+            "deletedText": "auto-renews unless canceled 90 days prior",
+            "insText": "auto-renews unless canceled 30 days prior to Renewal Date (Dec 15)",
+            "insertedText": "auto-renews unless canceled 30 days prior to Renewal Date (Dec 15)",
+            "risk": "LOW · Shortened notice window",
+            "comment": "Add Calendar reminder 45 days before renewal."
+          }
+        ]
+      }
+    },
+    {
+      "id": "pdf_textbook",
+      "archetypeId": "pdf_textbook_reader",
+      "name": "PDF Textbook",
+      "packageName": "com.xodo.pdf.reader",
+      "category": "Study & Textbooks (Generalized Archetype)",
+      "icon": "book_open",
+      "accentTag": "Xodo PDF · Linear Algebra p.142",
+      "simulatorSeed": {
+        "documentTitle": "Introduction to Linear Algebra (5th Ed.) — Strang.pdf",
+        "viewerApp": "Xodo PDF Reader (Archetype: pdf_textbook_reader)",
+        "page": 142,
+        "totalPages": 584,
+        "chapter": "Chapter 4 · Orthogonality & Least Squares",
+        "formulaBlock": "A^T A x̂ = A^T b   ⇒   P = A (A^T A)^{-1} A^T",
+        "diagramCaption": "Figure 4.3: Projection p = Ax̂ of vector b onto column space C(A) with orthogonal error e = b − p ⊥ C(A).",
+        "highlightedPassage": "When Ax = b has no exact solution, multiplying both sides by A^T yields the normal equations A^T A x̂ = A^T b, whose solution minimizes the squared error ||Ax − b||^2.",
+        "annotations": [
+          {
+            "id": "a1",
+            "origColor": "yellow",
+            "monoLabel": "DEFINITION",
+            "text": "Normal equations: A^T A x̂ = A^T b"
+          },
+          {
+            "id": "a2",
+            "origColor": "pink",
+            "monoLabel": "EXAM TRAP",
+            "text": "A^T A is invertible iff columns of A are linearly independent."
+          }
+        ]
+      }
+    }
+  ]
+}
